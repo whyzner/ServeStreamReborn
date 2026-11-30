@@ -23,7 +23,7 @@
 - URL 저장, 재생 큐 생성, `text/html` 응답의 재생/웹 탐색 분기에 같은 판별을 사용한다. 수정 범위는 Java 재생·저장 분기와 테스트 스크립트다.
 - HLS와 일반 M3U를 함께 검사하는 계측 테스트를 추가했다. 스모크 결과에 FAIL이 하나라도 있으면 CI 종료 코드에 반영한다.
 
-## 현재 검증 상태
+## 완료된 검증
 
 | 검사 | 실제 관측 결과 |
 | --- | --- |
@@ -31,7 +31,10 @@
 | 16KB 정렬 | ELF 라이브러리 21개(3 ABI), APK ZIP 정렬 모두 통과. |
 | 파서 회귀 | JVM 재현 스크립트 10개 통과. HLS 헤더·태그, BOM/CRLF, HTML MIME, 일반 M3U/PLS와 웹페이지, SBS 방식 API 주소, KBS 형태 JSON, 본문 탐색 한도를 검사했다. |
 | 스모크 종료 코드 | `bash -n` 통과. PASS만 있는 입력은 0, FAIL이 섞인 입력은 1을 반환했다. |
-| API 36 앱 실행과 계측 | 진행 중. TCG 에뮬레이터가 ADB에 연결되어 API 36을 보고했다. 첫 APK 설치는 `Error: device is still booting.`으로 종료됐다. Google APIs 이미지에서는 두 차례, AOSP ATD 이미지에서는 한 차례 Android 시스템 watchdog 재시작이 발생했다. KVM을 사용하는 GitHub Actions에서 앱 실행과 계측 테스트를 검증한다. |
+| 로컬 API 36 설치·실행 | AOSP ATD 부팅 완료 후 파일 전송 방식으로 앱·계측 APK 두 개 모두 설치 성공. `MainActivity`의 `topResumedActivity`와 Android의 `Displayed` 로그를 확인했다. |
+| 로컬 계측 | `recognisesPointerReplies`, `hlsIsOneStreamAndM3uStaysAPlaylist`를 실행했다. 러너 결과는 `OK (2 tests)`다. |
+| 로컬 HLS 재생 | 직접 HLS 주소는 `PLAYING(3)` 및 HTTP 200 세그먼트 4개를 확인했다. `text/html` API 응답은 HLS 주소로 연결되어 세그먼트 3개가 HTTP 200으로 내려왔고 세션에 원래 API 주소가 표시됐다. |
+| GitHub Actions #135 | `14927af`에서 APK 빌드·업로드, 16KB 검사, Google APIs API 36/KVM 스모크 작업 성공. 스크립트는 계측 테스트 30건과 재생·회전·대화면·언어 등을 검사하며 FAIL이 있으면 종료 코드 1을 반환한다. [실행 결과](https://github.com/whyzner/ServeStreamReborn/actions/runs/46531861612) |
 
 ## 재실행과 오류 기록
 
@@ -46,7 +49,7 @@ bash .github/scripts/check16k.sh
 - SDK 설치가 끝나기 전에 병행한 첫 빌드는 `NDK is not installed`로 실패했다. NDK의 `source.properties`가 생성될 때까지 설치를 마친 뒤 재실행해 해결했다.
 - KVM을 사용할 수 없다. 기본 `-accel off` 실행은 `Software CPU emulation (-accel off) is not supported` 오류를 반환했고, 에뮬레이터가 안내한 `ANDROID_I_WANT_MY_TCG=yes`로 시작했다. 설치·시작 지침은 클라우드 환경 초안에도 저장했다.
 - 초기 설치 오류 원문은 현재 인스턴스의 `hls-check/device-install-before-boot.log`에 있다. ADB의 `device` 상태와 패키지 서비스 시작을 확인한 후에도, `sys.boot_completed=1`이 될 때까지 Android가 설치를 거부했다.
-- Google APIs API 36 이미지의 부팅 실패 로그 핵심은 다음과 같다. 앱 설치 전 Android 기본 역할 초기화에서 재현됐다. Android 설정 서비스를 통한 제한 시간 변경 시도도 `Broken pipe (32)`로 끝났다. 이후 AOSP ATD API 36 이미지(`servestream-api36-atd`)에서도 앱 설치 전 main 스레드가 61초간 막혀 watchdog이 시스템을 재시작했다.
+- Google APIs API 36 이미지의 부팅 실패 로그 핵심은 다음과 같다. 앱 설치 전 Android 기본 역할 초기화에서 재현됐다. Android 설정 서비스를 통한 제한 시간 변경 시도도 `Broken pipe (32)`로 끝났다. AOSP ATD API 36 이미지(`servestream-api36-atd`)는 main 스레드가 61초간 막혀 watchdog이 한 차례 재시작한 뒤 부팅을 완료했다. 첫 부팅에 약 13분이 걸렸다.
 
   ```text
   Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main) for 67s
@@ -55,6 +58,16 @@ bash .github/scripts/check16k.sh
   Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main) for 70s
   ```
 
-- KVM을 사용할 수 있는 GitHub Actions에서 재검증하기 위해 작업 브랜치에 한시적으로 기존 Android 빌드 워크플로의 push 트리거를 추가했다. 배포 조건은 `refs/heads/master`다.
-- CI 라디오 호스트 `stream1.rcast.net`은 현재 프록시에서 `CONNECT tunnel failed, response 403`을 반환한다. 초안에 호스트 추가를 저장했다. 실제 SBS·EBS·MBC·KBS 방송, 네트워크 전환 및 실기기·차량 연동은 별도로 검증해야 한다.
+- 작업 브랜치에서 #135를 실행하기 위해 추가한 임시 push 트리거는 검증 완료 후 제거했다. CI 원래 트리거에서 작업 브랜치를 다시 검증할 때는 워크플로의 `workflow_dispatch`로 브랜치를 선택한다.
+- AOSP ATD의 부팅 후 `adb install -r -g`는 180초 제한에 걸려 종료 코드 124를 반환했다. `adb install --no-streaming -r -g <APK 경로>`로 두 APK를 설치해 해결했다. 앱을 차갑게 띄운 첫 `am start -W`는 `Status: timeout`을 출력했고, 이후 Android에 `Displayed`와 `topResumedActivity`가 기록됐다. 로컬 재생은 앱이 뜬 뒤 URL을 전달하고 ADB 역방향 포트 연결을 사용해 확인했다.
+- CI 라디오 호스트 `stream1.rcast.net`은 현재 클라우드 프록시에서 `CONNECT tunnel failed, response 403`을 반환한다. GitHub Actions 스모크는 통과했다. 클라우드 초안에 호스트 추가, 설치 스크립트, AOSP ATD 기동 지침을 저장했다.
 - 이 클라우드 인스턴스에서 `/workspace/servestream-toolchain/`의 `build.log`, `build-repeat.log`, `check16k.log`, `emulator.log`와 `hls-check/`의 파서·장치 로그를 확인할 수 있다. 환경 초안은 검토 및 게시 단계가 남아 있다.
+
+
+## 미완료 및 미검증
+
+- 실제 SBS·EBS·MBC·KBS 방송의 지역별 접속, 토큰 만료·재조회, Wi-Fi와 모바일 네트워크 간 전환을 실서비스 조건에서 확인해야 한다. 이번 로컬 검증은 직접 HLS와 SBS 형태의 HTML API 응답을 사용했다.
+- 실제 폴더블 분할 화면·접힘 자세, Android Auto 실차 연결, 16KB 실기기 동작은 별도 기기에서 검증해야 한다. CI에서는 에뮬레이터 동작과 APK 정렬을 검사했다.
+- ICY 곡 정보 개선, API 37 대응, Play Console 신고 및 스토어용 폴더블 자료는 로드맵에 남아 있다. [로드맵](docs/ROADMAP.md)
+- #135 개별 스텝 원문 로그 URL은 HTTP 404를 반환했다. 위 CI 결과는 워크플로 상태와 실패를 종료 코드로 전달하는 해당 커밋의 스크립트로 확인했다. 로컬 상세 로그는 `hls-check/instrumentation-hls.log`, `http.log`, `pointer-validate.log`, `atd-install-retry.log`, `google-image-watchdog.log`에 있다.
+- 환경 설정 초안의 검토·저장 및 게시가 남아 있다. 게시 후 새 인스턴스의 복원은 별도 확인 대상이다.
