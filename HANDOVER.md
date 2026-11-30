@@ -20,7 +20,7 @@
 
 - 번들 `AutoDetectParser`로 기존 경로를 재현했을 때, 두 세그먼트가 든 HLS 미디어 매니페스트에서 세그먼트 URL 두 개가 각각 트랙으로 등록됐다.
 - Claude의 `hls-test` 수정안을 이어서 `#EXTM3U` 헤더와 줄 시작의 `#EXT-X-` 태그를 함께 확인한다. HLS 원본 주소는 단일 스트림으로 저장하고 재생한다. 일반 M3U는 기존 파서에서 여러 트랙으로 처리한다.
-- URL 저장, 재생 큐 생성, `text/html` 응답의 재생/웹 탐색 분기에 같은 판별을 사용한다. 화면 리소스와 FFmpeg 네이티브 코드는 수정 대상에서 제외했다.
+- URL 저장, 재생 큐 생성, `text/html` 응답의 재생/웹 탐색 분기에 같은 판별을 사용한다. 수정 범위는 Java 재생·저장 분기와 테스트 스크립트다.
 - HLS와 일반 M3U를 함께 검사하는 계측 테스트를 추가했다. 스모크 결과에 FAIL이 하나라도 있으면 CI 종료 코드에 반영한다.
 
 ## 현재 검증 상태
@@ -31,7 +31,7 @@
 | 16KB 정렬 | ELF 라이브러리 21개(3 ABI), APK ZIP 정렬 모두 통과. |
 | 파서 회귀 | JVM 재현 스크립트 10개 통과. HLS 헤더·태그, BOM/CRLF, HTML MIME, 일반 M3U/PLS와 웹페이지, SBS 방식 API 주소, KBS 형태 JSON, 본문 탐색 한도를 검사했다. |
 | 스모크 종료 코드 | `bash -n` 통과. PASS만 있는 입력은 0, FAIL이 섞인 입력은 1을 반환했다. |
-| API 36 앱 실행과 계측 | 진행 중. TCG 에뮬레이터가 ADB에 연결되어 API 36을 보고했다. Android 부팅 완료를 기다린 뒤 APK를 설치하고 계측 테스트를 실행한다. |
+| API 36 앱 실행과 계측 | 진행 중. TCG 에뮬레이터가 ADB에 연결되어 API 36을 보고했다. 첫 APK 설치는 `Error: device is still booting.`으로 종료됐다. 부팅 완료 후 같은 APK로 재시도한다. |
 
 ## 재실행과 오류 기록
 
@@ -45,5 +45,6 @@ bash .github/scripts/check16k.sh
 - 초기 래퍼 다운로드는 `UnknownHostException: services.gradle.org`로 중단됐다. 플랫폼 HTTPS 프록시와 CA를 Java에 설정하고, 공식 SHA-256으로 확인한 Gradle 배포본으로 복구했다.
 - SDK 설치가 끝나기 전에 병행한 첫 빌드는 `NDK is not installed`로 실패했다. NDK의 `source.properties`가 생성될 때까지 설치를 마친 뒤 재실행해 해결했다.
 - KVM을 사용할 수 없다. 기본 `-accel off` 실행은 `Software CPU emulation (-accel off) is not supported` 오류를 반환했고, 에뮬레이터가 안내한 `ANDROID_I_WANT_MY_TCG=yes`로 시작했다. 설치·시작 지침은 클라우드 환경 초안에도 저장했다.
+- 초기 설치 오류 원문은 현재 인스턴스의 `hls-check/device-install-before-boot.log`에 있다. ADB의 `device` 상태와 패키지 서비스 시작을 확인한 후에도, `sys.boot_completed=1`이 될 때까지 Android가 설치를 거부했다.
 - CI 라디오 호스트 `stream1.rcast.net`은 현재 프록시에서 `CONNECT tunnel failed, response 403`을 반환한다. 초안에 호스트 추가를 저장했다. 실제 SBS·EBS·MBC·KBS 방송, 네트워크 전환 및 실기기·차량 연동은 별도로 검증해야 한다.
 - 이 클라우드 인스턴스에서 `/workspace/servestream-toolchain/`의 `build.log`, `build-repeat.log`, `check16k.log`, `emulator.log`와 `hls-check/`의 파서·장치 로그를 확인할 수 있다. 환경 초안은 검토 및 게시 단계가 남아 있다.
