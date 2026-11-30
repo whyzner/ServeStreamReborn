@@ -264,9 +264,9 @@ public class AddUrlFragment extends Fragment implements LoadingDialogListener {
 				
 				net.sourceforge.servestream.utils.StreamPointer.Peek peek =
 						net.sourceforge.servestream.utils.StreamPointer.peek(transport.getContentType(), transport.getConnection());
-				if (peek.target != null) {
-					// an API address naming the real stream: save the API address itself
-					throw new IOException("stream pointer");
+				if (peek.playAsOne()) {
+					// Save the API or HLS address itself.
+					throw new IOException("single stream");
 				}
 				parser.parse(mUri.getScrubbedUri().toString(), transport.getContentType(), peek.rest, playlist);
 				

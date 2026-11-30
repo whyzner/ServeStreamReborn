@@ -128,7 +128,8 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "Tier3Test#listScrollPositionSurvivesRecreation Tier 3: list scroll position kept" \
          "Tier3Test#typedTextSurvivesRecreation Tier 3: typed text kept" \
          "StreamPointerTest#recognisesPointerReplies API address: text / JSON replies recognised, playlists left alone" \
-         "StreamPointerTest#playsTheStreamAnApiPointsTo API address: plays the stream it names, asks again each time"; do
+         "StreamPointerTest#playsTheStreamAnApiPointsTo API address: plays the stream it names, asks again each time" \
+         "StreamPointerTest#hlsIsOneStreamAndM3uStaysAPlaylist HLS: one stream, ordinary M3U stays a playlist"; do
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac
@@ -183,7 +184,10 @@ echo "=====LOGCAT BEGIN====="
 $T adb logcat -d -v brief | grep -iE "servestream|FFmpeg|AndroidRuntime|FATAL|TAG  |MediaPlayer" | grep -viE "ApkAssets|PackageConfigPersister" | tail -n 200
 echo "=====LOGCAT END====="
 
+summary=$(printf '%b' "$RESULTS")
 echo "=====RESULTS BEGIN====="
-echo -e "$RESULTS"
+printf '%s\n' "$summary"
 echo "=====RESULTS END====="
-exit 0
+if grep -q '^FAIL  ' <<< "$summary"; then
+  exit 1
+fi

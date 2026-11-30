@@ -30,6 +30,8 @@ public final class StreamPointer {
     private static final Pattern MEDIA_URL = Pattern.compile(
             "(?i).*\\.(m3u8|m3u|pls|mp3|aac|m4a|ogg|opus|flac)([?#].*)?$");
 
+    private static final Pattern HLS_TAG = Pattern.compile("(?m)^#EXT-X-[A-Z0-9-]+(?=:|$)");
+
     private StreamPointer() {
     }
 
@@ -90,34 +92,54 @@ public final class StreamPointer {
         return null;
     }
 
-    /** Result of {@link #peek}: the pointed-to address (or null) and the reply, still readable. */
+    /** The detected stream type and a stream that still yields the original reply. */
     public static final class Peek {
         public final String target;
         public final InputStream rest;
+        private final boolean hls;
 
-        Peek(String target, InputStream rest) {
+        Peek(String target, boolean hls, InputStream rest) {
             this.target = target;
+            this.hls = hls;
             this.rest = rest;
+        }
+
+        public boolean playAsOne() {
+            return target != null || hls;
         }
     }
 
-    /**
-     * Looks at the start of a reply. When it is a pointer, {@code target} is the
-     * stream address; otherwise {@code rest} still yields the whole reply.
-     */
+    private static boolean isHls(String body) {
+        if (body.startsWith("\uFEFF")) {
+            body = body.substring(1);
+        }
+        return (body.startsWith("#EXTM3U\n") || body.startsWith("#EXTM3U\r\n"))
+                && HLS_TAG.matcher(body).find();
+    }
+
+    private static boolean mayBePlaylistText(String contentType) {
+        if (contentType == null) {
+            return true;
+        }
+        String type = contentType.toLowerCase(Locale.US);
+        return isPointerType(type) || type.contains("mpegurl") || type.contains("octet-stream");
+    }
+
+    /** Detects an API pointer or HLS manifest while preserving the reply for playlist parsing. */
     public static Peek peek(String contentType, InputStream is) {
-        if (is == null || !isPointerType(contentType)) {
-            return new Peek(null, is);
+        if (is == null || !mayBePlaylistText(contentType)) {
+            return new Peek(null, false, is);
         }
         try {
             byte[] head = readUpTo(is, MAX_BODY + 1);
             InputStream rest = new SequenceInputStream(new ByteArrayInputStream(head), is);
-            if (head.length > MAX_BODY) {
-                return new Peek(null, rest);
-            }
-            return new Peek(parse(new String(head, "UTF-8")), rest);
+            String body = new String(head, "UTF-8");
+            boolean hls = isHls(body);
+            String target = !hls && head.length <= MAX_BODY && isPointerType(contentType)
+                    ? parse(body) : null;
+            return new Peek(target, hls, rest);
         } catch (IOException e) {
-            return new Peek(null, is);
+            return new Peek(null, false, is);
         }
     }
 

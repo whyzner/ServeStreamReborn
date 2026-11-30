@@ -22,16 +22,19 @@ import net.sourceforge.servestream.database.StreamDatabase;
 import net.sourceforge.servestream.service.MediaPlaybackService;
 import net.sourceforge.servestream.transport.TransportFactory;
 import net.sourceforge.servestream.utils.AutoLibrary;
+import net.sourceforge.servestream.utils.MusicUtils;
 import net.sourceforge.servestream.utils.StreamPointer;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -64,6 +67,22 @@ public class StreamPointerTest {
         assertTrue(!StreamPointer.isPointerType("audio/x-mpegurl"));
         assertTrue(!StreamPointer.isPointerType("application/vnd.apple.mpegurl"));
         assertTrue(!StreamPointer.isPointerType("audio/mpeg"));
+    }
+
+    @Test
+    public void hlsIsOneStreamAndM3uStaysAPlaylist() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String address = "http://127.0.0.1/live.m3u8";
+        String hls = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nsegment1.ts\n"
+                + "#EXTINF:2,\nsegment2.ts\n";
+        String m3u = "#EXTM3U\n#EXTINF:-1,Radio #EXT-X-Example\nfirst.mp3\nsecond.mp3\n";
+
+        assertEquals(1, MusicUtils.getFilesInPlaylist(context, address, "application/vnd.apple.mpegurl",
+                new ByteArrayInputStream(hls.getBytes(StandardCharsets.UTF_8))).length);
+        assertEquals(2, MusicUtils.getFilesInPlaylist(context, "http://127.0.0.1/stations.m3u", "audio/x-mpegurl",
+                new ByteArrayInputStream(m3u.getBytes(StandardCharsets.UTF_8))).length);
+        assertTrue(StreamPointer.peek("text/html",
+                new ByteArrayInputStream(hls.getBytes(StandardCharsets.UTF_8))).playAsOne());
     }
 
     /** A tiny local "broadcaster API": every request answers with the stream address, labelled text/html like SBS. */

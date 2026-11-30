@@ -350,13 +350,13 @@ public class MusicUtils {
     		return sEmptyList;
     	}
     	
-    	// An API address that answers with the real stream address: keep the API
-    	// address (its token expires), the player looks the stream up on each open.
-    	StreamPointer.Peek peek = StreamPointer.peek(contentType, is);
-    	if (peek.target != null) {
-    		Utils.closeInputStream(peek.rest);
-    		return storeFile(context, uri);
-    	}
+        // Keep API and HLS addresses intact so the player can resolve tokens
+        // and follow live segments each time the stream opens.
+        StreamPointer.Peek peek = StreamPointer.peek(contentType, is);
+        if (peek.playAsOne()) {
+            Utils.closeInputStream(peek.rest);
+            return storeFile(context, uri);
+        }
     	is = peek.rest;
     	
         AutoDetectParser parser = new AutoDetectParser(); // Should auto-detect!
