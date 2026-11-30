@@ -93,3 +93,10 @@ Claude가 이어서 할 작업은 다음과 같다.
 1. 적용된 네트워크 정책을 확인하고 SBS·EBS·MBC·KBS와 RCAST의 시작 주소를 각각 다시 요청한다. SBS 주소는 변경 이력 2.9.7, EBS·MBC·KBS 주소는 `origin/hls-test`의 `StreamPointerTest.java`에 있다. 리디렉션이나 매니페스트에서 추가 CDN이 확인되면 필요한 호스트만 허용 목록에 추가하고 서명 URL 및 토큰을 로그에서 가린다.
 2. 앱으로 동일 주소를 열고 미디어 세션이 `PLAYING`에 진입하는지와 HLS가 여러 세그먼트에 걸쳐 지속되는지 확인한다. 외부 접근이 가능한 Android 환경을 사용하고, 클라우드 셸의 접속과 게스트 앱의 접속 결과를 각각 기록한다.
 3. API 주소 표시 유지, 다시 열기 및 재연결 시 API 재요청을 확인한다. 지역 제한이나 토큰 만료는 방송사 응답과 실제 재생 로그를 확보한 경우에만 판정한다.
+
+### MBC 재시도 주소
+
+사용자가 제공한 MBC 표준FM(`sfm`)과 FM4U(`mfm`) 주소를 각각 HTTPS GET으로 재확인했다. 두 요청 모두 클라우드 프록시에서 `CONNECT 403, HTTP 000`으로 종료됐다. 두 주소의 시작 호스트인 `sminiplay.imbc.com`은 환경 초안에 있으며 실행 중인 인스턴스에 적용된 사용자 지정 호스트는 0개였다. 정책 적용 후 주소별 API 응답, 후속 CDN 접근, 앱 재생을 확인한다.
+
+- 표준FM: https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=sfm
+- FM4U: https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=mfm
