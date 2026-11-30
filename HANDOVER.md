@@ -71,3 +71,25 @@ bash .github/scripts/check16k.sh
 - ICY 곡 정보 개선, API 37 대응, Play Console 신고 및 스토어용 폴더블 자료는 로드맵에 남아 있다. [로드맵](docs/ROADMAP.md)
 - #135 개별 스텝 원문 로그 URL은 HTTP 404를 반환했다. 위 CI 결과는 워크플로 상태와 실패를 종료 코드로 전달하는 해당 커밋의 스크립트로 확인했다. 로컬 상세 로그는 `hls-check/instrumentation-hls.log`, `http.log`, `pointer-validate.log`, `atd-install-retry.log`, `google-image-watchdog.log`에 있다.
 - 환경 설정 초안의 검토·저장 및 게시가 남아 있다. 게시 후 새 인스턴스의 복원은 별도 확인 대상이다.
+
+## 실방송 재생 검증 재개 기록
+
+API 36 AOSP ATD의 부팅 상태를 확인하고 기존 APK에서 `recognisesPointerReplies`와 `hlsIsOneStreamAndM3uStaysAPlaylist`를 다시 실행했다. AndroidJUnitRunner 결과는 `OK (2 tests)`다.
+
+실방송의 시작 주소에 HTTPS GET을 보냈다. 다음 다섯 호스트에서 모두 `curl: (56) CONNECT tunnel failed, response 403`과 `HTTP 000`을 관측했다. 현재 환경의 제한 정책에 의한 프록시 거부이며 방송사 응답, 지역 제한, 앱의 실제 방송 재생은 미검증이다.
+
+| 방송 | 시작 호스트 |
+| --- | --- |
+| SBS 파워FM | `apis.sbs.co.kr` |
+| EBS FM | `ebsonair.ebs.co.kr` |
+| MBC 표준FM | `sminiplay.imbc.com` |
+| KBS 2FM | `cfpwwwapi.kbs.co.kr` |
+| CI 기준 방송 | `stream1.rcast.net` |
+
+환경 설정 초안의 제한 네트워크 목록에 이 다섯 호스트를 저장했다. 현재 인스턴스에 적용하거나 게시하는 단계가 남아 있다.
+
+Claude가 이어서 할 작업은 다음과 같다.
+
+1. 적용된 네트워크 정책을 확인하고 SBS·EBS·MBC·KBS와 RCAST의 시작 주소를 각각 다시 요청한다. SBS 주소는 변경 이력 2.9.7, EBS·MBC·KBS 주소는 `origin/hls-test`의 `StreamPointerTest.java`에 있다. 리디렉션이나 매니페스트에서 추가 CDN이 확인되면 필요한 호스트만 허용 목록에 추가하고 서명 URL 및 토큰을 로그에서 가린다.
+2. 앱으로 동일 주소를 열고 미디어 세션이 `PLAYING`에 진입하는지와 HLS가 여러 세그먼트에 걸쳐 지속되는지 확인한다. 외부 접근이 가능한 Android 환경을 사용하고, 클라우드 셸의 접속과 게스트 앱의 접속 결과를 각각 기록한다.
+3. API 주소 표시 유지, 다시 열기 및 재연결 시 API 재요청을 확인한다. 지역 제한이나 토큰 만료는 방송사 응답과 실제 재생 로그를 확보한 경우에만 판정한다.
