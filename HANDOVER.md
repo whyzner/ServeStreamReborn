@@ -31,7 +31,7 @@
 | 16KB 정렬 | ELF 라이브러리 21개(3 ABI), APK ZIP 정렬 모두 통과. |
 | 파서 회귀 | JVM 재현 스크립트 10개 통과. HLS 헤더·태그, BOM/CRLF, HTML MIME, 일반 M3U/PLS와 웹페이지, SBS 방식 API 주소, KBS 형태 JSON, 본문 탐색 한도를 검사했다. |
 | 스모크 종료 코드 | `bash -n` 통과. PASS만 있는 입력은 0, FAIL이 섞인 입력은 1을 반환했다. |
-| API 36 앱 실행과 계측 | 진행 중. TCG 에뮬레이터가 ADB에 연결되어 API 36을 보고했다. 첫 APK 설치는 `Error: device is still booting.`으로 종료됐다. 부팅 완료 후 같은 APK로 재시도한다. |
+| API 36 앱 실행과 계측 | 진행 중. TCG 에뮬레이터가 ADB에 연결되어 API 36을 보고했다. 첫 APK 설치는 `Error: device is still booting.`으로 종료됐다. Google APIs 이미지에서 시스템 프로세스가 두 차례 재시작했다. 동일 API의 AOSP ATD 이미지에서 재검증 중이다. |
 
 ## 재실행과 오류 기록
 
@@ -46,5 +46,14 @@ bash .github/scripts/check16k.sh
 - SDK 설치가 끝나기 전에 병행한 첫 빌드는 `NDK is not installed`로 실패했다. NDK의 `source.properties`가 생성될 때까지 설치를 마친 뒤 재실행해 해결했다.
 - KVM을 사용할 수 없다. 기본 `-accel off` 실행은 `Software CPU emulation (-accel off) is not supported` 오류를 반환했고, 에뮬레이터가 안내한 `ANDROID_I_WANT_MY_TCG=yes`로 시작했다. 설치·시작 지침은 클라우드 환경 초안에도 저장했다.
 - 초기 설치 오류 원문은 현재 인스턴스의 `hls-check/device-install-before-boot.log`에 있다. ADB의 `device` 상태와 패키지 서비스 시작을 확인한 후에도, `sys.boot_completed=1`이 될 때까지 Android가 설치를 거부했다.
+- Google APIs API 36 이미지의 부팅 실패 로그 핵심은 다음과 같다. 앱 설치 전 Android 기본 역할 초기화에서 재현됐다. Android 설정 서비스를 통한 제한 시간 변경 시도도 `Broken pipe (32)`로 끝났다. AOSP ATD API 36 이미지와 별도 AVD `servestream-api36-atd`를 준비해 같은 APK의 검증을 이어간다.
+
+  ```text
+  Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main) for 67s
+      at com.android.role.RoleService.maybeGrantDefaultRolesSync(RoleService.java:335)
+      at com.android.role.RoleService.onUserStarting(RoleService.java:297)
+  Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main) for 70s
+  ```
+
 - CI 라디오 호스트 `stream1.rcast.net`은 현재 프록시에서 `CONNECT tunnel failed, response 403`을 반환한다. 초안에 호스트 추가를 저장했다. 실제 SBS·EBS·MBC·KBS 방송, 네트워크 전환 및 실기기·차량 연동은 별도로 검증해야 한다.
 - 이 클라우드 인스턴스에서 `/workspace/servestream-toolchain/`의 `build.log`, `build-repeat.log`, `check16k.log`, `emulator.log`와 `hls-check/`의 파서·장치 로그를 확인할 수 있다. 환경 초안은 검토 및 게시 단계가 남아 있다.
