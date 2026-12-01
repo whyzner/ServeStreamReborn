@@ -125,6 +125,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "ClassicThemeTest#realPlayerOnUnfoldedScreen Theme: real player on unfolded screen (picture above fields)" \
          "FixesTest#themeChangeDoesNotCloseTheApp Theme change keeps the app open (icon switched after leaving)" \
          "FixesTest#bluetoothOptionsWithoutPermission Bluetooth options without permission: no crash" \
+         "FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable Image cache falls back to internal storage" \
          "Tier3Test#listScrollPositionSurvivesRecreation Tier 3: list scroll position kept" \
          "Tier3Test#typedTextSurvivesRecreation Tier 3: typed text kept" \
          "StreamPointerTest#recognisesPointerReplies API address: text / JSON replies recognised, playlists left alone" \

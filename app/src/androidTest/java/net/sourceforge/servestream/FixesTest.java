@@ -9,6 +9,7 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.ParcelFileDescriptor;
@@ -19,17 +20,33 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
+import net.sourceforge.servestream.bitmap.ImageCache;
 import net.sourceforge.servestream.utils.AppearanceSettings;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.util.Collection;
 
 @RunWith(AndroidJUnit4.class)
 public class FixesTest {
     private final Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+
+    @Test
+    public void imageCacheUsesInternalStorageWhenExternalCacheUnavailable() {
+        Context context = new ContextWrapper(inst.getTargetContext()) {
+            @Override
+            public File getExternalCacheDir() {
+                return null;
+            }
+        };
+
+        String cacheName = "images";
+        assertEquals(new File(context.getCacheDir(), cacheName),
+                ImageCache.getDiskCacheDir(context, cacheName));
+    }
 
     private Activity resumed() {
         final Activity[] out = new Activity[1];

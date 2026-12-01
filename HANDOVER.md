@@ -126,3 +126,5 @@ EBS를 먼저 확인했다. 실행 환경의 인터넷 접근은 제한 해제 �
 | SBS 파워FM | 변경 이력의 `powerfm/powerfm`은 API HTTP 200, 대상 매니페스트 HTTP 403. 블로그의 `powerpc/powerfm`은 API·마스터·미디어 재생목록 HTTP 200 | 대체 주소의 연속 MPEG-TS 세그먼트 두 개 HTTP 200, AAC 48 kHz 스테레오 약 20초 디코딩 성공 |
 
 Android 앱의 EBS 원본 주소 검증을 먼저 시도했다. 로컬 AOSP API 36 TCG 에뮬레이터에서 Android 시스템 watchdog이 시스템 프로세스를 반복 종료해 `Broken pipe (32)`, `Can't find service: activity`, `DEAD_OBJECT`가 발생했다. KVM GitHub 러너에서 앱에 실제 방송 주소를 전달하고 원래 주소 표시, `PLAYING`, 활성 오디오 트랙을 35초간 확인하는 채널별 선택형 워크플로를 추가했다.
+
+로컬 에뮬레이터의 시스템 재시작 후 앱에서 별도의 시작 크래시도 확인했다. `ImageCache.getDiskCacheDir`에서 사용 불가 상태의 외부 캐시가 null을 반환해 `File.getPath()`가 실패했고 `MiniControllerFragment`의 레이아웃 로드가 중단됐다. 외부 캐시가 없을 때 내부 캐시를 사용하도록 수정했다. 회귀 테스트 `FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable`를 기존 스모크에 등록했다.
