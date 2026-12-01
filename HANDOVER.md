@@ -113,3 +113,16 @@ Claude가 이어서 할 작업은 다음과 같다.
 두 호스트를 기존 허용 목록과 함께 환경 초안에 저장했다. 실행 환경에서 두 CDN 호스트의 정책 적용을 확인한 뒤 각 API를 새로 요청하고 그때 받은 HLS 주소로 매니페스트와 오디오 세그먼트를 확인한다. 블로그의 MBC 직접 주소도 같은 두 호스트를 사용한다. 서명된 응답 URL과 토큰은 기록하지 않았다. [사용자 제공 방송 주소 목록](https://blog.bsod.kr/137)
 
 두 채널의 Android 앱 재생과 재연결 시 API 재요청은 미검증이다. 두 채널의 앱 재생 검증이 성공하면 KBS → SBS → EBS 순서로 이어간다. 앞서 실시한 EBS FM 셸 확인에서는 마스터·미디어 매니페스트와 AAC 세그먼트 두 개가 HTTP 200으로 응답했고, FFmpeg가 12초 분량을 디코딩했다. EBS Android 앱 재생 검증은 MBC 이후에 진행한다.
+
+### 실방송 셸 검증 및 Android 재검증 (2026-12-01)
+
+EBS를 먼저 확인했다. 실행 환경의 인터넷 접근은 제한 해제 상태였다. 방송 요청에는 환경이 제공한 프록시와 TLS 검증을 사용했다. 서명 주소와 토큰은 출력하거나 저장소에 기록하지 않았다.
+
+| 방송 | API와 HLS | 오디오 확인 |
+| --- | --- | --- |
+| EBS FM | 원본 마스터 및 같은 호스트의 미디어 재생목록 HTTP 200 | 연속 MPEG-TS 세그먼트 두 개 HTTP 200, AAC 44.1 kHz 스테레오 디코딩 성공 |
+| MBC 표준FM / FM4U | 각 API, 마스터·미디어 재생목록 HTTP 200. 각 API를 다시 호출하면 새 서명 주소 반환 | 채널별 연속 세그먼트 두 개 HTTP 200, AAC 44.1 kHz 스테레오 디코딩 성공 |
+| KBS 2FM | JSON API와 앱 파서가 선택한 기본 HLS 주소 HTTP 200. API의 보조 주소는 HTTP 404 | 기본 주소의 연속 세그먼트 두 개 HTTP 200, AAC 48 kHz 디코딩 성공 |
+| SBS 파워FM | 변경 이력의 `powerfm/powerfm`은 API HTTP 200, 대상 매니페스트 HTTP 403. 블로그의 `powerpc/powerfm`은 API·마스터·미디어 재생목록 HTTP 200 | 대체 주소의 연속 MPEG-TS 세그먼트 두 개 HTTP 200, AAC 48 kHz 스테레오 약 20초 디코딩 성공 |
+
+Android 앱의 EBS 원본 주소 검증을 먼저 시도했다. 로컬 AOSP API 36 TCG 에뮬레이터에서 Android 시스템 watchdog이 시스템 프로세스를 반복 종료해 `Broken pipe (32)`, `Can't find service: activity`, `DEAD_OBJECT`가 발생했다. KVM GitHub 러너에서 앱에 실제 방송 주소를 전달하고 원래 주소 표시, `PLAYING`, 활성 오디오 트랙을 35초간 확인하는 채널별 선택형 워크플로를 추가했다.
