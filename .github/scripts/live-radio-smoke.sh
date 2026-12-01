@@ -52,17 +52,18 @@ session_playing() {
 }
 
 original_path_retained() {
-    # MediaSession metadata contains the track title. The service dump prints getPath()
-    # on the line immediately preceding the playing flag in its Currently loaded block.
+    local authority_and_path=${url#https://}
+    local with_default_port="https://${authority_and_path%%/*}:443/${authority_and_path#*/}"
+    # UriBean may include port 443. The app's MediaSession metadata contains the track title.
     device shell dumpsys activity service "$pkg/.service.MediaPlaybackService" 2>/dev/null |
-        awk -v url="$url" '
+        awk -v url="$url" -v with_default_port="$with_default_port" '
             {
                 sub(/^[[:space:]]+/, "")
                 sub(/[[:space:]]+$/, "")
             }
             $0 == "Currently loaded:" { in_loaded = 1 }
             in_loaded && /^playing: (true|false)$/ {
-                if (previous == url) found = 1
+                if (previous == url || previous == with_default_port) found = 1
                 in_loaded = 0
             }
             { previous = $0 }
