@@ -41,27 +41,32 @@ start_activity() {
     [[ $result =~ Status:[[:space:]]+ok ]]
 }
 
-# Return only booleans from dumpsys. Metadata may contain a signed stream URL.
-read_session() {
-    device shell dumpsys media_session 2>/dev/null | awk -v pkg="$pkg" -v url="$url" '
-        function finish() {
-            if (is_app && playing) {
-                app_plays = 1
-                if (has_original) app_has_original = 1
-            }
-        }
+# Suppress raw dumpsys output, which can include signed media URLs.
+session_playing() {
+    device shell dumpsys media_session 2>/dev/null | awk -v pkg="$pkg" '
         /^[[:space:]]*package=/ {
-            finish()
             is_app = ($1 == "package=" pkg)
-            playing = 0
-            has_original = 0
         }
-        is_app && /state=PlaybackState [{]state=(3|PLAYING\(3\)),/ { playing = 1 }
-        is_app && /metadata:/ && index($0, "description=" url) { has_original = 1 }
-        END {
-            finish()
-            printf "%d %d\n", app_plays, app_has_original
-        }'
+        is_app && /state=PlaybackState [{]state=(3|PLAYING\(3\)),/ { found = 1 }
+        END { exit !found }'
+}
+
+original_path_retained() {
+    # MediaSession metadata contains the track title. The service dump prints getPath()
+    # on the line immediately preceding the playing flag in its Currently loaded block.
+    device shell dumpsys activity service "$pkg/.service.MediaPlaybackService" 2>/dev/null |
+        awk -v url="$url" '
+            {
+                sub(/^[[:space:]]+/, "")
+                sub(/[[:space:]]+$/, "")
+            }
+            $0 == "Currently loaded:" { in_loaded = 1 }
+            in_loaded && /^playing: (true|false)$/ {
+                if (previous == url) found = 1
+                in_loaded = 0
+            }
+            { previous = $0 }
+            END { exit !found }'
 }
 
 audio_started() {
@@ -71,10 +76,9 @@ audio_started() {
 }
 
 check_playback() {
-    local session
-    session=$(read_session) || return 1
-    read -r playing original <<< "$session"
-    audio=0
+    playing=0 original=0 audio=0
+    if session_playing; then playing=1; fi
+    if original_path_retained; then original=1; fi
     if audio_started; then audio=1; fi
     [[ $playing == 1 && $original == 1 && $audio == 1 ]]
 }

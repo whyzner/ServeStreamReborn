@@ -128,3 +128,5 @@ EBS를 먼저 확인했다. 실행 환경의 인터넷 접근은 제한 해제 �
 Android 앱의 EBS 원본 주소 검증을 먼저 시도했다. 로컬 AOSP API 36 TCG 에뮬레이터에서 Android 시스템 watchdog이 시스템 프로세스를 반복 종료해 `Broken pipe (32)`, `Can't find service: activity`, `DEAD_OBJECT`가 발생했다. KVM GitHub 러너에서 앱에 실제 방송 주소를 전달하고 원래 주소 표시, `PLAYING`, 활성 오디오 트랙을 35초간 확인하는 채널별 선택형 워크플로를 추가했다.
 
 로컬 에뮬레이터의 시스템 재시작 후 앱에서 별도의 시작 크래시도 확인했다. `ImageCache.getDiskCacheDir`에서 사용 불가 상태의 외부 캐시가 null을 반환해 `File.getPath()`가 실패했고 `MiniControllerFragment`의 레이아웃 로드가 중단됐다. 외부 캐시가 없을 때 내부 캐시를 사용하도록 수정했다. 회귀 테스트 `FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable`를 기존 스모크에 등록했다.
+
+첫 KVM 실행 #136의 GitHub REST 작업 로그에서 다섯 채널 모두 `playing=1`, `audio_started=1`을 확인했다. 이 실행에서 `original_url=0`으로 중단된 것은 검증 스크립트가 MediaSession의 재생 제목을 소스 주소로 해석했기 때문이다. 주소 검사를 재생 서비스의 실제 경로(`mFileToPlay`)를 출력하는 진단 정보로 바꿨다. 최초 실행에서는 35초 지속 검사가 실행되지 않았다. [KVM 실행 #136](https://github.com/whyzner/ServeStreamReborn/actions/runs/46669535287)
