@@ -68,6 +68,6 @@ jobs:
           두 앱은 별도 패키지로 설치됩니다. 방송 주소와 검증 범위는 [인수인계 문서](https://github.com/whyzner/ServeStreamReborn/blob/4a0ddf5/HANDOVER.md)에 정리했습니다.
           NOTES
           gh release create "$TAG" assets/*.apk --repo "$GITHUB_REPOSITORY" \
-            --target 9a42ff8dff9726d7fbaadfc2b178b81fe23e7f81 \
+            --verify-tag \
             --title 'ServeStream 2.11.0 / Classic 1.0.8 실방송 시험 빌드' \
             --notes-file release-notes.md --prerelease --latest=false
