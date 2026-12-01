@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [master, main, codex/servestream-hls-handover]
+    branches: [master, main]
 
 jobs:
   build:
@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: error
 
   smoke-test:
-    if: ${{ !inputs.live_radio && github.ref != 'refs/heads/codex/servestream-hls-handover' }}
+    if: ${{ !inputs.live_radio }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -124,7 +124,7 @@ jobs:
 
   live-radio:
     name: Live radio (${{ matrix.station }})
-    if: ${{ inputs.live_radio || github.ref == 'refs/heads/codex/servestream-hls-handover' }}
+    if: ${{ inputs.live_radio }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15

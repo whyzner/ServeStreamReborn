@@ -130,3 +130,23 @@ Android 앱의 EBS 원본 주소 검증을 먼저 시도했다. 로컬 AOSP API 
 로컬 에뮬레이터의 시스템 재시작 후 앱에서 별도의 시작 크래시도 확인했다. `ImageCache.getDiskCacheDir`에서 사용 불가 상태의 외부 캐시가 null을 반환해 `File.getPath()`가 실패했고 `MiniControllerFragment`의 레이아웃 로드가 중단됐다. 외부 캐시가 없을 때 내부 캐시를 사용하도록 수정했다. 회귀 테스트 `FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable`를 기존 스모크에 등록했다.
 
 첫 KVM 실행 #136의 GitHub REST 작업 로그에서 다섯 채널 모두 `playing=1`, `audio_started=1`을 확인했다. 이 실행에서 `original_url=0`으로 중단된 것은 검증 스크립트가 MediaSession의 재생 제목을 소스 주소로 해석했기 때문이다. 주소 검사를 재생 서비스의 실제 경로(`mFileToPlay`)를 출력하는 진단 정보로 바꿨다. 최초 실행에서는 35초 지속 검사가 실행되지 않았다. [KVM 실행 #136](https://github.com/whyzner/ServeStreamReborn/actions/runs/46669535287)
+
+수정 APK와 계측 APK를 로컬에서 빌드하고 설치했다. 외부 캐시 회귀 테스트와 HLS/M3U 회귀 테스트는 AndroidJUnitRunner에서 `OK (2 tests)`를 반환했다. 16 KB 정렬과 APK 서명도 확인했다. KVM #137의 기존 스모크 작업은 캐시 회귀를 포함해 43개 검사 통과, 0개 실패였다. 해당 워크플로 전체의 실패는 이전 주소 판정을 사용한 별도 실방송 작업에서 발생했다. [기존 스모크 #137](https://github.com/whyzner/ServeStreamReborn/actions/runs/46670233607/job/142724431242)
+
+로컬 Android에서 EBS 원본 URL은 `UnknownHostException`으로 진행되지 않았다. 관리 프록시와 TLS 검증을 사용하는 루프백 릴레이를 통해 같은 EBS 실방송을 앱에 전달했다. 첫 검사와 36초 뒤 모두 `PLAYING`, 릴레이 주소 유지, 활성 오디오 트랙을 확인했다. 이 로컬 재생 실험에서 릴레이는 4개 세그먼트, 3,123,996바이트를 전달했다. 테스트 뒤 릴레이와 ADB 포트 연결을 종료했고 테스트 AVD의 watchdog 설정을 기본값으로 되돌렸다.
+
+### 최종 실방송 Android 결과
+
+KVM 실행 #139(`0394f37`)에서 다섯 채널의 원본 시작 주소를 Android 앱으로 열었다. 앱의 재생 서비스가 같은 소스 주소를 유지하고, MediaSession이 `PLAYING`이며 앱의 AudioTrack이 활성화된 상태를 35초 이상 확인했다. 서비스가 HTTPS 기본 포트 `:443`을 붙여 저장하는 경우도 같은 주소로 판정했다. 이 비교는 호스트·경로·쿼리와 기본 포트 외의 포트 차이는 그대로 검사한다. 앞선 #138은 기본 포트를 포함한 주소를 입력 문자열과 그대로 비교해 실패했다. [실방송 Android #139](https://github.com/whyzner/ServeStreamReborn/actions/runs/46672797471)
+
+| 방송 | Android API 36 실방송 |
+| --- | --- |
+| EBS FM | 35초 이상 통과 |
+| MBC 표준FM | 35초 이상 통과 |
+| MBC FM4U | 35초 이상 통과 |
+| KBS 2FM | 35초 이상 통과 |
+| SBS 파워FM | 블로그의 `powerpc/powerfm` 주소로 35초 이상 통과 |
+
+SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y`다. 기존 `powerfm/powerfm` 주소의 매니페스트 403 사유는 확인되지 않았다. 실방송의 토큰 만료 시점까지 장시간 재생, 네트워크 전환에 따른 재연결 및 API 재요청의 실서비스 관찰, 실기기 검증은 남아 있다.
+
+실방송 CI의 작업 브랜치 임시 push 조건은 제거했다. 기존 Android 빌드 워크플로의 수동 입력 `live_radio`로 다섯 채널의 실방송 작업을 선택할 수 있다. 수동 실방송 검사에서는 릴리스 작업이 건너뛰어진다.
