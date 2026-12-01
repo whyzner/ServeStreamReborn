@@ -100,3 +100,16 @@ Claude가 이어서 할 작업은 다음과 같다.
 
 - 표준FM: https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=sfm
 - FM4U: https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=mfm
+
+### MBC API 접속 복구 및 CDN 확인 (2026-12-01)
+
+방송 시작 호스트 허용이 실행 환경에 적용된 뒤 사용자가 제공한 두 MBC API를 다시 요청했다.
+
+| 채널 | 시작 API 응답 | 응답이 가리킨 HLS 호스트 | HLS 요청 |
+| --- | --- | --- | --- |
+| 표준FM (`sfm`) | HTTP 200, `text/html; charset=utf-8`, 본문에 HLS 주소 | `minisw.imbc.com` | 프록시 CONNECT 403, 원본 HTTP 응답 없음 |
+| FM4U (`mfm`) | HTTP 200, `text/html; charset=utf-8`, 본문에 HLS 주소 | `minimw.imbc.com` | 프록시 CONNECT 403, 원본 HTTP 응답 없음 |
+
+두 호스트를 기존 허용 목록과 함께 환경 초안에 저장했다. 실행 환경에서 두 CDN 호스트의 정책 적용을 확인한 뒤 각 API를 새로 요청하고 그때 받은 HLS 주소로 매니페스트와 오디오 세그먼트를 확인한다. 블로그의 MBC 직접 주소도 같은 두 호스트를 사용한다. 서명된 응답 URL과 토큰은 기록하지 않았다. [사용자 제공 방송 주소 목록](https://blog.bsod.kr/137)
+
+두 채널의 Android 앱 재생과 재연결 시 API 재요청은 미검증이다. 두 채널의 앱 재생 검증이 성공하면 KBS → SBS → EBS 순서로 이어간다. 앞서 실시한 EBS FM 셸 확인에서는 마스터·미디어 매니페스트와 AAC 세그먼트 두 개가 HTTP 200으로 응답했고, FFmpeg가 12초 분량을 디코딩했다. EBS Android 앱 재생 검증은 MBC 이후에 진행한다.
