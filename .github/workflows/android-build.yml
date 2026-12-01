@@ -2,11 +2,16 @@ name: ServeStream Classic Build
 
 on:
   workflow_dispatch:
+    inputs:
+      live_radio:
+        description: Run the live Korean radio checks alongside the Classic smoke suite
+        type: boolean
+        default: false
   push:
-    branches: [classic]
+    branches: [classic, codex/classic-live-radio]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -59,7 +64,7 @@ jobs:
           validate-wrappers: false
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug :app:assembleDebugAndroidTest --stacktrace
 
       - name: Check 16 KB page alignment
         run: bash .github/scripts/check16k.sh
@@ -72,6 +77,12 @@ jobs:
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
 
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ServeStreamClassic-test
+          path: app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
 
   check:
     needs: build
@@ -86,6 +97,12 @@ jobs:
         with:
           name: ServeStreamClassic
           path: apk
+
+      - name: Download test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ServeStreamClassic-test
+          path: testapk
 
       - name: Enable KVM
         run: |
@@ -102,11 +119,55 @@ jobs:
           disable-animations: true
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
-          script: bash .github/scripts/classic_check.sh
+          script: |
+            bash .github/scripts/classic_check.sh
+            adb install -r -g -t "$(find testapk -type f -name '*.apk' -print -quit)"
+            bash -o pipefail -c 'timeout 180 adb shell am instrument -w -e class net.sourceforge.servestream.StreamPointerTest net.sourceforge.servestream.classic.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/servestream-classic-test.log && grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
+
+  live-radio:
+    name: Classic live radio (${{ matrix.station }})
+    if: ${{ inputs.live_radio || github.ref == 'refs/heads/codex/classic-live-radio' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        station: [ebs, mbc-sfm, mbc-mfm, kbs, sbs]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ServeStreamClassic
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Verify Classic live radio playback
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts/live-radio-smoke.sh "${{ matrix.station }}"
 
   release:
+    if: ${{ github.ref == 'refs/heads/classic' && !inputs.live_radio }}
     needs: check
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout source
         uses: actions/checkout@v4

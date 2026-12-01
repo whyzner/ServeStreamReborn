@@ -70,7 +70,13 @@ public class DetermineActionTask extends AsyncTask<Void, Void, Void> {
 			if (transport.getContentType() == null) {
 				mAction = URL_ACTION_UNDETERMINED;
 			} else if (transport.getContentType().contains("text/html")) {
-				mAction = URL_ACTION_BROWSE;
+				// A pointer or HLS manifest can be labelled as a web page.
+				if (StreamPointer.peek(transport.getContentType(), transport.getConnection()).playAsOne()) {
+					mAction = URL_ACTION_PLAY;
+					mList = MusicUtils.storeFile(mContext, getUri().getScrubbedUri().toString());
+				} else {
+					mAction = URL_ACTION_BROWSE;
+				}
 			} else {
 				mAction = URL_ACTION_PLAY;
 				if (transport.isPotentialPlaylist()) {

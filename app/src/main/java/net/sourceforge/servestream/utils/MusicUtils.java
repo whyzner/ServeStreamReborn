@@ -222,7 +222,12 @@ public class MusicUtils {
 			try { 
 				transport.connect();
 			
-				if (transport.getContentType() != null && !transport.getContentType().contains("text/html")) {
+				if (transport.getContentType() != null && transport.getContentType().contains("text/html")) {
+					// A pointer or HLS manifest can be labelled as a web page.
+					if (StreamPointer.peek(transport.getContentType(), transport.getConnection()).playAsOne()) {
+						list = MusicUtils.storeFile(mContext, mUri.getScrubbedUri().toString());
+					}
+				} else if (transport.getContentType() != null) {
 					list = MusicUtils.getFilesInPlaylist(mContext, mUri.getScrubbedUri().toString(), transport.getContentType(), transport.getConnection());
 				}
 			} catch (Exception e) {
@@ -329,7 +334,7 @@ public class MusicUtils {
             sService.open(list, force_shuffle ? -1 : position);
         } catch (RemoteException ex) {
         } finally {
-            // explicit: Android 14+ does not deliver implicit intents to the app's own non-exported screens
+            // explicit: Android 14+ no longer resolves implicit intents to non-exported activities
             Intent intent = new Intent("net.sourceforge.servestream.PLAYBACK_VIEWER")
             	.setClass(context, net.sourceforge.servestream.activity.MediaPlayerActivity.class)
             	.setFlags(flags);
@@ -345,6 +350,15 @@ public class MusicUtils {
     		return sEmptyList;
     	}
     	
+        // Keep API and HLS addresses intact so the player can resolve tokens
+        // and follow live segments each time the stream opens.
+        StreamPointer.Peek peek = StreamPointer.peek(contentType, is);
+        if (peek.playAsOne()) {
+            Utils.closeInputStream(peek.rest);
+            return storeFile(context, uri);
+        }
+        is = peek.rest;
+
         AutoDetectParser parser = new AutoDetectParser(); // Should auto-detect!
         Playlist playlist = new Playlist();
         
