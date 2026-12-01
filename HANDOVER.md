@@ -23,3 +23,9 @@
 - 임시 작업 브랜치 push 조건은 제거했다. 실방송 검사는 워크플로의 수동 옵션 `live_radio`로 선택할 수 있다. 실방송 테스트 모드와 작업 브랜치에서는 릴리스가 생성되지 않는다. [Classic 1.0.8 시험 APK](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075/artifacts/15539346526)
 
 실기기 및 토큰 만료·네트워크 전환에 따른 장시간 재연결 검증은 별도 항목이다.
+
+### SBS LOVE FM
+
+사용자가 `lovepc/lovefm` 경로에서 재생을 확인했다. 클라우드에서도 시작 API가 HTTP 200 `text/html`로 `radiolive.sbs.co.kr`의 주소를 반환했고, 해당 주소에서 HTTP 200과 HLS 헤더 `#EXTM3U`를 확인했다. LOVE FM은 #140의 다섯 채널 Android CI 대상과 별개다.
+
+시작 주소는 https://apis.sbs.co.kr/play-api/1.0/livestream/lovepc/lovefm?protocol=hls&ssl=Y 이다.
