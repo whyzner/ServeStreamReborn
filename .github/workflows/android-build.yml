@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [classic, codex/classic-live-radio]
+    branches: [classic]
 
 permissions:
   contents: read
@@ -126,7 +126,7 @@ jobs:
 
   live-radio:
     name: Classic live radio (${{ matrix.station }})
-    if: ${{ inputs.live_radio || github.ref == 'refs/heads/codex/classic-live-radio' }}
+    if: ${{ inputs.live_radio }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
