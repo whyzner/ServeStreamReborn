@@ -19,7 +19,7 @@
 
 - Classic APK와 계측 APK 로컬 빌드, APK 서명 검증, 3개 ABI의 라이브러리 21개와 APK ZIP의 16 KB 정렬 검사 통과. 첫 오프라인 빌드에는 Classic이 사용하는 ConstraintLayout 2.0.1 캐시가 없었고, 기존 Gradle 저장소에서 의존성을 받자 빌드가 성공했다.
 - JVM 파서 검사 10개와 로컬 Android API 36 계측 테스트 3개 통과.
-- GitHub Actions #140의 빌드와 EBS FM, MBC 표준FM·FM4U, KBS 2FM, SBS 파워FM 다섯 채널의 KVM/API 36 실방송 작업이 성공했다. 각 작업에서 원래 방송 주소 유지와 활성 AudioTrack, `PLAYING` 상태를 35초 이상 확인했다. 기본 Classic 화면·동작 검사는 같은 실행의 `check` 작업으로 진행 중이다. [실방송 실행 #140](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075)
+- GitHub Actions #140의 빌드와 EBS FM, MBC 표준FM·FM4U, KBS 2FM, SBS 파워FM 다섯 채널의 KVM/API 36 실방송 작업이 성공했다. 각 작업에서 원래 방송 주소 유지와 활성 AudioTrack, `PLAYING` 상태를 35초 이상 확인했다. 같은 실행의 기본 Classic 화면·동작과 계측 검사 작업도 성공했다. [실방송 실행 #140](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075)
 - 임시 작업 브랜치 push 조건은 제거했다. 실방송 검사는 워크플로의 수동 옵션 `live_radio`로 선택할 수 있다. 실방송 테스트 모드와 작업 브랜치에서는 릴리스가 생성되지 않는다. [Classic 1.0.8 시험 APK](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075/artifacts/15539346526)
 
 실기기 및 토큰 만료·네트워크 전환에 따른 장시간 재연결 검증은 별도 항목이다.
