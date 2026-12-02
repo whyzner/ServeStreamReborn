@@ -37,7 +37,7 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
 | --- | --- |
 | Reborn | EBS FM, MBC 표준FM·FM4U, KBS 2FM, SBS 파워FM의 Android API 36 실방송 재생이 각각 35초 이상 통과했다. 캐시 회귀를 포함한 일반 스모크 검사 43개와 로컬 계측 2개도 통과했다. [실방송 #139](https://github.com/whyzner/ServeStreamReborn/actions/runs/46672797471) · [일반 스모크 #137](https://github.com/whyzner/ServeStreamReborn/actions/runs/46670233607/job/142724431242) |
 | Classic | 같은 5개 채널의 Android API 36 실방송 재생이 각각 35초 이상 통과했다. 기존 Classic 화면·동작 스모크 검사, 계측 3개, JVM 파서 검사 10개, APK 서명 및 3개 ABI의 라이브러리 21개와 APK의 16KB 정렬도 통과했다. [Classic CI #140](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075) |
-| SBS LOVE FM | 사용자가 `lovepc/lovefm` 재생을 확인했다. 클라우드에서도 API와 반환된 HLS 재생목록이 모두 HTTP 200이었다. LOVE FM의 Android 자동화 검증은 별도로 남아 있다. |
+| SBS LOVE FM | 사용자가 `lovepc/lovefm` 재생을 직접 확인했다(실기기). 클라우드에서도 API와 반환된 HLS 재생목록이 모두 HTTP 200이었다. 2026-12-02에 Classic Android 자동 검사(`sbs-love`)도 2회 통과했다(아래 추가 확인). |
 
 [Reborn 시험 APK](https://github.com/whyzner/ServeStreamReborn/actions/runs/46672797471/artifacts/15502935204) · [Classic 1.0.8 시험 APK](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075/artifacts/15539346526)
 
@@ -45,5 +45,56 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
 
 1. Classic에서 JDK 17·Gradle 8.11.1·SDK 36·NDK 27.2.12479018을 사용한다. Codex 클라우드의 기존 도구는 `source /workspace/servestream-toolchain/activate.sh`로 활성화한다. 저장소 루트에서 `gradle --no-daemon --max-workers=4 assembleDebug :app:assembleDebugAndroidTest`를 실행한다. 캐시가 준비되면 `--offline`을 추가할 수 있다. 첫 오프라인 빌드에서 누락된 Classic의 ConstraintLayout 2.0.1은 기존 Gradle 저장소를 사용해 해결했다.
 2. Android 실방송 확인은 GitHub Actions의 `live_radio` 옵션으로 실행한다. 임시 작업 브랜치 자동 실행 조건은 제거했다. 기본 Classic 검사와 실방송 검사 결과를 구분한다. 작업 브랜치 및 실방송 테스트 모드에서 릴리스 작업은 실행되지 않는다. 공개 작업 로그는 GitHub REST의 `/repos/whyzner/ServeStreamReborn/actions/jobs/<job-id>/logs`에서 확인할 수 있다.
-3. LOVE FM 자동화가 필요하면 기존 실방송 스크립트에 표의 주소로 별도 검사를 추가한다. 기존 SBS 파워FM의 `powerfm/powerfm` API는 응답했으나 반환된 매니페스트는 HTTP 403이었다. 확인된 `powerpc/powerfm`을 사용한다. 그 403의 사유는 미확인이다.
+3. ~~LOVE FM 자동화가 필요하면 기존 실방송 스크립트에 표의 주소로 별도 검사를 추가한다.~~ 2026-12-02 추가 완료(`sbs-love`). 기존 SBS 파워FM의 `powerfm/powerfm` API는 응답했으나 반환된 매니페스트는 HTTP 403이었다. 확인된 `powerpc/powerfm`을 사용한다. 그 403의 사유는 미확인이다.
 4. 실기기 재생, 토큰 만료를 넘는 장시간 재생, Wi-Fi와 모바일 네트워크 전환 시 복구 및 실서비스 API 재요청 관찰은 남아 있다. 기록할 때 셸의 API·세그먼트 확인, Android 앱 재생, 실기기 결과를 각각 구분한다.
+
+## 검증 범위 구분 (2026-12-02 정리)
+
+| 채널 | Android CI 자동 검사 (에뮬레이터 API 36, 미국 GitHub 러너) | 실기기 (사용자) |
+| --- | --- | --- |
+| EBS FM | 통과 | 미확인 |
+| MBC 표준FM | 통과 | 미확인 |
+| MBC FM4U | 통과 | 미확인 |
+| KBS 2FM | 통과 | 미확인 |
+| SBS 파워FM (`powerpc/powerfm`) | 통과 | 미확인 |
+| SBS LOVE FM (`lovepc/lovefm`) | 2026-12-02부터 통과 | **재생 확인** (사용자) |
+
+- 위 5개 채널은 CI에서만 검증했다. 사용자가 직접 확인한 것은 LOVE FM뿐이다.
+- LOVE FM의 CI 통과는 "API와 HLS가 해외에서도 열리고 앱이 재생한다"는 확인이고, 사용자 확인은 "한국의 실제 기기·망에서 들린다"는 확인이다. 서로 대신하지 않는다.
+
+## 2026-12-02 Claude 추가 확인 (Classic, 브랜치 `codex/classic-live-radio`)
+
+### 바꾼 것
+- 실방송 검사에 `sbs-love`(LOVE FM) 추가: 스크립트 `.github/scripts/live-radio-smoke.sh`, 워크플로 matrix.
+- 실방송 검사 뒤에 **네트워크 끊김·복구 검사** 추가: 35초 재생 확인 후 비행기 모드 20초 → 해제 → 120초 안에 다시 `PLAYING` + 원래 주소 유지 + AudioTrack 시작, 그 상태로 20초 유지.
+- 앱: 방송 API를 조회할 때마다 logcat에 `StreamPointer: API resolved: <API 호스트> -> <방송 호스트>`를 남김(호스트만, 토큰·경로 없음). 복구 뒤 API를 다시 불렀는지 세는 데 사용. CHANGELOG 1.0.8에 기록.
+- 복구 실패 시 앱 로그(주소의 `?` 뒤는 지움)를 작업 로그에 남김.
+
+### 결과 (Android CI, `live_radio=true`)
+
+| 실행 | EBS | MBC 표준 | MBC FM4U | KBS 2FM | SBS 파워 | SBS LOVE |
+| --- | --- | --- | --- | --- | --- | --- |
+| [#46783825436](https://github.com/whyzner/ServeStreamReborn/actions/runs/46783825436) 재생 35초 | 통과 | 통과 | 통과 | 통과 | 통과 | 통과 |
+| 같은 실행, 네트워크 복구 | **실패** (120초 안에 복구 안 됨: playing=0, 원래 주소 유지=1, audio=0) | 13초, API 1→1 | 16초, 1→1 | 20초, 1→3 | 22초, 1→1 | 21초, 1→1 |
+| [#46785075603](https://github.com/whyzner/ServeStreamReborn/actions/runs/46785075603) 재생 35초 | 통과 | 통과 | 통과 | 통과 | 통과 | 통과 |
+| 같은 실행, 네트워크 복구 | 9초, API 0→0 | 1초, 1→3 | 12초, 1→1 | 14초, 1→1 | 29초, 1→2 | 17초, 1→1 |
+
+기본 Classic 검사(`check`)는 두 실행 모두 통과.
+
+### 해석과 남은 오류
+- **EBS 복구 1회 실패(2회 중 1회)**: 고정 HLS 주소라 API 조회와 무관하다. 첫 실행에는 로그 수집이 없어 원인 미확인. 두 번째 실행부터 실패 시 앱 로그를 남기게 했으나 그 실행은 통과해서 로그가 없다. 간헐적 문제로 보고 다음 실행에서 재현되면 로그로 원인을 본다.
+- **API 재요청**: 복구 대부분은 API를 다시 부르지 않았다(1→1). FFmpeg가 이미 받은 토큰 주소로 다시 연결해 이어 갔다는 뜻이고, 토큰이 살아 있는 동안은 정상이다. 앱이 재연결(트랙 종료 → 다시 열기)까지 간 경우에만 API를 다시 불렀다(MBC 1→3, KBS 1→3, SBS 1→2).
+- 따라서 **토큰이 만료된 뒤 끊겼을 때 API를 다시 불러 새 토큰으로 복구되는지**는 아직 직접 확인하지 못했다. CI 작업 시간 한도(6시간)로 12시간 토큰 만료를 넘길 수 없다.
+
+### 아직 남은 확인
+1. 실기기: 5개 CI 채널의 한국 실기기 재생 (LOVE FM만 확인됨).
+2. 토큰 만료(약 12시간)를 넘는 장시간 재생과, 만료 뒤 끊겼을 때의 API 재요청·복구.
+3. 실기기 Wi-Fi ↔ 모바일 데이터 전환(에뮬레이터는 비행기 모드 켜고 끄기만 확인).
+4. EBS 복구 간헐 실패 재현 시 로그 분석.
+5. `powerfm/powerfm`(모바일용) 403: 2026-11-27 미국 GitHub 러너에서 User-Agent 3종 × Referer 3종 모두 403(LG U+ CDN)이었고 `powerpc`는 같은 곳에서 200이다. 모바일 경로만 해외(또는 비앱) 접근을 막는 것으로 보이나 국내망에서는 미확인.
+
+## 2026-12-02 Reborn: Metro 넓은 화면 (브랜치 `codex/servestream-hls-handover`)
+- 사용자 요청: 태블릿 가로·펼친 폴더블에서도 Metro Dark/Light를 바형과 똑같이(2분할 없음).
+- 파노라마는 모든 화면에서 한 섹션씩, 알림에서 여는 Metro 재생 화면도 넓은 화면 1단(다른 테마의 2분할은 그대로), now playing 버튼 줄을 그림 바로 옆에 붙임.
+- [일반 스모크 #46784121357](https://github.com/whyzner/ServeStreamReborn/actions/runs/46784121357) 43개 통과. 새 검사 "펼친 폴더블(1840×1840)·태블릿 가로(2560×1600)에서 한 섹션씩, 버튼이 그림 옆" 통과, 캡처 `metro_dark_wide_*`, `metro_dark_tablet_land_*` 확인. 실기기(탭 S10 FE, Fold8) 확인은 남음.
+
