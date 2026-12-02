@@ -96,5 +96,6 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
 ## 2026-12-02 Reborn: Metro 넓은 화면 (브랜치 `codex/servestream-hls-handover`)
 - 사용자 요청: 태블릿 가로·펼친 폴더블에서도 Metro Dark/Light를 바형과 똑같이(2분할 없음).
 - 파노라마는 모든 화면에서 한 섹션씩, 알림에서 여는 Metro 재생 화면도 넓은 화면 1단(다른 테마의 2분할은 그대로), now playing 버튼 줄을 그림 바로 옆에 붙임.
-- [일반 스모크 #46784121357](https://github.com/whyzner/ServeStreamReborn/actions/runs/46784121357) 43개 통과. 새 검사 "펼친 폴더블(1840×1840)·태블릿 가로(2560×1600)에서 한 섹션씩, 버튼이 그림 옆" 통과, 캡처 `metro_dark_wide_*`, `metro_dark_tablet_land_*` 확인. 실기기(탭 S10 FE, Fold8) 확인은 남음.
+- [일반 스모크 #46784121357](https://github.com/whyzner/ServeStreamReborn/actions/runs/46784121357) 43개 통과. 새 검사 "펼친 폴더블(1840×1840)·태블릿 가로(2560×1600)에서 한 섹션씩, 버튼이 그림 옆" 통과, 캡처 `metro_dark_wide_*`, `metro_dark_tablet_land_*` 확인.
+- 실기기: **Galaxy Z Fold8에서 화면 정상 확인(사용자, 2026-12-02)**. 탭 S10 FE 5G 가로 화면은 미확인.
 
