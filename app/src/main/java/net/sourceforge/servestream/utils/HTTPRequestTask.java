@@ -21,6 +21,7 @@ import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.transport.AbsTransport;
 import net.sourceforge.servestream.transport.TransportFactory;
 import android.net.Uri;
+import android.util.Log;
 
 public class HTTPRequestTask implements Runnable {
     
@@ -76,6 +77,11 @@ public class HTTPRequestTask implements Runnable {
 				contentType = transport.getContentType();
 				if (address.equals(mUri) && StreamPointer.isPointerType(contentType)) {
 					mPointerTarget = StreamPointer.peek(contentType, transport.getConnection()).target;
+					if (mPointerTarget != null) {
+						// hosts only: the returned address carries an expiring token
+						Uri target = Uri.parse(mPointerTarget);
+						Log.i("StreamPointer", "API resolved: " + uri.getHost() + " -> " + target.getHost());
+					}
 				}
 			}
 		} catch (Exception e) {

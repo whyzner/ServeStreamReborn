@@ -133,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        station: [ebs, mbc-sfm, mbc-mfm, kbs, sbs]
+        station: [ebs, mbc-sfm, mbc-mfm, kbs, sbs, sbs-love]
 
     steps:
       - name: Checkout source

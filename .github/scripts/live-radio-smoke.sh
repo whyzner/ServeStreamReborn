@@ -3,7 +3,7 @@ set -euo pipefail
 
 station=${1:-}
 if (( $# != 1 )); then
-    echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs' >&2
+    echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs|sbs-love' >&2
     exit 2
 fi
 case "$station" in
@@ -12,7 +12,8 @@ case "$station" in
     mbc-mfm) url='https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=mfm' ;;
     kbs) url='https://cfpwwwapi.kbs.co.kr/api/v1/landing/live/channel_code/24' ;;
     sbs) url='https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y' ;;
-    *) echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs' >&2; exit 2 ;;
+    sbs-love) url='https://apis.sbs.co.kr/play-api/1.0/livestream/lovepc/lovefm?protocol=hls&ssl=Y' ;;
+    *) echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs|sbs-love' >&2; exit 2 ;;
 esac
 
 pkg=net.sourceforge.servestream.classic
@@ -101,6 +102,7 @@ uid=$(device shell cmd package list packages -U "$pkg" 2>/dev/null | awk -v pkg=
 [[ $uid =~ ^[0-9]+$ ]] || fail 'Installed app package is missing'
 report 'APK installed'
 
+device logcat -c >/dev/null 2>&1 || true
 start_activity "am start -W -n $activity" || fail 'App did not warm-launch'
 sleep 3
 # The quotes are interpreted by the device shell and preserve each query ampersand.
@@ -125,3 +127,36 @@ while (( SECONDS < deadline )); do
         fail "Playback did not sustain 35 seconds (playing=$playing original_url=$original audio_started=$audio)"
 done
 report "PASS $station — sustained playback with the original URL for at least 35 seconds"
+
+# --- Network loss and return (airplane mode on the emulator) ---
+# Counts the app's "API resolved" log lines (hosts only, no tokens) to see
+# whether the station API is asked again after the network comes back.
+api_requests() {
+    device logcat -d -s StreamPointer:I 2>/dev/null | grep -c 'API resolved' || true
+}
+before=$(api_requests)
+report "API requests before the network drop: $before"
+device shell cmd connectivity airplane-mode enable >/dev/null 2>&1 ||
+    { device shell svc wifi disable; device shell svc data disable; } >/dev/null 2>&1 || true
+report 'Network off (airplane mode) for 20 seconds'
+sleep 20
+device shell cmd connectivity airplane-mode disable >/dev/null 2>&1 ||
+    { device shell svc wifi enable; device shell svc data enable; } >/dev/null 2>&1 || true
+report 'Network back on'
+deadline=$((SECONDS + 120))
+playing=0 original=0 audio=0
+until check_playback; do
+    if (( SECONDS >= deadline )); then
+        fail "Playback did not recover within 120 seconds after the network returned (playing=$playing original_url=$original audio_started=$audio)"
+    fi
+    sleep 3
+done
+recovered_after=$((120 - (deadline - SECONDS)))
+deadline=$((SECONDS + 20))
+while (( SECONDS < deadline )); do
+    sleep 5
+    check_playback ||
+        fail "Playback did not hold 20 seconds after recovering (playing=$playing original_url=$original audio_started=$audio)"
+done
+after=$(api_requests)
+report "PASS $station — recovered about ${recovered_after}s after the network returned and held 20 s; API requests $before -> $after"
