@@ -147,6 +147,10 @@ deadline=$((SECONDS + 120))
 playing=0 original=0 audio=0
 until check_playback; do
     if (( SECONDS >= deadline )); then
+        # app log for the diagnosis, with any signed address query hidden
+        device logcat -d 2>/dev/null | grep -v writeAudio |
+            grep -E 'MediaPlaybackService|MultiPlayer|FFmpeg|StreamPointer|Connectivity|AndroidRuntime|onError|Opening' |
+            sed -E 's/\?[^ ]*//g' | tail -80 || true
         fail "Playback did not recover within 120 seconds after the network returned (playing=$playing original_url=$original audio_started=$audio)"
     fi
     sleep 3
