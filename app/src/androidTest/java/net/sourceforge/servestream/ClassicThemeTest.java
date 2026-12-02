@@ -599,36 +599,51 @@ public class ClassicThemeTest {
         }
     }
 
-    /** Metro on wide windows: list and now playing side by side, other sections full width. */
+    /** Metro on wide windows (unfolded foldable, tablet landscape) looks like the phone: one section at a time. */
     @Test
-    public void metroWideTwoPanes() throws Exception {
+    public void metroWideLikePhone() throws Exception {
         setTheme("metro_dark");
+        // unfolded foldable, then a tablet in landscape
+        String[][] screens = {{"1840x1840", "420", "metro_dark_wide"}, {"2560x1600", "320", "metro_dark_tablet_land"}};
         try {
-            inst.getUiAutomation().executeShellCommand("wm size 1840x1840").close();
-            inst.getUiAutomation().executeShellCommand("wm density 420").close();
-            SystemClock.sleep(3000);
-            start(MainActivity.class);
-            SystemClock.sleep(3000);
-            final Activity m = resumed(MainActivity.class, 10000);
-            final boolean[] r = new boolean[3];
-            inst.runOnMainSync(new Runnable() {
-                public void run() {
-                    r[0] = shown(m, R.id.metro_left) && shown(m, R.id.metro_right);
-                    r[1] = shown(m, R.id.metro_np_play);
-                }
-            });
-            screenshot("metro_dark_wide_main");
-            assertTrue("wide: list and now playing not side by side", r[0]);
-            assertTrue("wide: now playing controls missing", r[1]);
-            showSection(m, 2);
-            inst.runOnMainSync(new Runnable() {
-                public void run() {
-                    r[2] = shown(m, R.id.metro_single) && !shown(m, R.id.metro_left);
-                }
-            });
-            screenshot("metro_dark_wide_explore");
-            finish(m);
-            assertTrue("wide: explore not full width", r[2]);
+            for (String[] screen : screens) {
+                inst.getUiAutomation().executeShellCommand("wm size " + screen[0]).close();
+                inst.getUiAutomation().executeShellCommand("wm density " + screen[1]).close();
+                SystemClock.sleep(3000);
+                start(MainActivity.class);
+                SystemClock.sleep(3000);
+                final Activity m = resumed(MainActivity.class, 10000);
+                showSection(m, 0);
+                final boolean[] r = new boolean[4];
+                inst.runOnMainSync(new Runnable() {
+                    public void run() {
+                        // stations alone, like a phone: no now playing beside it
+                        r[0] = shown(m, R.id.metro_left) && !shown(m, R.id.metro_right);
+                    }
+                });
+                screenshot(screen[2] + "_main");
+                showSection(m, 1);
+                inst.runOnMainSync(new Runnable() {
+                    public void run() {
+                        r[1] = shown(m, R.id.metro_right) && !shown(m, R.id.metro_left);
+                        r[2] = shown(m, R.id.metro_np_play);
+                        // shuffle / repeat / queue sit right beside the picture
+                        View art = m.findViewById(R.id.metro_np_art);
+                        View side = m.findViewById(R.id.metro_np_side);
+                        int[] a = new int[2], b = new int[2];
+                        art.getLocationOnScreen(a);
+                        side.getLocationOnScreen(b);
+                        r[3] = Math.abs(b[0] - (a[0] + art.getWidth())) <= 2;
+                    }
+                });
+                screenshot(screen[2] + "_now");
+                showSection(m, 2);
+                finish(m);
+                assertTrue(screen[0] + ": stations not alone like on a phone", r[0]);
+                assertTrue(screen[0] + ": now playing not alone like on a phone", r[1]);
+                assertTrue(screen[0] + ": now playing controls missing", r[2]);
+                assertTrue(screen[0] + ": shuffle / repeat / queue not beside the picture", r[3]);
+            }
         } finally {
             inst.getUiAutomation().executeShellCommand("wm size reset").close();
             inst.getUiAutomation().executeShellCommand("wm density reset").close();

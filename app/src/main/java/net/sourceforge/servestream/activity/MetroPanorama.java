@@ -36,8 +36,8 @@ import net.sourceforge.servestream.utils.MusicUtils;
  *
  * Sections: stations, now playing, explore, alarms, settings. Move between them
  * by swiping sideways or by tapping a section title. Phones show one section at
- * a time; wide windows (unfolded foldables, tablets) show the station list and
- * now playing side by side, the other sections full width.
+ * a time, and so do wide windows (unfolded foldables, tablets): Metro has the
+ * same single-section panorama on every screen.
  *
  * Every section lives in its own container (list on the left, now playing on
  * the right, the rest in a single container), so a fragment never has to move
@@ -73,7 +73,10 @@ class MetroPanorama {
         mActivity = activity;
         mFm = activity.getSupportFragmentManager();
         Configuration c = activity.getResources().getConfiguration();
-        mWide = c.screenWidthDp >= 600 && c.screenHeightDp >= 480;
+        // Metro looks the same on every screen: tablets and unfolded foldables show
+        // one section at a time like a phone (a split looked out of place in Metro,
+        // user request 2026-12-02). The wide code path stays for reference only.
+        mWide = false;
 
         // screens restored from before the panorama (or from another theme) are dropped
         FragmentTransaction drop = mFm.beginTransaction();

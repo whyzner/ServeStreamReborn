@@ -2,26 +2,14 @@
 <!-- Metro player (Metro Dark / Metro Light), after the Windows Phone 7/8 music
      app: big light title running off the right edge, NOW PLAYING, song and
      station above the picture, shuffle / repeat / queue beside it, thin
-     progress line with times, round outline buttons.      Wide screens: station list on the left, as before. -->
+     progress line with times, round outline buttons.
+     Wide screens (tablets, unfolded foldables) look the same as phones: Metro is one
+     column on every screen, no station list beside the player. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:baselineAligned="false"
-    android:orientation="horizontal">
-
-    <FrameLayout
-        android:id="@+id/station_list_pane"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="2"
-        android:background="?attr/colorSurfaceContainerLow" />
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="3"
-        android:background="?attr/playerBackground"
-        android:orientation="vertical">
+    android:background="?attr/playerBackground"
+    android:orientation="vertical">
 
         <!-- big panorama title, clipped at the right edge like Windows Phone -->
         <TextView
@@ -189,5 +177,4 @@
             </LinearLayout>
         </LinearLayout>
 
-    </LinearLayout>
 </LinearLayout>
