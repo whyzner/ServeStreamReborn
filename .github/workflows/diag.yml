@@ -1,16 +1,27 @@
-name: SBS diag
+name: Test APK release
 on:
   push:
     branches: [diag-sbs]
+permissions:
+  contents: write
+  actions: read
 jobs:
-  diag:
+  publish:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Probe
+      - name: Attach the test build to a pre-release
         run: |
-          for A in 'Lavf/61.7.100' 'Lavf53.32.100' 'Dalvik/2.1.0 (Linux; U; Android 16; SM-F981N)' 'stagefright/1.2 (Linux;Android 16)' 'curl/8' 'Mozilla/5.0' 'ServeStream' 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36'; do
-            M=$(curl -s -m 15 'https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=sfm' | tr -d '\r\n')
-            C=$(curl -s -m 15 -A "$A" "$M" | grep -v '^#' | head -1)
-            B=${M%%\?*}; B=${B%/*}
-            echo "[$A] -> ${C:0:40} child=$(curl -s -m 15 -A "$A" -o /dev/null -w '%{http_code}' "$B/$C")"
-          done
+          RUN=47129048240
+          TAG=test-metro-fill-20261203
+          gh run download $RUN -n ServeStream-debug -D apk
+          ls -l apk
+          f=$(find apk -name '*.apk' | head -1)
+          cp "$f" ServeStream-test-metro-fill.apk
+          gh release delete $TAG -y --cleanup-tag 2>/dev/null || true
+          gh release create $TAG ServeStream-test-metro-fill.apk --prerelease --latest=false \
+            --target codex/servestream-hls-handover \
+            --title "시험판: Metro now playing 꽉 차게 (작업 브랜치)" \
+            --notes "정식 버전 아님. 작업 브랜치 codex/servestream-hls-handover 시험 빌드(검사 실행 #$RUN, 43개 통과). 탭 S10 FE 확인용."
