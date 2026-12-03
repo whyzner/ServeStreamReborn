@@ -649,7 +649,10 @@ public class ClassicThemeTest {
                         if (land) {
                             r[4] = art.getHeight() >= root.getHeight() * 0.45f && info != null && p[0] > a[0] + art.getWidth();
                         } else {
-                            r[4] = art.getWidth() >= root.getWidth() * 0.8f;
+                            // upright: as wide as the screen allows, or (near-square
+                            // unfolded foldable) as tall as the space allows
+                            r[4] = art.getWidth() >= root.getWidth() * 0.8f
+                                    || art.getHeight() >= root.getHeight() * 0.45f;
                         }
                     }
                 });
