@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Metro panorama "now playing", landscape (tablets held sideways, phones on
-     their side): the same parts as upright, but the picture fills the height and
+<!-- Metro panorama "now playing" for windows that are not tall (landscape,
+     and near-square unfolded foldables; chosen in MetroNowPlayingFragment): the
+     same parts as upright, but the picture fills the height and
      the progress line and round buttons sit to its right, so the screen is used
      instead of leaving the right half empty. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"

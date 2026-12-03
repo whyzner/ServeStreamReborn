@@ -640,7 +640,7 @@ public class ClassicThemeTest {
                         // (less the button column), sideways it fills the height and
                         // the progress line and buttons sit to its right
                         View root = m.getWindow().getDecorView();
-                        boolean land = root.getWidth() > root.getHeight();
+                        boolean land = root.getWidth() >= root.getHeight() * 0.8f;
                         View info = m.findViewById(R.id.metro_np_info);
                         View play = m.findViewById(R.id.metro_np_play);
                         int[] p = new int[2];

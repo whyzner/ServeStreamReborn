@@ -52,7 +52,14 @@ public class MetroNowPlayingFragment extends Fragment {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        View v = inflater.inflate(R.layout.fragment_metro_now_playing, container, false);
+        // A window that is not clearly taller than wide (landscape, or an unfolded
+        // near-square foldable) gets the picture at full height with the progress
+        // line and buttons beside it, so the screen is filled; tall windows keep
+        // the phone arrangement. Resizing recreates the activity, so this follows.
+        android.content.res.Configuration c = getResources().getConfiguration();
+        boolean side = c.screenWidthDp > 0 && c.screenWidthDp >= c.screenHeightDp * 0.8f;
+        View v = inflater.inflate(side ? R.layout.fragment_metro_now_playing_side
+                : R.layout.fragment_metro_now_playing, container, false);
         mTitle = v.findViewById(R.id.metro_np_title);
         mBy = v.findViewById(R.id.metro_np_by);
         mArt = v.findViewById(R.id.metro_np_art);
