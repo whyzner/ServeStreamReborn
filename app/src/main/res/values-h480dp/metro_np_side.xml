@@ -17,4 +17,5 @@
     <dimen name="metro_header_title">46sp</dimen>
     <dimen name="metro_header_pivot">26sp</dimen>
     <dimen name="metro_header_pivot_min_height">48dp</dimen>
+    <dimen name="metro_np_side_icon">48dp</dimen>
 </resources>

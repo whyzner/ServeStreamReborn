@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Metro panorama "now playing" for windows that are not tall (landscape,
+<!-- LOW windows (under 480dp high: a bar phone on its side). Same as
+     layout-h480dp/fragment_metro_now_playing_side.xml (tablets, foldables) but
+     compact: smaller side buttons, "1 / 1" at the end of the progress row, small
+     sizes from values/metro_np_side.xml, so nothing is cut off.
+     Metro panorama "now playing" for windows that are not tall (landscape,
      and near-square unfolded foldables; chosen in MetroNowPlayingFragment): the
      same parts as upright, but the picture fills the height and the
      right side carries big Metro titles (station / song) on top and the progress
@@ -55,22 +59,22 @@
             <ImageButton
                 android:id="@+id/metro_np_shuffle"
                 style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/metro_np_side_icon"
+                android:layout_height="@dimen/metro_np_side_icon"
                 android:src="@drawable/ic_m3_shuffle" />
 
             <ImageButton
                 android:id="@+id/metro_np_repeat"
                 style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/metro_np_side_icon"
+                android:layout_height="@dimen/metro_np_side_icon"
                 android:src="@drawable/ic_m3_repeat" />
 
             <ImageButton
                 android:id="@+id/metro_np_queue"
                 style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/metro_np_side_icon"
+                android:layout_height="@dimen/metro_np_side_icon"
                 android:contentDescription="@string/now_playing_label"
                 android:src="@drawable/ic_m3_queue_music" />
         </LinearLayout>
@@ -156,14 +160,16 @@
                     android:minWidth="44dp"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
-            </LinearLayout>
 
-            <TextView
-                android:id="@+id/metro_np_queue_pos"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
+                <!-- low window: "1 / 1" sits at the end of the progress row -->
+                <TextView
+                    android:id="@+id/metro_np_queue_pos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="wrap_content"
