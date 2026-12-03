@@ -85,28 +85,32 @@
             app:layout_constraintStart_toEndOf="@id/metro_np_side"
             app:layout_constraintTop_toTopOf="@id/metro_np_art">
 
-            <TextView
-                android:id="@+id/metro_np_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="3"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="32sp" />
-
-            <TextView
-                android:id="@+id/metro_np_by"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="20sp" />
-
-            <Space
+            <!-- the titles take whatever height is left and are cut off first, so the
+                 round buttons below always stay on screen (short phone landscape) -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/metro_np_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="3"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="32sp" />
+
+                <TextView
+                    android:id="@+id/metro_np_by"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="20sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/metro_np_time_row"

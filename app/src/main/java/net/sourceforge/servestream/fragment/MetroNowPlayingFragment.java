@@ -62,6 +62,12 @@ public class MetroNowPlayingFragment extends Fragment {
                 : R.layout.fragment_metro_now_playing, container, false);
         mTitle = v.findViewById(R.id.metro_np_title);
         mBy = v.findViewById(R.id.metro_np_by);
+        if (side && c.screenHeightDp < 480) {
+            // phone on its side: smaller titles so the buttons fit below them
+            mTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22);
+            mTitle.setMaxLines(2);
+            mBy.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+        }
         mArt = v.findViewById(R.id.metro_np_art);
         mLive = v.findViewById(R.id.metro_np_live);
         mElapsed = v.findViewById(R.id.metro_np_elapsed);

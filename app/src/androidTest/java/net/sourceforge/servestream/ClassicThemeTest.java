@@ -599,13 +599,13 @@ public class ClassicThemeTest {
         }
     }
 
-    /** Metro on wide windows (unfolded foldable, tablet both ways) looks like the phone: one section at a time, now playing fills the screen. */
+    /** Metro on wide windows (unfolded foldable, tablet both ways, phone on its side): one section at a time, now playing fills the screen, buttons never cut off. */
     @Test
     public void metroWideLikePhone() throws Exception {
         setTheme("metro_dark");
         // unfolded foldable, then a tablet in landscape
         String[][] screens = {{"1840x1840", "420", "metro_dark_wide"}, {"2560x1600", "320", "metro_dark_tablet_land"},
-                {"1600x2560", "320", "metro_dark_tablet_port"}};
+                {"1600x2560", "320", "metro_dark_tablet_port"}, {"2400x1080", "420", "metro_dark_phone_land"}};
         try {
             for (String[] screen : screens) {
                 inst.getUiAutomation().executeShellCommand("wm size " + screen[0]).close();
@@ -615,7 +615,7 @@ public class ClassicThemeTest {
                 SystemClock.sleep(3000);
                 final Activity m = resumed(MainActivity.class, 10000);
                 showSection(m, 0);
-                final boolean[] r = new boolean[5];
+                final boolean[] r = new boolean[6];
                 final String[] size = new String[1];
                 inst.runOnMainSync(new Runnable() {
                     public void run() {
@@ -646,6 +646,10 @@ public class ClassicThemeTest {
                         int[] p = new int[2];
                         play.getLocationOnScreen(p);
                         size[0] = "art " + art.getWidth() + "x" + art.getHeight() + " in " + root.getWidth() + "x" + root.getHeight();
+                        // the round play button is fully on screen (not cut off)
+                        android.graphics.Rect vis = new android.graphics.Rect();
+                        r[5] = play.getGlobalVisibleRect(vis) && vis.height() == play.getHeight()
+                                && vis.width() == play.getWidth();
                         if (land) {
                             r[4] = art.getHeight() >= root.getHeight() * 0.45f && info != null && p[0] > a[0] + art.getWidth();
                         } else {
@@ -664,6 +668,7 @@ public class ClassicThemeTest {
                 assertTrue(screen[0] + ": now playing controls missing", r[2]);
                 assertTrue(screen[0] + ": shuffle / repeat / queue not beside the picture", r[3]);
                 assertTrue(screen[0] + ": now playing does not fill the screen (" + size[0] + ")", r[4]);
+                assertTrue(screen[0] + ": play button cut off", r[5]);
             }
         } finally {
             inst.getUiAutomation().executeShellCommand("wm size reset").close();
