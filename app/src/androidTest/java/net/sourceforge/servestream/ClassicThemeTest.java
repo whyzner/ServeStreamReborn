@@ -603,9 +603,11 @@ public class ClassicThemeTest {
     @Test
     public void metroWideLikePhone() throws Exception {
         setTheme("metro_dark");
-        // unfolded foldable, then a tablet in landscape
+        // unfolded foldable, tablets both ways, bar phones on their side
         String[][] screens = {{"1840x1840", "420", "metro_dark_wide"}, {"2560x1600", "320", "metro_dark_tablet_land"},
-                {"1600x2560", "320", "metro_dark_tablet_port"}, {"2400x1080", "420", "metro_dark_phone_land"}};
+                {"1600x2560", "320", "metro_dark_tablet_port"},
+                // bar phones on their side: XCover5-like (360dp high) and X300 Ultra-like (about 335dp high)
+                {"1480x720", "320", "metro_dark_phone_land"}, {"2576x1171", "560", "metro_dark_phone_land_low"}};
         try {
             for (String[] screen : screens) {
                 inst.getUiAutomation().executeShellCommand("wm size " + screen[0]).close();

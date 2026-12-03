@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Metro now playing, side-by-side arrangement (fragment_metro_now_playing_side):
+     sizes for a low window (a bar phone on its side, under 480dp high), so the
+     title, progress line and round buttons all fit beside the picture; the titles
+     give way first. values-h480dp has the sizes for tablets and unfolded foldables. -->
+<resources>
+    <dimen name="metro_np_side_title">20sp</dimen>
+    <dimen name="metro_np_side_by">14sp</dimen>
+    <integer name="metro_np_side_title_lines">1</integer>
+    <dimen name="metro_np_side_gap_time">0dp</dimen>
+    <dimen name="metro_np_side_gap_buttons">2dp</dimen>
+    <dimen name="metro_np_side_time_row">30dp</dimen>
+    <dimen name="metro_np_side_skip">40dp</dimen>
+    <dimen name="metro_np_side_play">48dp</dimen>
+    <dimen name="metro_np_side_skip_pad">11dp</dimen>
+    <dimen name="metro_np_side_play_pad">13dp</dimen>
+</resources>

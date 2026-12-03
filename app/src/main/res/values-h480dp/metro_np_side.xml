@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Metro now playing, side-by-side arrangement on tall-enough windows (tablets,
+     unfolded foldables): big Metro titles and full-size round buttons (as checked
+     on Tab S10 FE and Fold8, 2026-12-04). -->
+<resources>
+    <dimen name="metro_np_side_title">32sp</dimen>
+    <dimen name="metro_np_side_by">20sp</dimen>
+    <integer name="metro_np_side_title_lines">3</integer>
+    <dimen name="metro_np_side_gap_time">6dp</dimen>
+    <dimen name="metro_np_side_gap_buttons">10dp</dimen>
+    <dimen name="metro_np_side_time_row">40dp</dimen>
+    <dimen name="metro_np_side_skip">56dp</dimen>
+    <dimen name="metro_np_side_play">68dp</dimen>
+    <dimen name="metro_np_side_skip_pad">15dp</dimen>
+    <dimen name="metro_np_side_play_pad">18dp</dimen>
+</resources>
