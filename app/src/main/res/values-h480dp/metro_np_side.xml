@@ -13,4 +13,8 @@
     <dimen name="metro_np_side_play">68dp</dimen>
     <dimen name="metro_np_side_skip_pad">15dp</dimen>
     <dimen name="metro_np_side_play_pad">18dp</dimen>
+    <!-- panorama header (big "ServeStream" title and the section titles row) -->
+    <dimen name="metro_header_title">46sp</dimen>
+    <dimen name="metro_header_pivot">26sp</dimen>
+    <dimen name="metro_header_pivot_min_height">48dp</dimen>
 </resources>

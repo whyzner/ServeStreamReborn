@@ -244,10 +244,13 @@ class MetroPanorama {
             final int section = i;
             TextView t = new TextView(mActivity);
             t.setText(TITLES[i]);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, mWide ? 24 : 26);
+            // 26sp, smaller on a low window (bar phone on its side) so the
+            // section below keeps enough height
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    mActivity.getResources().getDimension(R.dimen.metro_header_pivot));
             t.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
             t.setPadding((int) (6 * dp), (int) (4 * dp), (int) (6 * dp), (int) (8 * dp));
-            t.setMinHeight((int) (48 * dp));
+            t.setMinHeight(mActivity.getResources().getDimensionPixelSize(R.dimen.metro_header_pivot_min_height));
             t.setGravity(Gravity.CENTER_VERTICAL);
             t.setSingleLine(true);
             t.setFocusable(true);

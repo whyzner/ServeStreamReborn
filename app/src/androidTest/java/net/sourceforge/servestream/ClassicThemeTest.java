@@ -252,6 +252,12 @@ public class ClassicThemeTest {
     }
 
     /** [0] = switches, [1] = drop-down boxes with text. */
+    /** The view is on screen in full, not cut off by its parent. */
+    private static boolean fullyShown(View v) {
+        android.graphics.Rect vis = new android.graphics.Rect();
+        return v != null && v.getGlobalVisibleRect(vis) && vis.height() == v.getHeight() && vis.width() == v.getWidth();
+    }
+
     private static void countMetroWidgets(View v, int[] found) {
         if (v instanceof com.google.android.material.materialswitch.MaterialSwitch) found[0]++;
         if (v.getId() == R.id.metro_value && ((android.widget.TextView) v).getText().length() > 0) found[1]++;
@@ -650,10 +656,12 @@ public class ClassicThemeTest {
                         size[0] = "art " + art.getWidth() + "x" + art.getHeight() + " in " + root.getWidth() + "x" + root.getHeight();
                         // the round play button is fully on screen (not cut off)
                         android.graphics.Rect vis = new android.graphics.Rect();
-                        r[5] = play.getGlobalVisibleRect(vis) && vis.height() == play.getHeight()
-                                && vis.width() == play.getWidth();
+                        r[5] = fullyShown(play) && fullyShown(m.findViewById(R.id.metro_np_queue))
+                                && fullyShown(m.findViewById(R.id.metro_np_title));
                         if (land) {
-                            r[4] = art.getHeight() >= root.getHeight() * 0.45f && info != null && p[0] > a[0] + art.getWidth();
+                            // the picture fills the height of its area, the controls are to its right
+                            View area = (View) art.getParent();
+                            r[4] = art.getHeight() >= area.getHeight() * 0.95f && info != null && p[0] > a[0] + art.getWidth();
                         } else {
                             // upright: as wide as the screen allows, or (near-square
                             // unfolded foldable) as tall as the space allows
@@ -670,7 +678,7 @@ public class ClassicThemeTest {
                 assertTrue(screen[0] + ": now playing controls missing", r[2]);
                 assertTrue(screen[0] + ": shuffle / repeat / queue not beside the picture", r[3]);
                 assertTrue(screen[0] + ": now playing does not fill the screen (" + size[0] + ")", r[4]);
-                assertTrue(screen[0] + ": play button cut off", r[5]);
+                assertTrue(screen[0] + ": play button, queue button or title cut off", r[5]);
             }
         } finally {
             inst.getUiAutomation().executeShellCommand("wm size reset").close();

@@ -27,7 +27,7 @@
             android:singleLine="true"
             android:text="@string/app_name"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="46sp" />
+            android:textSize="@dimen/metro_header_title" />
 
         <HorizontalScrollView
             android:id="@+id/metro_pivot_scroll"
