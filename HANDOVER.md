@@ -105,5 +105,6 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
   - 시험판 APK: [test-metro-fill-20261203](https://github.com/whyzner/ServeStreamReborn/releases/tag/test-metro-fill-20261203) (프리릴리스, 최신 표시는 v2.9.8 유지)
   - **실기기 (사용자, 2026-12-04): 탭 S10 FE 5G 세로·가로, Metro Dark·Light, 재생 전·재생 중 모두 정상.**
   - **실기기 (사용자, 2026-12-04): vivo X300 Ultra 가로에서 문제** — 높이가 낮아 재생 버튼이 그림 아래쪽에서 잘리고, 오른쪽 제목(32sp)이 휴대폰 가로에는 너무 큼. 사용자 요청에 따라 Fold8 결과까지 본 뒤 함께 수정 예정.
-  - Fold8 재확인은 진행 중.
+  - **실기기 (사용자, 2026-12-04): Galaxy Z Fold8 접은 화면(세로)·펼친 화면, Metro Dark·Light, 재생 전·재생 중 모두 정상.**
+  - 다음 수정(바형폰 가로, Dark·Light 둘 다)은 **사용자가 X커버5 결과를 본 뒤** 빌드한다(사용자 지시).
 
