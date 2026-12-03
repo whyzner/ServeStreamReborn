@@ -661,7 +661,10 @@ public class ClassicThemeTest {
                         if (land) {
                             // the picture fills the height of its area, the controls are to its right
                             View area = (View) art.getParent();
-                            r[4] = art.getHeight() >= area.getHeight() * 0.95f && info != null && p[0] > a[0] + art.getWidth();
+                            // (or, on a near-square window, reaches its width limit)
+                            boolean big = art.getHeight() >= area.getHeight() * 0.95f
+                                    || art.getWidth() >= area.getWidth() * 0.55f;
+                            r[4] = big && info != null && p[0] > a[0] + art.getWidth();
                         } else {
                             // upright: as wide as the screen allows, or (near-square
                             // unfolded foldable) as tall as the space allows
