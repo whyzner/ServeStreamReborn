@@ -8,8 +8,8 @@
     <dimen name="metro_np_side_by">14sp</dimen>
     <integer name="metro_np_side_title_lines">1</integer>
     <dimen name="metro_np_side_gap_time">0dp</dimen>
-    <dimen name="metro_np_side_gap_buttons">2dp</dimen>
-    <dimen name="metro_np_side_time_row">30dp</dimen>
+    <dimen name="metro_np_side_gap_buttons">0dp</dimen>
+    <dimen name="metro_np_side_time_row">28dp</dimen>
     <dimen name="metro_np_side_skip">40dp</dimen>
     <dimen name="metro_np_side_play">48dp</dimen>
     <dimen name="metro_np_side_skip_pad">11dp</dimen>

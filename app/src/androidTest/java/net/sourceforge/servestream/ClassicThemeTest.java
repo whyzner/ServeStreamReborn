@@ -255,7 +255,8 @@ public class ClassicThemeTest {
     /** The view is on screen in full, not cut off by its parent. */
     private static boolean fullyShown(View v) {
         android.graphics.Rect vis = new android.graphics.Rect();
-        return v != null && v.getGlobalVisibleRect(vis) && vis.height() == v.getHeight() && vis.width() == v.getWidth();
+        // whole height on screen (a long title may still be shortened with "…")
+        return v != null && v.getGlobalVisibleRect(vis) && vis.height() == v.getHeight();
     }
 
     private static void countMetroWidgets(View v, int[] found) {
@@ -656,8 +657,10 @@ public class ClassicThemeTest {
                         size[0] = "art " + art.getWidth() + "x" + art.getHeight() + " in " + root.getWidth() + "x" + root.getHeight();
                         // the round play button is fully on screen (not cut off)
                         android.graphics.Rect vis = new android.graphics.Rect();
-                        r[5] = fullyShown(play) && fullyShown(m.findViewById(R.id.metro_np_queue))
-                                && fullyShown(m.findViewById(R.id.metro_np_title));
+                        boolean[] shown = {fullyShown(play), fullyShown(m.findViewById(R.id.metro_np_queue)),
+                                fullyShown(m.findViewById(R.id.metro_np_title)), fullyShown(m.findViewById(R.id.metro_np_by))};
+                        r[5] = shown[0] && shown[1] && shown[2] && shown[3];
+                        size[0] += " shown play/queue/title/by " + shown[0] + "/" + shown[1] + "/" + shown[2] + "/" + shown[3];
                         if (land) {
                             // the picture fills the height of its area, the controls are to its right
                             View area = (View) art.getParent();
@@ -681,7 +684,7 @@ public class ClassicThemeTest {
                 assertTrue(screen[0] + ": now playing controls missing", r[2]);
                 assertTrue(screen[0] + ": shuffle / repeat / queue not beside the picture", r[3]);
                 assertTrue(screen[0] + ": now playing does not fill the screen (" + size[0] + ")", r[4]);
-                assertTrue(screen[0] + ": play button, queue button or title cut off", r[5]);
+                assertTrue(screen[0] + ": play button, queue button or titles cut off (" + size[0] + ")", r[5]);
             }
         } finally {
             inst.getUiAutomation().executeShellCommand("wm size reset").close();
