@@ -599,12 +599,13 @@ public class ClassicThemeTest {
         }
     }
 
-    /** Metro on wide windows (unfolded foldable, tablet landscape) looks like the phone: one section at a time. */
+    /** Metro on wide windows (unfolded foldable, tablet both ways) looks like the phone: one section at a time, now playing fills the screen. */
     @Test
     public void metroWideLikePhone() throws Exception {
         setTheme("metro_dark");
         // unfolded foldable, then a tablet in landscape
-        String[][] screens = {{"1840x1840", "420", "metro_dark_wide"}, {"2560x1600", "320", "metro_dark_tablet_land"}};
+        String[][] screens = {{"1840x1840", "420", "metro_dark_wide"}, {"2560x1600", "320", "metro_dark_tablet_land"},
+                {"1600x2560", "320", "metro_dark_tablet_port"}};
         try {
             for (String[] screen : screens) {
                 inst.getUiAutomation().executeShellCommand("wm size " + screen[0]).close();
@@ -614,7 +615,8 @@ public class ClassicThemeTest {
                 SystemClock.sleep(3000);
                 final Activity m = resumed(MainActivity.class, 10000);
                 showSection(m, 0);
-                final boolean[] r = new boolean[4];
+                final boolean[] r = new boolean[5];
+                final String[] size = new String[1];
                 inst.runOnMainSync(new Runnable() {
                     public void run() {
                         // stations alone, like a phone: no now playing beside it
@@ -634,6 +636,21 @@ public class ClassicThemeTest {
                         art.getLocationOnScreen(a);
                         side.getLocationOnScreen(b);
                         r[3] = Math.abs(b[0] - (a[0] + art.getWidth())) <= 2;
+                        // the screen is filled: upright the picture spans the width
+                        // (less the button column), sideways it fills the height and
+                        // the progress line and buttons sit to its right
+                        View root = m.getWindow().getDecorView();
+                        boolean land = root.getWidth() > root.getHeight();
+                        View info = m.findViewById(R.id.metro_np_info);
+                        View play = m.findViewById(R.id.metro_np_play);
+                        int[] p = new int[2];
+                        play.getLocationOnScreen(p);
+                        size[0] = "art " + art.getWidth() + "x" + art.getHeight() + " in " + root.getWidth() + "x" + root.getHeight();
+                        if (land) {
+                            r[4] = art.getHeight() >= root.getHeight() * 0.45f && info != null && p[0] > a[0] + art.getWidth();
+                        } else {
+                            r[4] = art.getWidth() >= root.getWidth() * 0.8f;
+                        }
                     }
                 });
                 screenshot(screen[2] + "_now");
@@ -643,6 +660,7 @@ public class ClassicThemeTest {
                 assertTrue(screen[0] + ": now playing not alone like on a phone", r[1]);
                 assertTrue(screen[0] + ": now playing controls missing", r[2]);
                 assertTrue(screen[0] + ": shuffle / repeat / queue not beside the picture", r[3]);
+                assertTrue(screen[0] + ": now playing does not fill the screen (" + size[0] + ")", r[4]);
             }
         } finally {
             inst.getUiAutomation().executeShellCommand("wm size reset").close();

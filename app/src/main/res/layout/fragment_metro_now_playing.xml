@@ -31,8 +31,8 @@
         android:textSize="15sp" />
 
     <!-- picture with the shuffle / repeat / queue column right beside it, on
-         any width (on a wide window the column would otherwise sit far off at
-         the edge) -->
+         any width; the picture is as big as the space allows (no size cap, so a
+         tablet held upright is filled like a phone) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -53,8 +53,7 @@
             app:layout_constraintHorizontal_chainStyle="packed"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0"
-            app:layout_constraintWidth_max="480dp" />
+            app:layout_constraintVertical_bias="0" />
 
         <LinearLayout
             android:id="@+id/metro_np_side"
