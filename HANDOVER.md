@@ -116,3 +116,10 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
   - **실기기 (사용자, 2026-12-04 08:11): vivo X300 Ultra 가로, Metro Dark·Light 정상** — 재생 버튼·셔플/반복/재생목록·제목·부제 모두 잘림 없음. X커버5 가로는 사용자가 퇴근 후 확인 예정.
   - **실기기 (사용자, 2026-12-04 08:00): Galaxy Z Fold8 커버 화면 가로, Metro Dark·Light 정상** (높이 480dp 이상으로 판정돼 태블릿과 같은 큰 배치, 잘림 없음).
 
+## 2026-12-05 튕김 보고 (Reborn)
+- 사용자 보고: `IllegalStateException: Can not perform this action after onSaveInstanceState` — `UrlListFragment.dismissDialog` ← `onMusicRetrieverPrepared` ← `DetermineActionTask.onPostExecute`. 줄 번호로 Reborn(master·작업 브랜치) 코드로 확인.
+- 원인: URL 확인(DetermineActionTask)이 끝나기 전에 앱을 나가 화면 상태가 저장된 뒤, "Opening URL" 상자를 `dismiss()`로 닫음.
+- 수정(Reborn `codex/servestream-hls-handover`, Classic `codex/classic-live-radio` 둘 다, Classic은 같은 코드라 예방): 상자 열기·닫기를 `dismissAllowingStateLoss`/`commitAllowingStateLoss`로(방송국 목록·폴더 탐색·URL 추가·재생 화면). 화면이 사라진 뒤에도 재생은 앱 컨텍스트로 시작, 웹 폴더 탐색은 상태 저장 뒤면 건너뜀.
+- 테스트: Reborn 스모크에 `FixesTest#openingUrlFinishesInTheBackground` 추가(상자 띄우고 홈 → 상태 저장 확인 → 확인 완료 호출). [#47515569485](https://github.com/whyzner/ServeStreamReborn/actions/runs/47515569485) 44개 통과. Classic 기본 검사 [#47515604429](https://github.com/whyzner/ServeStreamReborn/actions/runs/47515604429) 통과(Classic에는 이 경우의 자동 테스트 없음).
+- 한계: 수정 전 코드에서 새 테스트가 실패하는지는 따로 돌려 보지 않았다.
+- 시험판 APK: [test-crash-fix-20261205](https://github.com/whyzner/ServeStreamReborn/releases/tag/test-crash-fix-20261205) (Metro 바형폰 가로 수정 포함). 실기기 재현 확인 남음.
