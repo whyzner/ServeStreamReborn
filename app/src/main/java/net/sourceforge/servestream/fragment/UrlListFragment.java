@@ -84,6 +84,9 @@ public class UrlListFragment extends ListFragment implements
 				LoadingDialogListener,
 				OverflowClickListener,
 				LoaderManager.LoaderCallbacks<List<UriBean>> {
+
+	/** For work that finishes after the screen has gone (opening a URL in the background). */
+	private android.content.Context mAppContext;
 	
 	public final static String TAG = UrlListFragment.class.getName();	
 	
@@ -122,6 +125,7 @@ public class UrlListFragment extends ListFragment implements
     @Override
     public void onAttach(Activity activity) {
     	super.onAttach(activity);
+		mAppContext = getActivity() != null ? getActivity().getApplicationContext() : null;
        
         try {
         	mListener = (BrowseIntentListener) activity;
@@ -371,13 +375,15 @@ public class UrlListFragment extends ListFragment implements
 				mStreamdb.touchUri(uri);
 			}
 			
-			mListener.browseToUri(uri.getScrubbedUri());
+			if (!isStateSaved() && mListener != null) {
+				mListener.browseToUri(uri.getScrubbedUri());
+			}
 		} else if (action.equals(DetermineActionTask.URL_ACTION_PLAY)) {
 			if (mPreferences.getBoolean(PreferenceConstants.AUTOSAVE, true)) {
 				mStreamdb.touchUri(uri);
 			}
 			
-			MusicUtils.playAll(getActivity(), list, 0);        
+			MusicUtils.playAll(getActivity() != null ? getActivity() : mAppContext, list, 0);        
 		}
 	}
 
@@ -406,7 +412,7 @@ public class UrlListFragment extends ListFragment implements
 		FragmentTransaction ft = getChildFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getChildFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {
-			prev.dismiss();
+			prev.dismissAllowingStateLoss();
 			ft.remove(prev);
 		}
 		ft.commitAllowingStateLoss();

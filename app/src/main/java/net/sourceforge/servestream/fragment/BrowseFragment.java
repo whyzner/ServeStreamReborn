@@ -71,6 +71,9 @@ public class BrowseFragment extends ListFragment implements
 				LoadingDialogListener,
 				OverflowClickListener {
 
+	/** For work that finishes after the screen has gone (opening a URL in the background). */
+	private android.content.Context mAppContext;
+
     private final static String LOADING_DIALOG = "loading_dialog";
 	
  	public static final int MESSAGE_SHOW_DIRECTORY_CONTENTS = 1;
@@ -107,6 +110,7 @@ public class BrowseFragment extends ListFragment implements
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+		mAppContext = getActivity().getApplicationContext();
         
         setRetainInstance(true);
         setHasOptionsMenu(true);
@@ -422,7 +426,7 @@ public class BrowseFragment extends ListFragment implements
 			refreshList();
 		} else if (action.equals(DetermineActionTask.URL_ACTION_PLAY)) {
 			dismissDialog(LOADING_DIALOG);
-			MusicUtils.playAll(BrowseFragment.this.getActivity(), list, 0);        
+			MusicUtils.playAll(BrowseFragment.this.getActivity() != null ? BrowseFragment.this.getActivity() : mAppContext, list, 0);        
 		}
 	}
 	
@@ -444,16 +448,16 @@ public class BrowseFragment extends ListFragment implements
 		}
 
 		ft.add(0, newFragment, tag);
-		ft.commit();
+		ft.commitAllowingStateLoss();
 	}
 
 	private void dismissDialog(String tag) {
 		FragmentTransaction ft = getChildFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getChildFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {
-			prev.dismiss();
+			prev.dismissAllowingStateLoss();
 			ft.remove(prev);
-			ft.commit();
+			ft.commitAllowingStateLoss();
 		}
 	}
 
