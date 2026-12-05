@@ -124,3 +124,10 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
 - 테스트: Reborn 스모크에 `FixesTest#openingUrlFinishesInTheBackground` 추가(상자 띄우고 홈 → 상태 저장 확인 → 확인 완료 호출). [#47515569485](https://github.com/whyzner/ServeStreamReborn/actions/runs/47515569485) 44개 통과. Classic 기본 검사 [#47515604429](https://github.com/whyzner/ServeStreamReborn/actions/runs/47515604429) 통과(Classic에는 이 경우의 자동 테스트 없음).
 - 한계: 수정 전 코드에서 새 테스트가 실패하는지는 따로 돌려 보지 않았다.
 - 시험판 APK: [test-crash-fix-20261205](https://github.com/whyzner/ServeStreamReborn/releases/tag/test-crash-fix-20261205) (Metro 바형폰 가로 수정 포함). 실기기 재현 확인 남음.
+
+## 2026-12-06 정식 발행
+- **Classic 1.0.8** (`classic` 브랜치 = 이 작업 브랜치, 08:33 커밋 f850edc, [배포 실행 #47583118390](https://github.com/whyzner/ServeStreamReborn/actions/runs/47583118390) build·check·release 통과). 방송 API·HLS 재생과 "Opening URL" 튕김 수정 포함.
+  - **실기기 (사용자, 2026-12-06 08:49): SBS `powerpc/powerfm` 재생 정상.**
+  - 1.0.8 실방송 자동 검사(#47583799234)는 진행 중에 확인을 멈춰 결과 미확인.
+- **Reborn 2.12.6**: `codex/servestream-hls-handover`를 master로 정식 발행(커밋 9f8fc11, 수정 횟수 126 → 2.12.6). Metro 넓은 화면·가로 배치, 방송 API·HLS, "Opening URL" 튕김 수정 포함.
+
