@@ -5,7 +5,11 @@
 
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
-## 다음 버전 (작업 브랜치 `codex/servestream-hls-handover`, 아직 발행 안 함)
+## 2.12.6 (2026-12-06)
+작업 브랜치 `codex/servestream-hls-handover`를 정식 발행 (사용자 요청).
+- HLS 방송(.m3u8)을 조각 목록이 아닌 하나의 방송으로 재생, 일반 M3U 재생목록은 예전처럼 여러 곡으로
+- 방송 API 주소(SBS·MBC·KBS처럼 진짜 방송 주소를 글자나 JSON으로 돌려주는 주소)를 저장하고, 재생할 때마다 다시 불러 최신 토큰 주소로 재생
+- 외부 캐시를 쓸 수 없는 기기에서는 내부 캐시로 바꿔 시작 화면 튕김 방지
 - 튕김 수정 (사용자 보고, 2026-12-05): URL을 여는 중("Opening URL")에 앱을 나가면, 확인이 끝나는 순간 "Can not perform this action after onSaveInstanceState"로 튕기던 문제
   - "Opening URL" 상자 열기·닫기를 화면 상태 저장 뒤에도 안전한 방식으로 (방송국 목록, 폴더 탐색, URL 추가, 재생 화면)
   - 앱을 나간 뒤 확인이 끝나도 재생은 그대로 시작, 웹 폴더 탐색만 건너뜀 (돌아와서 다시 누르면 됨)
