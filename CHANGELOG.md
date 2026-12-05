@@ -6,6 +6,10 @@
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
 ## 다음 버전 (작업 브랜치 `codex/servestream-hls-handover`, 아직 발행 안 함)
+- 튕김 수정 (사용자 보고, 2026-12-05): URL을 여는 중("Opening URL")에 앱을 나가면, 확인이 끝나는 순간 "Can not perform this action after onSaveInstanceState"로 튕기던 문제
+  - "Opening URL" 상자 열기·닫기를 화면 상태 저장 뒤에도 안전한 방식으로 (방송국 목록, 폴더 탐색, URL 추가, 재생 화면)
+  - 앱을 나간 뒤 확인이 끝나도 재생은 그대로 시작, 웹 폴더 탐색만 건너뜀 (돌아와서 다시 누르면 됨)
+  - 자동 테스트: "Opening URL" 상자가 뜬 채 홈으로 나간 뒤 확인이 끝나도 튕기지 않는지
 - Metro Dark / Metro Light: 태블릿 가로 화면과 펼친 폴더블도 휴대폰(바형)과 똑같이 한 섹션씩 표시 (사용자 요청, 2026-12-02)
   - 방송국 목록 | now playing 2분할을 없앰. stations와 now playing도 휴대폰처럼 좌우로 밀거나 제목을 눌러 이동
   - 알림에서 여는 재생 화면도 Metro에서는 넓은 화면에서 왼쪽 방송국 목록 없이 휴대폰과 같은 1단 (다른 테마의 2분할은 그대로)

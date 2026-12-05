@@ -128,4 +128,78 @@ public class FixesTest {
             }
         });
     }
+
+    /**
+     * Opening a URL finishes after the app went to the background (user report,
+     * 2026-12-05: "Can not perform this action after onSaveInstanceState" from
+     * UrlListFragment.dismissDialog). Closing the "Opening URL" box then must not crash.
+     */
+    @Test
+    public void openingUrlFinishesInTheBackground() throws Exception {
+        Context c = inst.getTargetContext();
+        Intent i = new Intent(c, net.sourceforge.servestream.activity.MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        final androidx.fragment.app.FragmentActivity a =
+                (androidx.fragment.app.FragmentActivity) inst.startActivitySync(i);
+        SystemClock.sleep(3000);
+        final net.sourceforge.servestream.fragment.UrlListFragment[] f =
+                new net.sourceforge.servestream.fragment.UrlListFragment[1];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                f[0] = findUrlList(a.getSupportFragmentManager());
+            }
+        });
+        assertNotNull("station list not found", f[0]);
+        // the "Opening URL" box is up ...
+        final java.lang.reflect.Method show = f[0].getClass().getDeclaredMethod("showDialog", String.class);
+        show.setAccessible(true);
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                try {
+                    show.invoke(f[0], "loading_dialog");
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
+        SystemClock.sleep(1000);
+        // ... the user leaves the app, its state is saved ...
+        shell("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(3000);
+        // ... and only then the URL check finishes
+        final Throwable[] err = new Throwable[1];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                try {
+                    assertTrue("state should be saved by now", f[0].isStateSaved());
+                    f[0].onMusicRetrieverPrepared(
+                            net.sourceforge.servestream.utils.DetermineActionTask.URL_ACTION_UNDETERMINED,
+                            null, new long[0]);
+                } catch (Throwable t) {
+                    err[0] = t;
+                }
+            }
+        });
+        if (err[0] != null) {
+            throw new AssertionError("crashed after the app went to the background: " + err[0], err[0]);
+        }
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                a.finish();
+            }
+        });
+    }
+
+    private static net.sourceforge.servestream.fragment.UrlListFragment findUrlList(androidx.fragment.app.FragmentManager fm) {
+        for (androidx.fragment.app.Fragment fr : fm.getFragments()) {
+            if (fr instanceof net.sourceforge.servestream.fragment.UrlListFragment) {
+                return (net.sourceforge.servestream.fragment.UrlListFragment) fr;
+            }
+            net.sourceforge.servestream.fragment.UrlListFragment inner = findUrlList(fr.getChildFragmentManager());
+            if (inner != null) {
+                return inner;
+            }
+        }
+        return null;
+    }
 }

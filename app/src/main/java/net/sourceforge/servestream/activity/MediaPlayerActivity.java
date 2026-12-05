@@ -1254,12 +1254,12 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     
 	public synchronized void showLoadingDialog() {
 		mLoadingDialog = LoadingDialog.newInstance(this, getString(R.string.opening_url_message));
-		mLoadingDialog.show(getSupportFragmentManager(), LOADING_DIALOG);
+		getSupportFragmentManager().beginTransaction().add(mLoadingDialog, LOADING_DIALOG).commitAllowingStateLoss();
 	}
 	
 	public synchronized void dismissLoadingDialog() {
 		if (mLoadingDialog != null) {
-			mLoadingDialog.dismiss();
+			mLoadingDialog.dismissAllowingStateLoss();
 			mLoadingDialog = null;
 		}
 	}
@@ -1298,17 +1298,17 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 		}
 
 		ft.add(0, newFragment, tag);
-		ft.commit();
+		ft.commitAllowingStateLoss();
 	}
 
 	public void dismissDialog(String tag) {
 		FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getSupportFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {
-			prev.dismiss();
+			prev.dismissAllowingStateLoss();
 			ft.remove(prev);
 		}
-		ft.commit();
+		ft.commitAllowingStateLoss();
 	}
 
 	@Override

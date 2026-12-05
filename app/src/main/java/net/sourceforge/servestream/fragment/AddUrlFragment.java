@@ -226,7 +226,7 @@ public class AddUrlFragment extends Fragment implements LoadingDialogListener {
 		FragmentTransaction ft = getChildFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getChildFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {
-			prev.dismiss();
+			prev.dismissAllowingStateLoss();
 			ft.remove(prev);
 		}
 		ft.commitAllowingStateLoss();
