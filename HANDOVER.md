@@ -114,6 +114,7 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
   - [일반 스모크 #47214572065](https://github.com/whyzner/ServeStreamReborn/actions/runs/47214572065) 43개 통과. 바형폰 가로 2종(1480×720@320 = 높이 360dp, 2576×1171@560 = 약 335dp)에서 재생 버튼·재생목록 버튼·제목·부제가 잘리지 않는지 검사, 캡처로 휴대폰 세로·태블릿 가로가 그대로인지 확인.
   - 시험판 APK: [test-metro-phone-land-20261204](https://github.com/whyzner/ServeStreamReborn/releases/tag/test-metro-phone-land-20261204). 실기기(X300 Ultra, X커버5 가로) 확인은 남음.
   - **실기기 (사용자, 2026-12-04 08:11): vivo X300 Ultra 가로, Metro Dark·Light 정상** — 재생 버튼·셔플/반복/재생목록·제목·부제 모두 잘림 없음. X커버5 가로는 사용자가 퇴근 후 확인 예정.
+  - **실기기 (사용자, 2026-12-06): Galaxy XCover5 가로, Metro 정상.** 바형폰 가로 수정은 X300 Ultra·X커버5 모두 확인 완료.
   - **실기기 (사용자, 2026-12-04 08:00): Galaxy Z Fold8 커버 화면 가로, Metro Dark·Light 정상** (높이 480dp 이상으로 판정돼 태블릿과 같은 큰 배치, 잘림 없음).
 
 ## 2026-12-05 튕김 보고 (Reborn)
