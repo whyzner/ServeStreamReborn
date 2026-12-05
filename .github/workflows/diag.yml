@@ -14,14 +14,14 @@ jobs:
     steps:
       - name: Attach the test build to a pre-release
         run: |
-          RUN=47214572065
-          TAG=test-metro-phone-land-20261204
+          RUN=47515569485
+          TAG=test-crash-fix-20261205
           gh run download $RUN -n ServeStream-debug -D apk
           ls -l apk
           f=$(find apk -name '*.apk' | head -1)
-          cp "$f" ServeStream-test-metro-phone-land.apk
+          cp "$f" ServeStream-test-crash-fix.apk
           gh release delete $TAG -y --cleanup-tag 2>/dev/null || true
-          gh release create $TAG ServeStream-test-metro-phone-land.apk --prerelease --latest=false \
+          gh release create $TAG ServeStream-test-crash-fix.apk --prerelease --latest=false \
             --target codex/servestream-hls-handover \
-            --title "시험판: Metro 바형폰 가로 수정 (작업 브랜치)" \
-            --notes "정식 버전 아님. 작업 브랜치 codex/servestream-hls-handover 시험 빌드(검사 실행 #$RUN, 43개 통과). 바형폰(X300 Ultra, X커버5) 가로 확인용."
+            --title "시험판: URL 여는 중 앱을 나가면 튕기던 문제 수정 (작업 브랜치)" \
+            --notes "정식 버전 아님. 작업 브랜치 codex/servestream-hls-handover 시험 빌드(검사 실행 #$RUN, 44개 통과). Metro 바형폰 가로 수정 포함."
