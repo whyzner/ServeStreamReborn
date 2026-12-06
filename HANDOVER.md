@@ -159,3 +159,22 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 - 임시 브랜치: `diag-sbs`(SBS 조사·시험판 올리기용 워크플로), `hls-test`(HLS 시험 빌드)
 - 지운 뒤 확인: 최신 릴리스는 `v2.12.6`, Classic은 `classic-v1.0.8` 그대로인지.
 
+## 2026-12-06 Codex 검증과 저장소 정리
+
+- GitHub에서 위 시험판 릴리스 4개, 같은 이름의 태그 4개, `diag-sbs`와 `hls-test` 브랜치를 삭제했다. 릴리스 목록과 원격 Git 참조로 삭제를 확인했다. 최신 정식 Reborn은 `v2.12.6`(`9f8fc11`), 정식 Classic은 `classic-v1.0.8`(`f850edc`)이다.
+- 기존 Classic 실패 로그의 SBS 파워FM은 네트워크가 돌아온 뒤 일단 복구 조건을 충족했고, 이후 20초 유지 검사에서 `playing=1 original_url=1 audio_started=0`으로 실패했다. EBS의 이전 실패는 첫 복구 조건을 충족하지 못한 `playing=0 original_url=1 audio_started=0`이어서 공통 원인은 확인되지 않았다.
+- Classic CI에서 초기 복구 시간 초과와 복구 후 유지 실패에 같은 진단 로그를 남기도록 보완했다(`eb91c5f`). URL은 호스트까지만 남기며 오디오 트랙은 앱 UID로 걸러 낸다. 앱의 재생 코드와 UI는 변경하지 않았다.
+- [Classic CI #47638276688](https://github.com/whyzner/ServeStreamReborn/actions/runs/47638276688) 빌드·기본 검사·실방송 6채널 통과. 모두 35초 재생 후 비행기 모드 20초, 복구 후 20초 유지를 통과했다. SBS 파워FM 무음과 EBS 복구 실패는 이 실행에서 재현되지 않았다.
+
+| Classic 채널 | 연결 복구까지 | 방송 API 조회 수 |
+| --- | ---: | ---: |
+| EBS FM | 약 13초 | 0 → 0 |
+| MBC 표준FM | 약 14초 | 1 → 1 |
+| MBC FM4U | 약 26초 | 1 → 2 |
+| KBS 2FM | 약 15초 | 1 → 1 |
+| SBS 파워FM | 약 10초 | 1 → 1 |
+| SBS LOVE FM | 약 14초 | 1 → 1 |
+
+- SBS 파워FM 실방송 API에서 받은 JWT 표본의 `exp - iat`는 `43200`초였다. 표본의 발급 시각은 2026-12-06 19:29:17 KST, 만료 시각은 2026-12-07 07:29:17 KST였다. 만료 시점의 CDN 응답·앱 재생·재발급 여부는 별도 확인이 필요하다.
+- 실기기 Wi-Fi와 이동통신 전환은 검증 대기 중이다. Cloud ADB에 실제 Android 기기가 연결되지 않았다. 현재까지의 CI 결과는 에뮬레이터 비행기 모드 검사다.
+
