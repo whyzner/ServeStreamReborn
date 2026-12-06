@@ -1694,6 +1694,7 @@ public class MediaPlaybackService extends Service implements
             if (path == null) {
                 return;
             }
+            mMediaplayerHandler.removeMessages(RECONNECT_LIVE_STREAM);
             
             // if mCursor is null, try to associate path with a database cursor
             if (mCursor == null) {

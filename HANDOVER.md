@@ -179,3 +179,8 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 - 실기기 Wi-Fi와 이동통신 전환은 검증 대기 중이다. Cloud ADB에 실제 Android 기기가 연결되지 않았다. 현재까지의 CI 결과는 에뮬레이터 비행기 모드 검사다.
 - [Reborn CI #47638730662](https://github.com/whyzner/ServeStreamReborn/actions/runs/47638730662) 정식판 소스 `9f8fc11`의 디버그 빌드에서 EBS, MBC 표준FM·FM4U, KBS 2FM, SBS 파워FM 모두 35초 재생을 통과했다. 이 Reborn 워크플로에는 비행기 모드 복구 검사가 없다.
 - [두 번째 Classic CI #47638920455](https://github.com/whyzner/ServeStreamReborn/actions/runs/47638920455) 빌드·기본 검사, 6채널 초기 35초 재생, SBS 파워FM을 제외한 5채널 복구가 통과했다. SBS 파워FM은 비행기 모드를 해제한 뒤 120초 안에 복구되지 않았다(`playing=0 original_url=1 audio_started=0`). 앱 UID의 오디오 구성은 `state:stopped`였다. `onError`로 찍힌 시스템 로그는 Google 앱 PID에서 발생했다. Classic 앱 오류와 API 재요청을 확인하기 위해 실패 로그를 UID로 제한하고 API 조회 건수를 항상 남기도록 보완했다.
+
+### Classic 오류 처리 수정
+
+- `MultiPlayer`가 준비·재생 오류 메시지에 `what=ERROR`를 지정하지 않아 재생 서비스가 무시하던 경로를 수정했다(`1a2ec92`). 재생 중이던 라이브 스트림에서 최종 오류가 발생하면 현재 방송 주소를 다시 여는 기존 재연결 절차를 사용한다. 사용자가 멈추거나 다른 주소를 열면 대기 중인 재연결을 취소한다.
+- 위 메시지 유형을 확인하는 Android 회귀 테스트를 추가했다. 로컬 `:app:assembleDebug :app:assembleDebugAndroidTest` 빌드는 통과했다. SBS 파워FM의 모든 간헐 실패가 이 오류 전달 문제에서 비롯됐는지는 아직 확인되지 않았다.
