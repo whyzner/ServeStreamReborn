@@ -153,7 +153,9 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
 3. **네트워크 복구 뒤 소리가 안 나는 간헐 실패 원인**
    - `playing=1`인데 AudioTrack이 시작되지 않는 경우. 실패 시 앱 로그가 작업 로그에 남도록 이미 해 둠(주소의 `?` 뒤는 지움). 재현될 때 그 로그로 FFmpeg 재연결·HLS 재요청 흐름을 볼 것.
 
-### 정리 대기 (사용자 결정 전, 지우지 말 것)
-- 임시 브랜치 `diag-sbs`, `hls-test`
-- 시험판 릴리스 `test-metro-fill-20261203`, `test-metro-phone-land-20261204`, `test-crash-fix-20261205`, `radio-test-reborn-2.11.0-classic-1.0.8`
+### 정리 (사용자가 삭제 결정, 2026-12-06 19:02) — **Codex가 지울 것**
+Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜치 삭제 모두 HTTP 403) 지우지 못했다. 아래를 지워 달라.
+- 시험판 릴리스와 같은 이름의 태그: `test-metro-fill-20261203`, `test-metro-phone-land-20261204`, `test-crash-fix-20261205`, `radio-test-reborn-2.11.0-classic-1.0.8`
+- 임시 브랜치: `diag-sbs`(SBS 조사·시험판 올리기용 워크플로), `hls-test`(HLS 시험 빌드)
+- 지운 뒤 확인: 최신 릴리스는 `v2.12.6`, Classic은 `classic-v1.0.8` 그대로인지.
 
