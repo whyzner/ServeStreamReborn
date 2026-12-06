@@ -131,3 +131,29 @@ MBC·KBS·SBS는 표의 시작 API 주소를 저장한다. 응답에 포함된 �
   - 1.0.8 실방송 자동 검사(#47583799234)는 진행 중에 확인을 멈춰 결과 미확인.
 - **Reborn 2.12.6**: `codex/servestream-hls-handover`를 master로 정식 발행(커밋 9f8fc11, 수정 횟수 126 → 2.12.6). Metro 넓은 화면·가로 배치, 방송 API·HLS, "Opening URL" 튕김 수정 포함.
 
+## 2026-12-06 저녁 실기기 확인과 남은 일 (Codex에게 넘김)
+
+### 사용자 확인
+- **실기기 (사용자, 2026-12-06 18:57): 나머지 방송(EBS FM, MBC 표준FM·FM4U, KBS 2FM, SBS 파워FM) 모두 재생 정상.** 이로써 CI 6개 채널 전부 실기기 확인 완료.
+- **"Opening URL" 중 앱을 나가는 튕김: 실기기에서 재발 없음** (사용자).
+
+### Classic 1.0.8 실방송 검사 결과 ([#47583799234](https://github.com/whyzner/ServeStreamReborn/actions/runs/47583799234))
+- 6개 채널 모두 35초 재생 통과.
+- 네트워크 끊김(비행기 모드 20초) 뒤: KBS·LOVE·MBC 2종·EBS 통과, **SBS 파워FM 실패** — `playing=1 original_url=1 audio_started=0` (재생 상태로는 돌아왔지만 소리가 다시 나지 않음). 2026-12-02 EBS의 1회 실패와 같은 유형의 간헐 실패로 보임. 원인 미확인.
+
+### Codex에게 부탁할 테스트 (사용자 지시)
+1. **오래 듣기 (토큰 만료 넘기기)**
+   - 대상: SBS 파워FM `https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y` (토큰 약 12시간), 가능하면 MBC·KBS도.
+   - 앱: Reborn 2.12.6, Classic 1.0.8.
+   - 13시간 이상 연속 재생해 끊김 여부를 기록. 끊겼다면 다시 연결될 때 logcat `StreamPointer: API resolved` 줄(Classic)이 늘었는지, 새 토큰으로 이어졌는지 확인. Reborn에는 이 로그가 아직 없으니 필요하면 같은 로그를 추가.
+   - GitHub Actions 한 작업은 6시간 한도라 CI로는 불가. 실기기나 오래 켜 둘 수 있는 에뮬레이터 필요.
+2. **망 전환 (Wi-Fi ↔ 모바일 데이터)**
+   - 실기기에서 재생 중 Wi-Fi 끄기/켜기, 모바일 데이터로 넘어가기, 다시 Wi-Fi로 돌아오기. 각 경우 소리가 다시 나는지와 걸린 시간을 기록.
+   - 에뮬레이터 검사는 비행기 모드 켜고 끄기만 했다(`.github/scripts/live-radio-smoke.sh` 끝부분).
+3. **네트워크 복구 뒤 소리가 안 나는 간헐 실패 원인**
+   - `playing=1`인데 AudioTrack이 시작되지 않는 경우. 실패 시 앱 로그가 작업 로그에 남도록 이미 해 둠(주소의 `?` 뒤는 지움). 재현될 때 그 로그로 FFmpeg 재연결·HLS 재요청 흐름을 볼 것.
+
+### 정리 대기 (사용자 결정 전, 지우지 말 것)
+- 임시 브랜치 `diag-sbs`, `hls-test`
+- 시험판 릴리스 `test-metro-fill-20261203`, `test-metro-phone-land-20261204`, `test-crash-fix-20261205`, `radio-test-reborn-2.11.0-classic-1.0.8`
+
