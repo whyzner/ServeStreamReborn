@@ -122,7 +122,7 @@ jobs:
           script: |
             bash .github/scripts/classic_check.sh
             adb install -r -g -t "$(find testapk -type f -name '*.apk' -print -quit)"
-            bash -o pipefail -c 'timeout 180 adb shell am instrument -w -e class net.sourceforge.servestream.StreamPointerTest net.sourceforge.servestream.classic.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/servestream-classic-test.log && grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
+            bash -o pipefail -c 'timeout 180 adb shell am instrument -w net.sourceforge.servestream.classic.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/servestream-classic-test.log && grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
 
   live-radio:
     name: Classic live radio (${{ matrix.station }})
