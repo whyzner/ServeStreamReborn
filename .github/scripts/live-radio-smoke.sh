@@ -134,6 +134,15 @@ report "PASS $station — sustained playback with the original URL for at least 
 api_requests() {
     device logcat -d -s StreamPointer:I 2>/dev/null | grep -c 'API resolved' || true
 }
+log_recovery_failure() {
+    device logcat -d 2>/dev/null | grep -v writeAudio |
+        grep -E 'MediaPlaybackService|MultiPlayer|FFmpeg|StreamPointer|Connectivity|AndroidRuntime|onError|Opening' |
+        sed -E 's#(https?://[A-Za-z0-9.-]+)[^[:space:]"<>]*#\1/[redacted]#g' | tail -80 || true
+
+    device shell dumpsys audio 2>/dev/null | awk -v uid="$uid" '
+        index($0, "u/pid:" uid "/") {print}
+    ' | tail -15 || true
+}
 before=$(api_requests)
 report "API requests before the network drop: $before"
 device shell cmd connectivity airplane-mode enable >/dev/null 2>&1 ||
@@ -147,10 +156,7 @@ deadline=$((SECONDS + 120))
 playing=0 original=0 audio=0
 until check_playback; do
     if (( SECONDS >= deadline )); then
-        # app log for the diagnosis, with any signed address query hidden
-        device logcat -d 2>/dev/null | grep -v writeAudio |
-            grep -E 'MediaPlaybackService|MultiPlayer|FFmpeg|StreamPointer|Connectivity|AndroidRuntime|onError|Opening' |
-            sed -E 's/\?[^ ]*//g' | tail -80 || true
+        log_recovery_failure
         fail "Playback did not recover within 120 seconds after the network returned (playing=$playing original_url=$original audio_started=$audio)"
     fi
     sleep 3
@@ -159,8 +165,10 @@ recovered_after=$((120 - (deadline - SECONDS)))
 deadline=$((SECONDS + 20))
 while (( SECONDS < deadline )); do
     sleep 5
-    check_playback ||
+    if ! check_playback; then
+        log_recovery_failure
         fail "Playback did not hold 20 seconds after recovering (playing=$playing original_url=$original audio_started=$audio)"
+    fi
 done
 after=$(api_requests)
 report "PASS $station — recovered about ${recovered_after}s after the network returned and held 20 s; API requests $before -> $after"
