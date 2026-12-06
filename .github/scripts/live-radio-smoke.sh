@@ -135,9 +135,12 @@ api_requests() {
     device logcat -d -s StreamPointer:I 2>/dev/null | grep -c 'API resolved' || true
 }
 log_recovery_failure() {
-    device logcat -d 2>/dev/null | grep -v writeAudio |
-        grep -E 'MediaPlaybackService|MultiPlayer|FFmpeg|StreamPointer|Connectivity|AndroidRuntime|onError|Opening' |
+    report "API requests at recovery failure: $before -> $(api_requests)"
+    device logcat -d --uid="$uid" 2>/dev/null | grep -v writeAudio |
         sed -E 's#(https?://[A-Za-z0-9.-]+)[^[:space:]"<>]*#\1/[redacted]#g' | tail -80 || true
+
+    device logcat -d -s ConnectivityService 2>/dev/null |
+        grep -E 'validation passed|validation failed|default network' | tail -12 || true
 
     device shell dumpsys audio 2>/dev/null | awk -v uid="$uid" '
         index($0, "u/pid:" uid "/") {print}
