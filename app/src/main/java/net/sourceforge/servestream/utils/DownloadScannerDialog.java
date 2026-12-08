@@ -17,52 +17,13 @@
 
 package net.sourceforge.servestream.utils;
 
-import net.sourceforge.servestream.R;
-import android.app.AlertDialog;
-import android.app.Dialog;
-import android.content.ActivityNotFoundException;
-import android.content.DialogInterface;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Bundle;
-import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
 
-public class DownloadScannerDialog extends DialogFragment {
-	
-    /* Call this to instantiate a new BarcodeScannerDialog.
-     * @returns A new instance of BarcodeScannerDialog.
-     */
-    public static DownloadScannerDialog newInstance() {
-        return new DownloadScannerDialog();
-    }
-    
+/** Allows Android to restore a previously saved scanner prompt after an upgrade. */
+public class DownloadScannerDialog extends Fragment {
     @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        // Use the Builder class for convenient dialog construction
-    	AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
-    	builder.setMessage(R.string.find_barcode_scanner_message)
-    	       .setCancelable(true)
-    	       .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-    	           public void onClick(DialogInterface dialog, int id) {
-    	        	   try {
-    	        		   Intent intent = new Intent(Intent.ACTION_VIEW);
-    	        		   intent.setData(Uri.parse(Constants.ZXING_PLAYSTORE_URI));
-    	        		   startActivity(intent);
-    	        	   } catch (ActivityNotFoundException ex ) {
-    	        		   // the Google Play store couldn't be opened,
-    	        		   // lets take the user to the project's webpage instead.
-    	        		   Intent intent = new Intent(Intent.ACTION_VIEW);
-    	        		   intent.setData(Uri.parse(Constants.ZXING_PROJECT_PAGE));
-    	        		   startActivity(intent);
-    	        	   }
-    	           }
-    	       })
-    	       .setNegativeButton(android.R.string.no, new DialogInterface.OnClickListener() {
-    	           public void onClick(DialogInterface dialog, int id) {
-    	                dialog.cancel();
-    	           }
-    	       });
-	    
-        return builder.create();
+    public void onStart() {
+        super.onStart();
+        getParentFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss();
     }
 }

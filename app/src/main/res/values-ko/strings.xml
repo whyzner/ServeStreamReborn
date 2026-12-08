@@ -21,14 +21,12 @@
     <string name="unknown_artist_name">알 수 없는 아티스트</string>
     <string name="unknown_album_name">알 수 없는 앨범</string>
     <string name="url_not_opened_message">URL을 열 수 없습니다.</string>
-    <string name="find_barcode_scanner_message">이 기능에는 ZXing 바코드 스캐너가 필요합니다. 앱을 찾아볼까요?</string>
     <string name="rate_application">이 앱을 평가해 주시겠어요? 의견을 주시면 큰 도움이 됩니다.</string>
     <string name="rate_pos">예, 스토어로 이동</string>
     <string name="rate_neg">아니요, 다시 묻지 않기</string>
     <string name="list_menu_backup">백업</string>
     <string name="list_menu_effects">음향 효과</string>
     <string name="list_menu_refresh">새로고침</string>
-    <string name="list_menu_scan">스캔</string>
     <string name="list_menu_search">검색</string>
     <string name="list_menu_stop">정지</string>
 

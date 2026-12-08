@@ -19,7 +19,6 @@
     <string name="url_not_opened_message">无法打开该 URL。</string>
     <string name="list_menu_effects">音效</string>
     <string name="list_menu_refresh">刷新</string>
-    <string name="list_menu_scan">扫描</string>
     <string name="list_menu_search">搜索</string>
     <string name="list_menu_stop">停止</string>
     <string name="bind_never">从未连接</string>

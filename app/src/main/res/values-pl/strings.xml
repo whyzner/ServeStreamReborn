@@ -40,7 +40,6 @@
     <string name="unknown_artist_name">Nieznany wykonawca</string>
     <string name="unknown_album_name">Nieznany album</string>
     <string name="url_not_opened_message">Adres nie mógł zostać otwarty.</string>
-	<string name="find_barcode_scanner_message">Ta funkcja wymaga skanera kodów kreskowych ZXing. Czy chcesz znaleźć tą aplikację?</string>
 	<string name="donation_successful_message">Dziękujemy za twoją wpłatę!</string>
     <string name="rate_application">Czy chciałbyś ocenić tą aplikację w sklepie Play? Uwagi mile widziane.</string>
 	<string name="rate_pos">"Tak, zabierz mnie do sklepu"</string>
@@ -48,7 +47,6 @@
     <string name="list_menu_backup">Kopia zapasowa</string>
     <string name="list_menu_effects">Efekty dźwiękowe</string>
 	<string name="list_menu_refresh">Odśwież</string>
-	<string name="list_menu_scan">Skanuj</string>
 	<string name="list_menu_search">Szukaj</string>
     <string name="list_menu_stop">Stop</string>
 	

@@ -26,13 +26,11 @@ import net.sourceforge.servestream.fragment.MetroHomeFragment;
 import net.sourceforge.servestream.fragment.MetroNowPaneFragment;
 import net.sourceforge.servestream.fragment.UrlListFragment.BrowseIntentListener;
 import net.sourceforge.servestream.preference.UserPreferences;
-import net.sourceforge.servestream.utils.DownloadScannerDialog;
 import net.sourceforge.servestream.utils.MusicUtils;
 import net.sourceforge.servestream.utils.MusicUtils.ServiceToken;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
@@ -44,7 +42,6 @@ import android.os.Bundle;
 import android.os.IBinder;
 import com.google.android.material.navigation.NavigationView;
 import androidx.core.app.ActivityCompat;
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -68,8 +65,6 @@ public class MainActivity extends AppCompatActivity implements
 	
 	private static final String STATE_SELECTED_NAVIGATION_ITEM = "selected_navigation_item";
 	
-	private final static String DOWNLOAD_SCANNER_DIALOG = "download_scanner_dialog";
-
 	private final static int MY_PERMISSIONS_REQUEST_READ_EXTERNAL_STORAGE = 0;
 
 	private String mTag;
@@ -317,27 +312,11 @@ public class MainActivity extends AppCompatActivity implements
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-         // The action bar home/up action should open or close the drawer.
-         // ActionBarDrawerToggle will take care of this.
-
-        // Handle action buttons
-        switch (item.getItemId()) {
-			case (R.id.menu_item_settings):
-				startActivity(new Intent(this, SettingsActivity.class));
-				return true;
-			case (R.id.menu_item_scan):
-				try {
-					Intent intent = new Intent("com.google.zxing.client.android.SCAN");
-					intent.setPackage("com.google.zxing.client.android");
-					intent.putExtra("SCAN_MODE", "QR_CODE_MODE");
-					startActivityForResult(intent, 0);
-				} catch (ActivityNotFoundException ex) {
-					showDialog(DOWNLOAD_SCANNER_DIALOG);
-				}
-        		return true;
-			default:
-				return super.onOptionsItemSelected(item);
+        if (item.getItemId() == R.id.menu_item_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
         }
+        return super.onOptionsItemSelected(item);
     }
 
     @Override
@@ -358,23 +337,7 @@ public class MainActivity extends AppCompatActivity implements
 
         super.startActivity(intent);
     }
-    
-    
-    @Override
-	public void onActivityResult(int requestCode, int resultCode, Intent intent) {
-	    // hand results on to fragments (e.g. the station image picker)
-	    super.onActivityResult(requestCode, resultCode, intent);
-	    if (requestCode == 0) {
-	        if (resultCode == RESULT_OK) {
-	            String contents = intent.getStringExtra("SCAN_RESULT");
-	            // Handle successful scan
-	            openUri(contents);
-	        } else if (resultCode == RESULT_CANCELED) {
-	            // Handle cancel
-	        }
-	    }
-	}
-	
+
     private void selectItem(int position) {
     	leaveMetroHome();
     	mCurrentSelectedPosition = position;
@@ -570,25 +533,6 @@ public class MainActivity extends AppCompatActivity implements
 
 		NavigationView navigationView = (NavigationView) findViewById(R.id.nav_view);
 		navigationView.setCheckedItem(R.id.nav_browse);
-	}
-	
-	private void showDialog(String tag) {
-		// DialogFragment.show() will take care of adding the fragment
-		// in a transaction.  We also want to remove any currently showing
-		// dialog, so make our own transaction and take care of that here.
-		FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-		Fragment prev = getSupportFragmentManager().findFragmentByTag(tag);
-		if (prev != null) {
-			ft.remove(prev);
-		}
-
-		DialogFragment newFragment = null;
-
-		// Create and show the dialog.
-		newFragment = DownloadScannerDialog.newInstance();
-
-		ft.add(0, newFragment, tag);
-		ft.commit();
 	}
 
 	@Override

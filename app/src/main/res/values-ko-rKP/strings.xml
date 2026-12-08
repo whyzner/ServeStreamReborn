@@ -22,14 +22,12 @@
     <string name="unknown_artist_name">알수 없는 가수</string>
     <string name="unknown_album_name">알수 없는 음반</string>
     <string name="url_not_opened_message">주소를 열수 없습니다.</string>
-    <string name="find_barcode_scanner_message">이 기능에는 ZXing 바코드주사기가 있어야 합니다. 응용프로그람을 찾아보겠습니까?</string>
     <string name="rate_application">이 응용프로그람을 평가해주겠습니까? 의견을 주면 큰 도움이 됩니다.</string>
     <string name="rate_pos">예, 상점으로 가기</string>
     <string name="rate_neg">아니, 다시 묻지 않기</string>
     <string name="list_menu_backup">여벌보관</string>
     <string name="list_menu_effects">음향효과</string>
     <string name="list_menu_refresh">갱신</string>
-    <string name="list_menu_scan">주사</string>
     <string name="list_menu_search">검색</string>
     <string name="list_menu_stop">정지</string>
 
