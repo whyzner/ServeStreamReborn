@@ -190,3 +190,4 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 - Classic `9eb152f`와 일반 ServeStream `4c9980d`에서 메인 메뉴의 스캔 항목, 외부 ZXing 실행과 결과 처리, 전용 아이콘과 번역을 제거했다. 이전 버전이 저장한 설치 안내 화면은 업데이트 후 표시 없이 닫히도록 했다.
 - 두 버전 모두 로컬 앱·계측 APK 빌드가 통과했다. 정식 APK와 새 APK의 메뉴 리소스 및 DEX를 비교해 설정 항목 유지와 스캔 항목·ZXing 호출 제거를 확인했다.
 - Classic GitHub Actions에서 빌드, 에뮬레이터 기본 검사 20개, 계측 테스트 4개가 통과했다. [Classic 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028025625)
+- 일반 ServeStream GitHub Actions에서 빌드와 에뮬레이터 검사 44개가 통과했다. [일반 ServeStream 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028026106)
