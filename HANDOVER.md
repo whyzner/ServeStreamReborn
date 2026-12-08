@@ -150,3 +150,10 @@ KVM 실행 #139(`0394f37`)에서 다섯 채널의 원본 시작 주소를 Androi
 SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y`다. 기존 `powerfm/powerfm` 주소의 매니페스트 403 사유는 확인되지 않았다. 실방송의 토큰 만료 시점까지 장시간 재생, 네트워크 전환에 따른 재연결 및 API 재요청의 실서비스 관찰, 실기기 검증은 남아 있다.
 
 실방송 CI의 작업 브랜치 임시 push 조건은 제거했다. 기존 Android 빌드 워크플로의 수동 입력 `live_radio`로 다섯 채널의 실방송 작업을 선택할 수 있다. 수동 실방송 검사에서는 릴리스 작업이 건너뛰어진다.
+
+## 2026-12-08 QR 스캔 제거
+
+- 일반 ServeStream `4c9980d`와 Classic `9eb152f`에서 메인 메뉴의 스캔 항목, 외부 ZXing 실행과 결과 처리, 전용 아이콘과 번역을 제거했다. 이전 버전이 저장한 설치 안내 화면은 업데이트 후 표시 없이 닫히도록 했다.
+- 두 버전 모두 로컬 앱·계측 APK 빌드가 통과했다. 정식 APK와 새 APK의 메뉴 리소스 및 DEX를 비교해 설정 항목 유지와 스캔 항목·ZXing 호출 제거를 확인했다.
+- 일반 ServeStream GitHub Actions에서 빌드와 에뮬레이터 검사 44개가 통과했다. [일반 ServeStream 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028026106)
+- Classic GitHub Actions에서 빌드, 에뮬레이터 기본 검사 20개, 계측 테스트 4개가 통과했다. [Classic 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028025625)
