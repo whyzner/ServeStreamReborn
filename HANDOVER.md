@@ -184,3 +184,9 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 
 - `MultiPlayer`가 준비·재생 오류 메시지에 `what=ERROR`를 지정하지 않아 재생 서비스가 무시하던 경로를 수정했다(`1a2ec92`). 재생 중이던 라이브 스트림에서 최종 오류가 발생하면 현재 방송 주소를 다시 여는 기존 재연결 절차를 사용한다. 사용자가 멈추거나 다른 주소를 열면 대기 중인 재연결을 취소한다.
 - 위 메시지 유형을 확인하는 Android 회귀 테스트를 추가했다. 로컬 `:app:assembleDebug :app:assembleDebugAndroidTest` 빌드는 통과했다. SBS 파워FM의 모든 간헐 실패가 이 오류 전달 문제에서 비롯됐는지는 아직 확인되지 않았다.
+
+## 2026-12-08 QR 스캔 제거
+
+- Classic `9eb152f`와 일반 ServeStream `4c9980d`에서 메인 메뉴의 스캔 항목, 외부 ZXing 실행과 결과 처리, 전용 아이콘과 번역을 제거했다. 이전 버전이 저장한 설치 안내 화면은 업데이트 후 표시 없이 닫히도록 했다.
+- 두 버전 모두 로컬 앱·계측 APK 빌드가 통과했다. 정식 APK와 새 APK의 메뉴 리소스 및 DEX를 비교해 설정 항목 유지와 스캔 항목·ZXing 호출 제거를 확인했다.
+- Classic GitHub Actions에서 빌드, 에뮬레이터 기본 검사 20개, 계측 테스트 4개가 통과했다. [Classic 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028025625)
