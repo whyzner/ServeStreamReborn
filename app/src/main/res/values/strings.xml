@@ -40,11 +40,9 @@
     <string name="unknown_artist_name">Unknown artist</string>
     <string name="unknown_album_name">Unknown album</string>
     <string name="url_not_opened_message">The url could not be opened.</string>
-	<string name="find_barcode_scanner_message">This feature requires the ZXing barcode scanner. Find this application?</string>
     <string name="list_menu_backup">Backup</string>
     <string name="list_menu_effects">Sound effects</string>
 	<string name="list_menu_refresh">Refresh</string>
-	<string name="list_menu_scan">Scan</string>
 	<string name="list_menu_search">Search</string>
     <string name="list_menu_stop">Stop</string>
 	

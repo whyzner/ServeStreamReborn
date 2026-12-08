@@ -37,11 +37,9 @@
     <string name="unknown_album_name">Неизвестный альбом</string>
     <string name="opening_url_message">Открываю URL&#8230;</string>
     <string name="url_not_opened_message">Не могу открыть этот URL.</string>
-   	<string name="find_barcode_scanner_message">Эта особенность требует сканера штрих-кода ZXing. Найти это приложение?</string>
     <string name="list_menu_backup">Сохранение</string>
 	<string name="list_menu_effects">Звуковые эффекты</string>
 	<string name="list_menu_refresh">Обновить</string>
-	<string name="list_menu_scan">Сканировать</string>
     <string name="list_menu_stop">Стоп</string>  
     
     <!-- Bind -->

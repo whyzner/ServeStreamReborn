@@ -40,11 +40,9 @@
   <string name="unknown_artist_name">Unbekannter Künstler</string>
   <string name="unknown_album_name">Unbekanntes Album</string>
   <string name="url_not_opened_message">Die URL konnte nicht geöffnet werden.</string>
-  <string name="find_barcode_scanner_message">Dieses Feature erfordert den ZXing Barcode-Scanner. Diese Anwendung im Markt suchen?</string>
   <string name="list_menu_backup">Sicherung</string>
   <string name="list_menu_effects">Equalizer</string>
   <string name="list_menu_refresh">Aktualisieren</string>
-  <string name="list_menu_scan">Durchsuchen</string>
   <string name="list_menu_search">Suche</string>
   <string name="list_menu_stop">Stopp</string>
 
