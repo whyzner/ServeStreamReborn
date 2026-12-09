@@ -7,6 +7,10 @@ on:
         description: Run the live Korean radio checks alongside the Classic smoke suite
         type: boolean
         default: false
+      publish_release:
+        description: Publish the Classic APK from the classic branch after checks pass
+        type: boolean
+        default: false
   push:
     branches: [classic]
 
@@ -163,14 +167,21 @@ jobs:
           script: bash .github/scripts/live-radio-smoke.sh "${{ matrix.station }}"
 
   release:
-    if: ${{ github.ref == 'refs/heads/classic' && !inputs.live_radio }}
+    if: >-
+      github.ref == 'refs/heads/classic' && !inputs.live_radio &&
+      (github.event_name == 'push' || inputs.publish_release)
     needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: android-release-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download APK
         uses: actions/download-artifact@v4
@@ -180,16 +191,16 @@ jobs:
 
       - name: Publish release (ServeStream Classic)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          ver=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
-          src=$(find apk -name '*.apk' | head -1)
+          set -eu
+          mapfile -d '' -t apks < <(find apk -type f -name '*.apk' -print0)
+          if (( ${#apks[@]} != 1 )); then echo 'Expected one Classic APK' >&2; exit 1; fi
+          ver=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]+"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle)
           file="ServeStreamClassic-$ver.apk"
-          cp "$src" "$file"
-          REPO="${{ github.repository }}"
-          gh release delete "classic-v$ver" --repo "$REPO" --cleanup-tag --yes || true
+          cp "${apks[0]}" "$file"
           # this version's section of CHANGELOG.md as the release notes
           awk -v v="## $ver " 'index($0,v)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
           printf '\n---\nServeStream Classic: Material 3 개편 직전 화면 그대로, 버그만 고침. ServeStream과 따로 설치됨 (net.sourceforge.servestream.classic). 빌드 커밋 %s\n' "${GITHUB_SHA::7}" >> notes.md
-          gh release create "classic-v$ver" "$file" --repo "$REPO" --target "$GITHUB_SHA" \
-            --title "ServeStream Classic $ver" --notes-file notes.md --latest=false
+          bash .github/scripts/publish-release.sh "classic-v$ver" "ServeStream Classic $ver" notes.md "$file" false
