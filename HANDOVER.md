@@ -157,3 +157,10 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 - 두 버전 모두 로컬 앱·계측 APK 빌드가 통과했다. 정식 APK와 새 APK의 메뉴 리소스 및 DEX를 비교해 설정 항목 유지와 스캔 항목·ZXing 호출 제거를 확인했다.
 - 일반 ServeStream GitHub Actions에서 빌드와 에뮬레이터 검사 44개가 통과했다. [일반 ServeStream 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028026106)
 - Classic GitHub Actions에서 빌드, 에뮬레이터 기본 검사 20개, 계측 테스트 4개가 통과했다. [Classic 검사](https://github.com/whyzner/ServeStreamReborn/actions/runs/48028025625)
+
+## 2026-12-09 GitHub Actions 릴리스 업로드
+
+- 기존 Android 빌드 워크플로의 릴리스 작업에서 내장 `GITHUB_TOKEN`과 `contents: write`를 사용하도록 구성했다. 빌드와 기존 검사가 통과하면 버전 태그로 릴리스를 조회하거나 초안을 만들고, GitHub가 반환한 릴리스 ID와 `upload_url`에 APK를 업로드한다. 업로드를 검증한 뒤 초안을 게시한다.
+- 수동 실행은 일반판 `master`, Classic `classic`에서 `publish_release`를 선택한다. 동일한 파일을 다시 빌드하면 SHA-256을 확인한다. 버전 태그의 커밋이나 기존 파일의 내용이 다르면 중단한다.
+- `actionlint`, Bash 문법, 모의 GitHub API로 APK·ZIP 업로드, 초안 재시도, 중복 파일, 잘못된 업로드 URL, 401, 공개 저장소 차단을 검증했다.
+- 원격 `whyzner/ServeStreamReborn`은 GitHub API에서 공개로 확인됐다. 설정은 비공개 저장소에서만 배포하도록 제한했고 로컬 작업 브랜치에 보관했다. 원격 적용과 실제 Actions 릴리스 업로드는 비공개 저장소를 확인한 뒤 검증할 항목이다.

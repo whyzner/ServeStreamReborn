@@ -7,8 +7,15 @@ on:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
         default: false
+      publish_release:
+        description: Publish the ServeStream APK from master after checks pass
+        type: boolean
+        default: false
   push:
     branches: [master, main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -162,16 +169,24 @@ jobs:
 
   release:
     needs: smoke-test
-    if: github.ref == 'refs/heads/master'
+    if: >-
+      github.ref == 'refs/heads/master' && !inputs.live_radio &&
+      (github.event_name == 'push' || inputs.publish_release)
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: android-release-${{ github.ref }}
+      cancel-in-progress: false
     steps:
-      - name: Checkout changelog
+      - name: Checkout release files
         uses: actions/checkout@v4
         with:
-          sparse-checkout: CHANGELOG.md
+          sparse-checkout: |
+            CHANGELOG.md
+            .github/scripts/publish-release.sh
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Download APK
         uses: actions/download-artifact@v4
@@ -181,20 +196,21 @@ jobs:
 
       - name: Publish release (versioned APK)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          src="$(find apk -name '*.apk' | head -1)"
-          ver="$(basename "$src" | sed -E 's/^ServeStream-([0-9.]+).*/\1/')"
+          set -eu
+          mapfile -d '' -t apks < <(find apk -type f -name '*.apk' -print0)
+          if (( ${#apks[@]} != 1 )); then echo 'Expected one ServeStream APK' >&2; exit 1; fi
+          src=${apks[0]}
+          if [[ ! $(basename -- "$src") =~ ^ServeStream-([0-9]+\.[0-9]+\.[0-9]+)-debug\.apk$ ]]; then
+            echo 'Unexpected ServeStream APK filename' >&2
+            exit 1
+          fi
+          ver=${BASH_REMATCH[1]}
           file="ServeStream-$ver.apk"
           cp "$src" "$file"
-          # remove the old single "latest" release from before versioned releases
-          gh release delete latest --repo "$REPO" --cleanup-tag --yes || true
-          gh release delete "v$ver" --repo "$REPO" --cleanup-tag --yes || true
           # this version's section of CHANGELOG.md as the release notes
-          awk -v v="## $ver " 'index($0, v) == 1 {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md || true
-          printf '\n---\n빌드 커밋 %s · 항상 최신 버전: https://github.com/%s/releases/latest\n' "${GITHUB_SHA::7}" "$REPO" >> notes.md
-          gh release create "v$ver" "$file" --repo "$REPO" \
-            --target "$GITHUB_SHA" --latest \
-            --title "ServeStream $ver" \
-            --notes-file notes.md
+          awk -v v="## $ver " 'index($0, v) == 1 {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
+          printf '\n---\n빌드 커밋 %s · 항상 최신 버전: https://github.com/%s/releases/latest\n' "${GITHUB_SHA::7}" "$GITHUB_REPOSITORY" >> notes.md
+          bash .github/scripts/publish-release.sh "v$ver" "ServeStream $ver" notes.md "$file" true
