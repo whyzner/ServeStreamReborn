@@ -351,6 +351,13 @@ public final class MultiPlayer implements HTTPRequestListener {
 		setDataSource(null, path, -1, false, useFFmpegPlayer, "");
 	}
 	
+	@Override
+	public void onHTTPRequestNetworkError(String path) {
+		mStreamPath = path;
+		debugToast("Network unavailable while opening the stream");
+		sendErrorMessage(0);
+	}
+
 	private void sendErrorMessage(int arg1) {
         mHandler.obtainMessage(MediaPlaybackService.ERROR, arg1, 0).sendToTarget();
 	}

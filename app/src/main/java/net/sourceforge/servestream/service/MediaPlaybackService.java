@@ -607,10 +607,32 @@ public class MediaPlaybackService extends Service implements
         if (!shouldReconnect()) {
             return false;
         }
+        if (!isNetworkConnected()) {
+            // offline (Wi-Fi <-> mobile data switch, tunnel, airplane mode): try
+            // again shortly without using up the reconnect attempts; opening
+            // again also asks a station API for a fresh address
+            Log.i(LOGTAG, "Live stream interrupted, waiting for the network");
+            mMediaplayerHandler.sendEmptyMessageDelayed(RECONNECT_LIVE_STREAM, NETWORK_WAIT_MS);
+            return true;
+        }
         mReconnectAttempts++;
         Log.i(LOGTAG, "Live stream interrupted, reconnecting (" + mReconnectAttempts + ")");
         mMediaplayerHandler.sendEmptyMessageDelayed(RECONNECT_LIVE_STREAM, 2000L * mReconnectAttempts);
         return true;
+    }
+
+    private static final long NETWORK_WAIT_MS = 3000L;
+
+    @SuppressWarnings("deprecation")
+    private boolean isNetworkConnected() {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo info = cm == null ? null : cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (RuntimeException e) {
+            return true;
+        }
     }
 
     /** A live network stream (no duration) that stopped by itself while it should play. */
