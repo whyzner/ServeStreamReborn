@@ -222,3 +222,36 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 | [ServeStream Classic 1.0.8 APK](https://github.com/whyzner/ServeStreamReborn/releases/download/apk-test-20261212/ServeStreamClassic-1.0.8-ca873ca.apk) | 빌드·16KB 정렬·기본 검사 20개·계측 테스트 4개 통과. [실행](https://github.com/whyzner/ServeStreamReborn/actions/runs/48927452215) | `cb74d920500d7715c4bcc8cd12d4660ab0816ee1a8909f1557a50b1cfc9dad98` |
 
 - 첫 게시 작업은 러너에 설치된 Build Tools 37.0.0을 선택한 뒤 서명 확인 단계에서 중단됐다. 빌드 작업과 같은 Build Tools 35.0.0 및 Java 17을 사용해 재실행했고 두 APK 게시에 성공했다. [첫 게시 실행](https://github.com/whyzner/ServeStreamReborn/actions/runs/48928794577)
+
+## 2026-12-12 Claude: KBS 복구 실패 분석, 토큰 만료 검사, 신버전 반영
+
+### KBS 복구 실패 원인 ([#47640303240](https://github.com/whyzner/ServeStreamReborn/actions/runs/47640303240) KBS 작업 로그)
+1. 비행기 모드가 켜지는 순간 앱이 재연결 중이었다. 방송 API 조회(`HTTPRequestTask`)가 `SocketTimeoutException`(Socket closed)으로 실패했다.
+2. 조회 실패 시의 기존 대비책은 "주소를 그대로 재생기에 넘기기"(예전 Shoutcast용)라서, KBS **API 주소(JSON)**가 시스템 재생기 → FFmpeg 순으로 열렸다. 둘 다 실패했다(`avformat_open_input failed: -1094995529` = 데이터 형식 아님).
+3. 그 사이 재연결 대기·일시정지 상태가 꼬여 `handleError` → "Failed to open file for playback"로 멈췄고, 네트워크가 돌아온 뒤에도 다시 열지 않았다. API 조회 수 1 → 1.
+- 같은 날 새 수정의 첫 실행에서도 SBS·EBS가 `playing=1 audio=0`으로 실패했다. 로그상 네트워크 오류 뒤 재생기가 늦게 낸 오류(-38) 때문에 MultiPlayer가 API 주소를 "다른 재생기로 다시 시도"해서 준비 상태로 멈춰 있었다.
+
+### 수정 (Classic `c198610`과 그 다음 커밋, Reborn 같은 내용)
+- `HTTPRequestTask`: 시간 초과·호스트 없음·연결 거부/끊김(`SocketException` 계열)은 "네트워크 탓"으로 구분해 `onHTTPRequestNetworkError`로 알림. `ProtocolException`(예전 Shoutcast "ICY 200 OK")은 예전처럼 주소를 그대로 시도.
+- `MultiPlayer`: 네트워크 오류면 재생기에 주소를 넘기지 않고 서비스에 오류 전달, 이후 다른 재생기로 재시도도 막음.
+- `MediaPlaybackService.scheduleLiveReconnect`: 네트워크가 없으면 재연결 횟수(최대 10)를 쓰지 않고 3초마다 다시 확인. 다시 열 때 API도 새로 조회.
+- Reborn에는 Codex의 Classic 수정 `1a2ec92`(재생기 오류를 서비스에 전달해 라이브 재연결)와 `1df3a55`(다른 주소를 열면 대기 중 재연결 취소)도 함께 가져왔다. Reborn에도 `StreamPointer: API resolved` 로그 추가.
+
+### 토큰 만료 검사 (새 자동 검사 `token-expiry`)
+- 13시간 실재생은 CI 6시간 한도로 불가 → `.github/scripts/token_expiry_proxy.py`: GitHub 러너에서 도는 가짜 방송 API. SBS처럼 주소 한 줄(text/html)을 돌려주되 주소의 토큰이 **60초 뒤 만료**(403). 실제 소리는 EBS FM 공개 HLS를 중계. 에뮬레이터에서는 `http://10.0.2.2:8765/api/live`.
+- 판정: 270초 동안 토큰 발급 수(앱이 API를 다시 불렀는지), 만료로 거절된 요청 수, 오디오 조각 사이 최대 간격(60초 넘으면 실패), 마지막에 재생 중인지.
+
+### 결과
+| 실행 | 결과 |
+| --- | --- |
+| [Classic #48955675837](https://github.com/whyzner/ServeStreamReborn/actions/runs/48955675837) (최종 수정) | 기본 검사 통과, 실방송 6채널 35초 재생·비행기 모드 복구 모두 통과, `token-expiry` 통과: 토큰 6개 발급(만료 5번 넘김), 조각 22개, 최대 간격 31초 → 다음 실행 19초 |
+| [Reborn 실방송 #48955734911](https://github.com/whyzner/ServeStreamReborn/actions/runs/48955734911) | 7개 중 6개 통과(`token-expiry` 토큰 6개, 최대 간격 19초). **MBC 표준FM 실패**: 복구 뒤 API를 새로 불러(1→2) FFmpeg가 HLS를 열기 시작했지만 20초 안에 소리가 나지 않음(`playing=1 audio=0`), 로그는 "Preparing media player"에서 멈춤 |
+| [Reborn 일반 #48955737049](https://github.com/whyzner/ServeStreamReborn/actions/runs/48955737049) | 45개 통과 (가져온 `PlayerErrorTest` 포함) |
+| [Classic #48954638436](https://github.com/whyzner/ServeStreamReborn/actions/runs/48954638436) (중간 수정) | SBS·EBS 복구 실패(위 -38 재시도 문제) → 수정함. 같은 실행에서 기본 검사도 3개 실패했으나 다음 두 실행에서는 통과(에뮬레이터 간헐) |
+
+### 남은 일
+1. **FFmpeg HLS 준비가 멈추는 경우** (Reborn MBC 표준FM 1회): 준비 단계에 시간 제한이 없어 무한 대기. 준비 감시(예: 25초 안에 PREPARED가 없으면 재연결) 후보. 단, 준비 중인 FFmpeg를 `reset()`하면 메인 스레드가 막힐 수 있어 FFmpeg 쪽 중단 콜백(interrupt callback)과 같이 봐야 함.
+2. **SBS 실제 13시간 재생**: 가짜 API로 만료·재발급 흐름은 확인했지만, 실제 SBS CDN이 만료 시점에 어떻게 응답하는지(403인지, 연결 유지 중인 HLS를 끊는지)는 미확인. 실기기나 장시간 켤 수 있는 에뮬레이터 필요.
+3. **실기기 Wi-Fi ↔ 모바일 데이터 전환**: 사용자 실기기 확인 대기. 새 시험 APK가 나오면 진행.
+4. 이번 수정은 아직 시험 APK·정식판으로 내지 않았다(작업 브랜치만).
+
