@@ -61,22 +61,34 @@ jobs:
           run-id: ${{ env.CLASSIC_RUN }}
           github-token: ${{ github.token }}
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Verify APK package, version and signing certificate
         shell: bash
         run: |
           mkdir -p assets
-          aapt=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt -type f | sort -V | tail -n 1)
-          test -x "$aapt"
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          build_tools="$sdk/build-tools/35.0.0"
+          if [[ ! -x "$build_tools/aapt" || ! -x "$build_tools/apksigner" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
           prepare_apk() {
             local input="$1" package_name="$2" version="$3" name="$4" cert
             local -a files
             mapfile -d '' -t files < <(find "$input" -type f -name '*.apk' -print0)
             test "${#files[@]}" -eq 1
-            "$aapt" dump badging "${files[0]}" > badging.txt
+            "$build_tools/aapt" dump badging "${files[0]}" > badging.txt
             grep -F "package: name='$package_name'" badging.txt | grep -F "versionName='$version'"
-            cert=$("$(dirname "$aapt")/apksigner" verify --print-certs "${files[0]}" |
+            cert=$("$build_tools/apksigner" verify --print-certs "${files[0]}" |
               awk '/^Signer #1 certificate SHA-256 digest: / {print $NF}')
-            test "$cert" = "$SIGNING_CERT"
+            if [[ $cert != "$SIGNING_CERT" ]]; then
+              printf 'Unexpected signing certificate for %s\n' "$name" >&2
+              return 1
+            fi
             cp "${files[0]}" "assets/$name"
           }
           prepare_apk input-reborn net.sourceforge.servestream 2.12.9 "ServeStream-2.12.9-${REBORN_COMMIT::7}.apk"
