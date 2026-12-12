@@ -353,7 +353,10 @@ public final class MultiPlayer implements HTTPRequestListener {
 	
 	@Override
 	public void onHTTPRequestNetworkError(String path) {
-		mStreamPath = path;
+		// nothing was opened: a later stray player error must not "retry" the
+		// raw address (an API page) with the other player
+		mStreamPath = null;
+		mFallbackTried = true;
 		debugToast("Network unavailable while opening the stream");
 		sendErrorMessage(0);
 	}
