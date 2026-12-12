@@ -3,7 +3,7 @@ set -euo pipefail
 
 station=${1:-}
 if (( $# != 1 )); then
-    echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs|sbs-love' >&2
+    echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs|sbs-love|token-expiry' >&2
     exit 2
 fi
 case "$station" in
@@ -13,7 +13,10 @@ case "$station" in
     kbs) url='https://cfpwwwapi.kbs.co.kr/api/v1/landing/live/channel_code/24' ;;
     sbs) url='https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y' ;;
     sbs-love) url='https://apis.sbs.co.kr/play-api/1.0/livestream/lovepc/lovefm?protocol=hls&ssl=Y' ;;
-    *) echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs|sbs-love' >&2; exit 2 ;;
+    # A local stand-in API whose stream address expires every 60 s (SBS tokens
+    # last 12 h, too long for one CI job). It serves EBS FM's public HLS.
+    token-expiry) url='http://10.0.2.2:8765/api/live' ;;
+    *) echo 'Usage: live-radio-smoke.sh ebs|mbc-sfm|mbc-mfm|kbs|sbs|sbs-love|token-expiry' >&2; exit 2 ;;
 esac
 
 pkg=net.sourceforge.servestream.classic
@@ -102,6 +105,18 @@ uid=$(device shell cmd package list packages -U "$pkg" 2>/dev/null | awk -v pkg=
 [[ $uid =~ ^[0-9]+$ ]] || fail 'Installed app package is missing'
 report 'APK installed'
 
+if [[ $station == token-expiry ]]; then
+    proxy_log=$PWD/token-proxy.log
+    : > "$proxy_log"
+    python3 .github/scripts/token_expiry_proxy.py 8765 60 "$proxy_log" &
+    proxy_pid=$!
+    trap 'kill $proxy_pid 2>/dev/null || true' EXIT
+    sleep 2
+    curl -fsS -m 10 http://127.0.0.1:8765/api/live >/dev/null || fail 'Token expiry stand-in API did not start'
+    : > "$proxy_log"
+    report 'Token expiry stand-in API started (stream address valid for 60 seconds)'
+fi
+
 device logcat -c >/dev/null 2>&1 || true
 start_activity "am start -W -n $activity" || fail 'App did not warm-launch'
 sleep 3
@@ -127,6 +142,55 @@ while (( SECONDS < deadline )); do
         fail "Playback did not sustain 35 seconds (playing=$playing original_url=$original audio_started=$audio)"
 done
 report "PASS $station — sustained playback with the original URL for at least 35 seconds"
+
+# --- Token expiry (stand-in API) ---
+# The address the API hands out stops working after 60 s, like an SBS token
+# after 12 h. Playback must go on: the app has to ask the API again for a new
+# address. Judged from the stand-in's own log: new tokens issued, and audio
+# segments still downloaded after every expiry (longest pause between two
+# successful segment downloads).
+if [[ $station == token-expiry ]]; then
+    watch_seconds=270
+    report "Watching playback for ${watch_seconds} s across several token expiries"
+    deadline=$((SECONDS + watch_seconds))
+    down=0 longest_down=0
+    while (( SECONDS < deadline )); do
+        sleep 5
+        if check_playback; then
+            down=0
+        else
+            down=$((down + 5))
+            (( down > longest_down )) && longest_down=$down
+        fi
+    done
+    summary=$(python3 - "$proxy_log" <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+api = [r for r in rows if r['kind'] == 'api']
+seg = [r['t'] for r in rows if r['kind'] == 'segment']
+expired = [r for r in rows if r['kind'] == 'expired']
+gap = max((b - a for a, b in zip(seg, seg[1:])), default=-1)
+since_last = (rows[-1]['t'] - seg[-1]) if seg and rows else -1
+print(len(api), len(seg), len(expired), round(gap), round(since_last))
+PY
+)
+    read -r api_count seg_count expired_count seg_gap seg_idle <<< "$summary"
+    report "Stand-in API: $api_count token(s) issued, $seg_count audio segment(s) served, $expired_count expired request(s) refused, longest gap between segments ${seg_gap} s, app not playing for at most ${longest_down} s"
+    if (( api_count < 4 )); then
+        tail -40 "$proxy_log" | sed -E 's/"token": "[0-9a-f]+"/"token": "…"/' || true
+        device logcat -d 2>/dev/null | grep -v writeAudio | grep -E "$(device shell pidof "$pkg" | tr -d '\r')" |
+            grep -E 'MediaPlaybackService|MultiPlayer|FFmpeg|StreamPointer|hls|onError' | sed -E 's/\?[^ ]*//g' | tail -60 || true
+        fail "The API was not asked again after the address expired (tokens issued: $api_count in ${watch_seconds} s)"
+    fi
+    if (( seg_gap > 60 )); then
+        device logcat -d 2>/dev/null | grep -v writeAudio |
+            grep -E 'MediaPlaybackService|MultiPlayer|FFmpeg|StreamPointer|hls|onError' | sed -E 's/\?[^ ]*//g' | tail -60 || true
+        fail "Audio stalled for ${seg_gap} s around a token expiry"
+    fi
+    check_playback || fail "Not playing at the end of the token expiry watch (playing=$playing original_url=$original audio_started=$audio)"
+    report "PASS $station — kept playing across $((api_count - 1)) token expiries (new address from the API each time)"
+    exit 0
+fi
 
 # --- Network loss and return (airplane mode on the emulator) ---
 # Counts the app's "API resolved" log lines (hosts only, no tokens) to see

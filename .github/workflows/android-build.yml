@@ -133,11 +133,11 @@ jobs:
     if: ${{ inputs.live_radio }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        station: [ebs, mbc-sfm, mbc-mfm, kbs, sbs, sbs-love]
+        station: [ebs, mbc-sfm, mbc-mfm, kbs, sbs, sbs-love, token-expiry]
 
     steps:
       - name: Checkout source
