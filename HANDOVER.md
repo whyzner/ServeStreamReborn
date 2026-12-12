@@ -210,3 +210,15 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 - GitHub API에서 `whyzner/ServeStreamReborn`의 현재 공개 범위가 `public`임을 다시 확인했다. 비공개 조건에 맞는 업로드 대상이 확정될 때까지 실제 업로드를 보류했다. 기존 Releases에는 일반 `v2.12.6`, Classic `classic-v1.0.8`이 있다. 현재 Classic APK의 소스 커밋은 기존 `classic-v1.0.8` 태그의 커밋과 다르므로, 정식 게시에는 새 Classic 버전 태그가 필요하다.
 - Classic 1.0.8 정식 APK의 SBS 파워FM 원본 주소 장시간 검사는 Cloud API 30에서 8시간 4분 25초 지점까지 기록됐다. 1,019번 표본 중 확인 가능한 939번에서 `PLAYING`, 원본 주소, 활성 AudioTrack을 확인했고, 나머지 80번은 ADB 응답이 없었다. 13시간 연속 재생, 12시간 토큰 만료 후 재발급, Reborn 장시간 재생과 실기기 Wi-Fi ↔ 모바일 데이터 전환은 확인이 필요하다. 원본 기록은 `/workspace/radio-endurance/classic-api30.log`에 있다.
 - 사용자는 FM4U 재생을 확인했다. [Classic CI #47639973538](https://github.com/whyzner/ServeStreamReborn/actions/runs/47639973538)에서 FM4U는 초기 35초 재생을 통과했고 비행기 모드 해제 뒤 120초 복구 검사에서 실패했다. [후속 CI #47640303240](https://github.com/whyzner/ServeStreamReborn/actions/runs/47640303240)에서는 FM4U와 SBS 파워FM을 포함한 5채널이 복구 검사를 통과했고 KBS 작업이 실패했다. KBS 실패 세부 로그는 확인이 필요하다.
+
+## 2026-12-12 GitHub 시험 릴리스 게시 완료
+
+- 사용자 승인 후 두 APK를 공개 GitHub 시험 릴리스 `apk-test-20261212`에 게시했다. Release ID는 `479145784`이며 배포는 GitHub Actions의 내장 `GITHUB_TOKEN`으로 수행했다. 정식 릴리스 목록의 최신판은 `v2.12.6`이고 정식 Classic은 `classic-v1.0.8`이다. [시험 릴리스](https://github.com/whyzner/ServeStreamReborn/releases/tag/apk-test-20261212) · [게시 실행](https://github.com/whyzner/ServeStreamReborn/actions/runs/48928896745)
+- 공개 APK는 위 로컬 APK와 동일한 소스 커밋을 Actions에서 다시 빌드한 파일이다. 아래 SHA-256은 공개 링크로 두 APK를 각각 다시 내려받아 확인했다.
+
+| APK | GitHub Actions 검증 | 공개 파일 SHA-256 |
+| --- | --- | --- |
+| [일반 ServeStream 2.12.9 APK](https://github.com/whyzner/ServeStreamReborn/releases/download/apk-test-20261212/ServeStream-2.12.9-b91e513.apk) | 빌드·16KB 정렬·Android 검사 44개 통과. [실행](https://github.com/whyzner/ServeStreamReborn/actions/runs/48927452630) | `e01d4b8a9e5a9411ce308c947812a57a66b3ff5dcbd4dc18334f231b88762dce` |
+| [ServeStream Classic 1.0.8 APK](https://github.com/whyzner/ServeStreamReborn/releases/download/apk-test-20261212/ServeStreamClassic-1.0.8-ca873ca.apk) | 빌드·16KB 정렬·기본 검사 20개·계측 테스트 4개 통과. [실행](https://github.com/whyzner/ServeStreamReborn/actions/runs/48927452215) | `cb74d920500d7715c4bcc8cd12d4660ab0816ee1a8909f1557a50b1cfc9dad98` |
+
+- 첫 게시 작업은 러너에 설치된 Build Tools 37.0.0을 선택한 뒤 서명 확인 단계에서 중단됐다. 빌드 작업과 같은 Build Tools 35.0.0 및 Java 17을 사용해 재실행했고 두 APK 게시에 성공했다. [첫 게시 실행](https://github.com/whyzner/ServeStreamReborn/actions/runs/48928794577)
