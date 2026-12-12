@@ -39,6 +39,8 @@ public class HTTPRequestTask implements Runnable {
 	/** Where the stream really is: mUri, or the address a pointer reply named. */
 	private String mTarget;
 	private String mPointerTarget;
+	/** The request failed because the network is down or unreachable (not a server that answered oddly). */
+	private boolean mNetworkFailure;
 
 	@Override
     public void run() {
@@ -76,10 +78,16 @@ public class HTTPRequestTask implements Runnable {
 				contentType = transport.getContentType();
 				if (address.equals(mUri) && StreamPointer.isPointerType(contentType)) {
 					mPointerTarget = StreamPointer.peek(contentType, transport.getConnection()).target;
+					if (mPointerTarget != null) {
+						// hosts only: the returned address carries an expiring token
+						Uri target = Uri.parse(mPointerTarget);
+						android.util.Log.i("StreamPointer", "API resolved: " + uri.getHost() + " -> " + target.getHost());
+					}
 				}
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
+			mNetworkFailure = isNetworkFailure(e);
 		} finally {
 			if (transport != null) {
 				transport.close();
@@ -93,8 +101,33 @@ public class HTTPRequestTask implements Runnable {
 		new Thread(this, "").start();
 	}
 	
+    /**
+     * Timeouts, unknown hosts, refused or dropped connections: the network, not
+     * the server. A server that answers in its own way (old Shoutcast "ICY 200 OK"
+     * replies end in a ProtocolException) still gets the old fallback.
+     */
+    private static boolean isNetworkFailure(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.net.ProtocolException) {
+                return false;
+            }
+            if (t instanceof java.net.SocketTimeoutException
+                    || t instanceof java.net.UnknownHostException
+                    || t instanceof java.net.ConnectException
+                    || t instanceof java.net.NoRouteToHostException
+                    || t instanceof java.net.SocketException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void onPostExecute(String result) {
-    	if (result == null) {
+    	if (result == null && mNetworkFailure) {
+    		// the network is gone: do not hand the raw address (often an API page,
+    		// not a stream) to the players; let the service retry once it is back
+    		mListener.onHTTPRequestNetworkError(mUri);
+    	} else if (result == null) {
     		mListener.onHTTPRequestError(mTarget, mUseFFmpegPlayer);
     	} else {
     		mListener.onContentTypeObtained(mTarget, mUseFFmpegPlayer, result);
@@ -104,5 +137,6 @@ public class HTTPRequestTask implements Runnable {
 	public interface HTTPRequestListener {
         public void onContentTypeObtained(String path, boolean useFFmpegPlayer, String contentType);
         public void onHTTPRequestError(String path, boolean useFFmpegPlayer);
+        public void onHTTPRequestNetworkError(String path);
     }
 }

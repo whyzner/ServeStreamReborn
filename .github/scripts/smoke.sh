@@ -126,6 +126,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "FixesTest#themeChangeDoesNotCloseTheApp Theme change keeps the app open (icon switched after leaving)" \
          "FixesTest#bluetoothOptionsWithoutPermission Bluetooth options without permission: no crash" \
          "FixesTest#openingUrlFinishesInTheBackground Opening URL that finishes after leaving the app does not crash" \
+         "PlayerErrorTest#failedOpenSendsPlaybackErrorMessage Player errors reach the playback service (live stream retry)" \
          "FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable Image cache falls back to internal storage" \
          "Tier3Test#listScrollPositionSurvivesRecreation Tier 3: list scroll position kept" \
          "Tier3Test#typedTextSurvivesRecreation Tier 3: typed text kept" \

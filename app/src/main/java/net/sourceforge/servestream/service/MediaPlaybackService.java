@@ -160,6 +160,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final int PREPARED = 8;
     public static final int ERROR = 9;
     public static final int INFO = 10;
+    private static final int RECONNECT_LIVE_STREAM = 11;
     private static final int MAX_HISTORY_SIZE = 100;
     
     private MultiPlayer mPlayer;
@@ -270,16 +271,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     setNextTrack();
                     break;
                 case TRACK_ENDED:
-                    if (shouldReconnect()) {
-                        mReconnectAttempts++;
-                        Log.i(LOGTAG, "Live stream ended, reconnecting (" + mReconnectAttempts + ")");
-                        mMediaplayerHandler.postDelayed(new Runnable() {
-                            public void run() {
-                                if (mIsSupposedToBePlaying) {
-                                    openCurrentAndNext();
-                                }
-                            }
-                        }, 2000L * mReconnectAttempts);
+                    if (scheduleLiveReconnect()) {
                         break;
                     }
                     if (mRepeatMode == REPEAT_CURRENT) {
@@ -290,6 +282,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     }
                     break;
                 case PREPARED:
+                    mMediaplayerHandler.removeMessages(RECONNECT_LIVE_STREAM);
                     mReconnectAttempts = 0;
                     Intent i = new Intent("android.media.action.OPEN_AUDIO_EFFECT_CONTROL_SESSION");
                     i.putExtra("android.media.extra.AUDIO_SESSION", getAudioSessionId());
@@ -312,21 +305,22 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             		}
             		break;
                 case ERROR:
-                	int what = msg.arg1;
-            		if (what == SERVER_DIED) {
-            			if (mIsSupposedToBePlaying) {
-            				gotoNext(true);
+                    if (msg.arg1 == SERVER_DIED) {
+                        if (mIsSupposedToBePlaying) {
+                            gotoNext(true);
                         } else {
-                        	// the server died when we were idle, so just
-                            // reopen the same song (it will start again
-                            // from the beginning though when the user
-                            // restarts)
+                            // Reopen the current item when the server dies while idle.
                             openCurrentAndNext();
                         }
-            		} else {
-            			handleError();
-            		}
-            		break;
+                    } else if (!scheduleLiveReconnect()) {
+                        handleError();
+                    }
+                    break;
+                case RECONNECT_LIVE_STREAM:
+                    if (mIsSupposedToBePlaying) {
+                        openCurrentAndNext();
+                    }
+                    break;
                 case INFO:
                    	notifyChange(META_CHANGED);
                 	break;
@@ -774,6 +768,41 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     private boolean mKeepForegroundOnPause = false;
     private int mReconnectAttempts = 0;
     private static final int MAX_RECONNECT_ATTEMPTS = 10;
+
+    private boolean scheduleLiveReconnect() {
+        if (mMediaplayerHandler.hasMessages(RECONNECT_LIVE_STREAM)) {
+            return true;
+        }
+        if (!shouldReconnect()) {
+            return false;
+        }
+        if (!isNetworkConnected()) {
+            // offline (Wi-Fi <-> mobile data switch, tunnel, airplane mode): try
+            // again shortly without using up the reconnect attempts; opening
+            // again also asks a station API for a fresh address
+            Log.i(LOGTAG, "Live stream interrupted, waiting for the network");
+            mMediaplayerHandler.sendEmptyMessageDelayed(RECONNECT_LIVE_STREAM, NETWORK_WAIT_MS);
+            return true;
+        }
+        mReconnectAttempts++;
+        Log.i(LOGTAG, "Live stream interrupted, reconnecting (" + mReconnectAttempts + ")");
+        mMediaplayerHandler.sendEmptyMessageDelayed(RECONNECT_LIVE_STREAM, 2000L * mReconnectAttempts);
+        return true;
+    }
+
+    private static final long NETWORK_WAIT_MS = 3000L;
+
+    @SuppressWarnings("deprecation")
+    private boolean isNetworkConnected() {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo info = cm == null ? null : cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
 
     /** A live network stream (no duration) that stopped by itself while it should play. */
     private boolean shouldReconnect() {
@@ -1801,6 +1830,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             if (path == null) {
                 return;
             }
+            mMediaplayerHandler.removeMessages(RECONNECT_LIVE_STREAM);
             
             // if mCursor is null, try to associate path with a database cursor
             if (mCursor == null) {
@@ -2012,6 +2042,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     }
     
     private void stop(boolean remove_status_icon) {
+        mMediaplayerHandler.removeMessages(RECONNECT_LIVE_STREAM);
         if (mPlayer.isInitialized()) {
             mPlayer.stop();
         }
@@ -2043,6 +2074,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public void pause(boolean remove_status_icon) {
         synchronized(this) {
             mMediaplayerHandler.removeMessages(FADEUP);
+            mMediaplayerHandler.removeMessages(RECONNECT_LIVE_STREAM);
             if (isPlaying()) {
                 mPlayer.pause();
                 mIsSupposedToBePlaying = false;

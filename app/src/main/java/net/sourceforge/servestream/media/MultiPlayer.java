@@ -22,7 +22,6 @@ import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-import android.os.Message;
 import android.util.Log;
 
 import java.io.IOException;
@@ -352,9 +351,17 @@ public final class MultiPlayer implements HTTPRequestListener {
 		setDataSource(null, path, -1, false, useFFmpegPlayer, "");
 	}
 	
+	@Override
+	public void onHTTPRequestNetworkError(String path) {
+		// nothing was opened: a later stray player error must not "retry" the
+		// raw address (an API page) with the other player
+		mStreamPath = null;
+		mFallbackTried = true;
+		debugToast("Network unavailable while opening the stream");
+		sendErrorMessage(0);
+	}
+
 	private void sendErrorMessage(int arg1) {
-        Message message = mHandler.obtainMessage();
-        message.arg1 = arg1;
-        mHandler.sendMessage(message);
+        mHandler.obtainMessage(MediaPlaybackService.ERROR, arg1, 0).sendToTarget();
 	}
 }
