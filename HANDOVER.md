@@ -198,3 +198,15 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 - 수동 실행은 일반판 `master`, Classic `classic`에서 `publish_release`를 선택한다. 동일한 파일을 다시 빌드하면 SHA-256을 확인한다. 버전 태그의 커밋이나 기존 파일의 내용이 다르면 중단한다.
 - `actionlint`, Bash 문법, 모의 GitHub API로 APK·ZIP 업로드, 초안 재시도, 중복 파일, 잘못된 업로드 URL, 401, 공개 저장소 차단을 검증했다.
 - 원격 `whyzner/ServeStreamReborn`은 GitHub API에서 공개로 확인됐다. 설정은 비공개 저장소에서만 배포하도록 제한했고 로컬 작업 브랜치에 보관했다. 원격 적용과 실제 Actions 릴리스 업로드는 비공개 저장소를 확인한 뒤 검증할 항목이다.
+
+## 2026-12-12 APK 빌드와 인수인계
+
+| APK | 빌드 커밋 | SHA-256 |
+| --- | --- | --- |
+| `ServeStream-2.12.9-b91e513.apk` | `b91e5138b902aa5735089ac9ccbb4a08633077a5` | `64cc7a36bf788d553a084573f20b679c24392a7f2121713cfb2951465fa8271a` |
+| `ServeStreamClassic-1.0.8-ca873ca.apk` | `ca873ca23ccb3aebaae684b8a9ac5ae1175c120d` | `843b2234c329a361ede6d78f5a4f7aaa94afb7f91febf3d6206742a28dc21a13` |
+
+- Cloud의 `/workspace/servestream-apks-2026-12-12`에 두 APK를 보관했다. `:app:assembleDebug`, 16KB 정렬, 기존 정식 APK와 서명 인증서 일치, APK에 설정 메뉴가 있고 스캔 메뉴가 빠진 것을 각각 확인했다. 이번 APK의 설치와 재생은 아직 확인하지 않았다.
+- GitHub API에서 `whyzner/ServeStreamReborn`의 현재 공개 범위가 `public`임을 다시 확인했다. 비공개 조건에 맞는 업로드 대상이 확정될 때까지 실제 업로드를 보류했다. 기존 Releases에는 일반 `v2.12.6`, Classic `classic-v1.0.8`이 있다. 현재 Classic APK의 소스 커밋은 기존 `classic-v1.0.8` 태그의 커밋과 다르므로, 정식 게시에는 새 Classic 버전 태그가 필요하다.
+- Classic 1.0.8 정식 APK의 SBS 파워FM 원본 주소 장시간 검사는 Cloud API 30에서 8시간 4분 25초 지점까지 기록됐다. 1,019번 표본 중 확인 가능한 939번에서 `PLAYING`, 원본 주소, 활성 AudioTrack을 확인했고, 나머지 80번은 ADB 응답이 없었다. 13시간 연속 재생, 12시간 토큰 만료 후 재발급, Reborn 장시간 재생과 실기기 Wi-Fi ↔ 모바일 데이터 전환은 확인이 필요하다. 원본 기록은 `/workspace/radio-endurance/classic-api30.log`에 있다.
+- 사용자는 FM4U 재생을 확인했다. [Classic CI #47639973538](https://github.com/whyzner/ServeStreamReborn/actions/runs/47639973538)에서 FM4U는 초기 35초 재생을 통과했고 비행기 모드 해제 뒤 120초 복구 검사에서 실패했다. [후속 CI #47640303240](https://github.com/whyzner/ServeStreamReborn/actions/runs/47640303240)에서는 FM4U와 SBS 파워FM을 포함한 5채널이 복구 검사를 통과했고 KBS 작업이 실패했다. KBS 실패 세부 로그는 확인이 필요하다.
