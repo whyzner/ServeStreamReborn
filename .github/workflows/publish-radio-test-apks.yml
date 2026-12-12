@@ -1,6 +1,7 @@
-name: Publish verified radio test APKs
+name: Publish verified ServeStream test APKs
 
 on:
+  workflow_dispatch:
   push:
     branches: [codex/apk-download-publish]
 
@@ -9,23 +10,47 @@ permissions:
   contents: write
 
 concurrency:
-  group: publish-radio-test-reborn-2.11.0-classic-1.0.8
+  group: publish-apk-test-20261212
   cancel-in-progress: false
 
 jobs:
   publish:
+    if: github.repository == 'whyzner/ServeStreamReborn' && github.ref == 'refs/heads/codex/apk-download-publish'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: radio-test-reborn-2.11.0-classic-1.0.8
+      RELEASE_TAG: apk-test-20261212
+      REBORN_COMMIT: b91e5138b902aa5735089ac9ccbb4a08633077a5
+      CLASSIC_COMMIT: ca873ca23ccb3aebaae684b8a9ac5ae1175c120d
+      REBORN_RUN: '48927452630'
+      CLASSIC_RUN: '48927452215'
+      SIGNING_CERT: c9e9fe1dee014483a38fc109f860e444cac984534ac6f4306647d629d8cbf5c8
+      REBORN_APK_SHA256: e01d4b8a9e5a9411ce308c947812a57a66b3ff5dcbd4dc18334f231b88762dce
+      CLASSIC_APK_SHA256: cb74d920500d7715c4bcc8cd12d4660ab0816ee1a8909f1557a50b1cfc9dad98
     steps:
+      - name: Checkout release script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify completed builds and commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          verify_build() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1" |
+              jq -e --arg sha "$2" '.head_sha == $sha and .conclusion == "success"' >/dev/null
+          }
+          verify_build "$REBORN_RUN" "$REBORN_COMMIT"
+          verify_build "$CLASSIC_RUN" "$CLASSIC_COMMIT"
+
       - name: Download verified ServeStream APK
         uses: actions/download-artifact@v4
         with:
           name: ServeStream-debug
           path: input-reborn
-          run-id: 46672797471
+          run-id: ${{ env.REBORN_RUN }}
           github-token: ${{ github.token }}
 
       - name: Download verified Classic APK
@@ -33,41 +58,43 @@ jobs:
         with:
           name: ServeStreamClassic
           path: input-classic
-          run-id: 46741112075
+          run-id: ${{ env.CLASSIC_RUN }}
           github-token: ${{ github.token }}
 
-      - name: Check and publish the two APKs
+      - name: Verify APK package, version and signing certificate
         shell: bash
         run: |
-          set -euo pipefail
           mkdir -p assets
           aapt=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt -type f | sort -V | tail -n 1)
           test -x "$aapt"
           prepare_apk() {
-            local input="$1" package_name="$2" version="$3" name="$4"
+            local input="$1" package_name="$2" version="$3" name="$4" cert
             local -a files
             mapfile -d '' -t files < <(find "$input" -type f -name '*.apk' -print0)
             test "${#files[@]}" -eq 1
             "$aapt" dump badging "${files[0]}" > badging.txt
             grep -F "package: name='$package_name'" badging.txt | grep -F "versionName='$version'"
-            "$(dirname "$aapt")/apksigner" verify --min-sdk-version 36 "${files[0]}"
+            cert=$("$(dirname "$aapt")/apksigner" verify --print-certs "${files[0]}" |
+              awk '/^Signer #1 certificate SHA-256 digest: / {print $NF}')
+            test "$cert" = "$SIGNING_CERT"
             cp "${files[0]}" "assets/$name"
           }
-          prepare_apk input-reborn net.sourceforge.servestream 2.11.0 ServeStream-2.11.0.apk
-          prepare_apk input-classic net.sourceforge.servestream.classic 1.0.8 ServeStreamClassic-1.0.8.apk
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo 'The requested release already exists.'
-            exit 1
-          fi
-          cat > release-notes.md <<'NOTES'
-          한국 라디오 HLS와 방송 API 재생을 검증한 Android 시험 빌드입니다.
+          prepare_apk input-reborn net.sourceforge.servestream 2.12.9 "ServeStream-2.12.9-${REBORN_COMMIT::7}.apk"
+          prepare_apk input-classic net.sourceforge.servestream.classic 1.0.8 "ServeStreamClassic-1.0.8-${CLASSIC_COMMIT::7}.apk"
+          printf '%s  %s\n' "$REBORN_APK_SHA256" "assets/ServeStream-2.12.9-${REBORN_COMMIT::7}.apk" \
+            "$CLASSIC_APK_SHA256" "assets/ServeStreamClassic-1.0.8-${CLASSIC_COMMIT::7}.apk" | sha256sum --check
 
-          - ServeStream 2.11.0 · 소스 커밋 `0394f37` · [실방송 검사 #139](https://github.com/whyzner/ServeStreamReborn/actions/runs/46672797471)
-          - ServeStream Classic 1.0.8 · 소스 커밋 `9a42ff8` · [Classic 검사 #140](https://github.com/whyzner/ServeStreamReborn/actions/runs/46741112075)
+      - name: Upload both APKs and publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cat > release-notes.md <<NOTES
+          일반 ServeStream 2.12.9와 Classic 1.0.8 Android 시험 배포입니다. 두 APK에 QR 스캔 메뉴 제거가 반영됐습니다.
 
-          두 앱은 별도 패키지로 설치됩니다. 방송 주소와 검증 범위는 [인수인계 문서](https://github.com/whyzner/ServeStreamReborn/blob/4a0ddf5/HANDOVER.md)에 정리했습니다.
+          - ServeStream 소스 \`${REBORN_COMMIT::7}\` · [빌드와 Android 검사](https://github.com/$GITHUB_REPOSITORY/actions/runs/$REBORN_RUN)
+          - Classic 소스 \`${CLASSIC_COMMIT::7}\` · [빌드와 Android 검사](https://github.com/$GITHUB_REPOSITORY/actions/runs/$CLASSIC_RUN)
+
+          두 앱은 별도 패키지로 설치됩니다. Assets에서 APK를 바로 받을 수 있습니다.
           NOTES
-          gh release create "$TAG" assets/*.apk --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --title 'ServeStream 2.11.0 / Classic 1.0.8 실방송 시험 빌드' \
-            --notes-file release-notes.md --prerelease --latest=false
+          bash .github/scripts/publish-test-apks.sh release-notes.md assets/*.apk
