@@ -156,7 +156,7 @@ jobs:
             adb install -r -g -t "$(find testapk -type f -name '*.apk' -print -quit)"
             adb logcat -G 16M || true
             adb logcat -c || true
-            bash -o pipefail -c 'timeout 300 adb shell am instrument -w net.sourceforge.servestream.classic.test/net.sourceforge.servestream.AuditTestRunner | tee /tmp/servestream-classic-test.log; adb logcat -d -v brief -s StrictMode:D > /tmp/strictmode.txt; python3 .github/scripts/strictmode_summary.py /tmp/strictmode.txt; grep -q "screens still in memory" /tmp/servestream-classic-test.log && bash .github/scripts/leak_trace.sh; grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
+            bash -o pipefail -c 'timeout 300 adb shell am instrument -w net.sourceforge.servestream.classic.test/net.sourceforge.servestream.AuditTestRunner | tee /tmp/servestream-classic-test.log; adb logcat -d -v brief -s StrictMode:D > /tmp/strictmode.txt; python3 .github/scripts/strictmode_summary.py /tmp/strictmode.txt; grep -q "screens still in memory" /tmp/servestream-classic-test.log && bash .github/scripts/leak_trace.sh /tmp/servestream-classic-test.log; grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
 
   live-radio:
     name: Classic live radio (${{ matrix.station }})
