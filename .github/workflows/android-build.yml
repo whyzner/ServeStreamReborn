@@ -7,6 +7,10 @@ on:
         description: Run the live Korean radio checks alongside the Classic smoke suite
         type: boolean
         default: false
+      audit:
+        description: Full audit (every lint check, dependency advisories, APK inspection, Android 5-15 emulators, screen sizes)
+        type: boolean
+        default: false
       publish_release:
         description: Publish the Classic APK from the classic branch after checks pass
         type: boolean
@@ -68,7 +72,26 @@ jobs:
           validate-wrappers: false
 
       - name: Build debug APK
-        run: gradle assembleDebug :app:assembleDebugAndroidTest --stacktrace
+        run: gradle assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest --stacktrace
+
+      - name: Unit test results
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = bad = 0
+          for p in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              for tc in ET.parse(p).getroot().iter('testcase'):
+                  t += 1
+                  err = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
+                  res = 'FAIL' if err is not None else ('SKIP' if tc.find('skipped') is not None else 'PASS')
+                  print('UNIT %s  %s.%s' % (res, tc.get('classname').split('.')[-1], tc.get('name')))
+                  if err is not None:
+                      bad += 1
+                      print('     ' + (err.get('message') or '')[:400])
+          print('UNIT TOTAL %d tests, %d failed' % (t, bad))
+          PY
 
       - name: Check 16 KB page alignment
         run: bash .github/scripts/check16k.sh
@@ -88,10 +111,15 @@ jobs:
           path: app/build/outputs/apk/androidTest/debug/*.apk
           if-no-files-found: error
 
+      - name: Static audit (lint, dependencies, advisories, APK)
+        if: ${{ inputs.audit }}
+        shell: bash
+        run: bash .github/scripts/audit.sh net.sourceforge.servestream.classic
+
   check:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -126,7 +154,9 @@ jobs:
           script: |
             bash .github/scripts/classic_check.sh
             adb install -r -g -t "$(find testapk -type f -name '*.apk' -print -quit)"
-            bash -o pipefail -c 'timeout 180 adb shell am instrument -w net.sourceforge.servestream.classic.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/servestream-classic-test.log && grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
+            adb logcat -G 16M || true
+            adb logcat -c || true
+            bash -o pipefail -c 'timeout 300 adb shell am instrument -w net.sourceforge.servestream.classic.test/net.sourceforge.servestream.AuditTestRunner | tee /tmp/servestream-classic-test.log; adb logcat -d -v brief -s StrictMode:D > /tmp/strictmode.txt; python3 .github/scripts/strictmode_summary.py /tmp/strictmode.txt; grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
 
   live-radio:
     name: Classic live radio (${{ matrix.station }})
@@ -165,6 +195,76 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/live-radio-smoke.sh "${{ matrix.station }}"
+
+  compat:
+    name: Android API ${{ matrix.api }} compatibility
+    if: ${{ inputs.audit }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [21, 23, 24, 26, 28, 29, 30, 31, 33, 34, 35]
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ServeStreamClassic
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install, play, rotate, background, media keys
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts/compat.sh net.sourceforge.servestream.classic
+
+  screens:
+    name: Screen sizes (phone, tablet, foldable)
+    if: ${{ inputs.audit }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ServeStreamClassic
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Open the app on every screen size
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts/screens.sh net.sourceforge.servestream.classic
 
   release:
     if: >-
