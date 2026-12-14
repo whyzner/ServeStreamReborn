@@ -114,6 +114,14 @@ public class LeakTest {
         }
         System.out.println("LEAKTEST checked: " + checked);
         System.out.println("LEAKTEST leaked: " + leaked);
+        if (!leaked.isEmpty()) {
+            // heap dump for the CI job, which prints the path that keeps the screen alive
+            try {
+                android.os.Debug.dumpHprofData("/sdcard/Download/leak.hprof");
+            } catch (Exception e) {
+                System.out.println("LEAKTEST heap dump failed: " + e);
+            }
+        }
         assertTrue("screens still in memory after closing: " + leaked, leaked.isEmpty());
     }
 }

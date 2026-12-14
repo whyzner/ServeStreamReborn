@@ -38,11 +38,8 @@
     <string name="cancel_label">Anuluj</string>
     <string name="store_playlist_entries">Przechowuj pojedyncze elementy listy odtwarzania</string>
     <string name="unknown_artist_name">Nieznany wykonawca</string>
-    <string name="unknown_album_name">Nieznany album</string>
     <string name="url_not_opened_message">Adres nie mógł zostać otwarty.</string>
-    <string name="list_menu_backup">Kopia zapasowa</string>
     <string name="list_menu_effects">Efekty dźwiękowe</string>
-	<string name="list_menu_refresh">Odśwież</string>
 	<string name="list_menu_search">Szukaj</string>
     <string name="list_menu_stop">Stop</string>
 	
@@ -67,13 +64,10 @@
 	<string name="url_save_confirmation_msg">Czy napewno chcesz zapisać \'%1$s\'?</string>
 	
 	<!-- Mediaplayer messages -->
-	<string name="buffering_message">Buforowanie. Proszę czekać&#8230;</string>
     <string name="playback_failed">Przepraszamy, odtwarzacz nie wspiera tego typu pliku multimedialnego.</string>
     <string name="service_start_error_title">Problem z odtwarzaniem</string>
     <string name="service_start_error_msg">Przepraszamy, media nie mogły zostać odtworzone.</string>
     
-	<string name="cannot_play_media_title">Nie można odtworzyć pliku multimedialnego</string>
-	<string name="cannot_play_media_message">Przepraszamy, ten plik nie może zostać odtworzony.</string>
 	
 	<!-- Shuffle -->
     <string name="shuffle_on_notif">Odtwarzanie losowe jest włączone</string>
@@ -94,9 +88,7 @@
     <string name="pref_restore">Przywróć z pliku JSON</string>
 	<string name="pref_general_settings_category">Ustawienia ogólne</string>
 	<string name="pref_playback_category">Ustawienia odtwarzania</string>
-	<string name="pref_network_category">Sieć</string>
 	<string name="pref_social_media_category">Ustawienia portali społecznościowych</string>
-	<string name="pref_ui_category">Interfejs użytkownika</string>
 	<string name="pref_autosave_title">Automatycznie zapisuj adresy</string>
 	<string name="pref_autosave_summary">Automatycznie zapisuj otwierane adresy</string>
 	<string name="pref_headphonepause_title">"Słuchawki powodują pauzę"</string>
@@ -111,16 +103,10 @@
 	<string name="pref_retrievealbumart_summary">"Wyświetlaj i przechowuj osadzone okładki albumów"</string>
 	<string name="pref_retrieveshoutcastmetadata_title">"Pobieraj metadane SHOUTCAST"</string>
 	<string name="pref_retrieveshoutcastmetadata_summary">"Odczytuj i wyświetlaj metadane dla strumieni SHOUTCAST (eksperymentalne)"</string>
-	<string name="pref_theme_title_light">Jasny</string>
-	<string name="pref_theme_title_dark">Ciemny</string>
-	<string name="pref_useproxy_title">"Używaj serwera proxy"</string>
-	<string name="pref_proxy_title">"Proxy"</string>
 	<string name="pref_sendscrobblerinfo_title">"Scrobblowanie do last.fm"</string>
 	<string name="pref_sendscrobblerinfo_summary">"Włącz scrobblowanie do Last.fm. Wymaga instalacji \"Simple LastFM Scrobbler\" lub \"Scrobble Droid\"."</string>
 	<string name="pref_sendbluetoothmetadata_title">"Wysyłaj metadane"</string>
 	<string name="pref_sendbluetoothmetadata_summary">"Wysyłaj metadane do powiązanych urządzeń bluetooth (Uwaga: to także wyśle dane do aplikacji scrobblujących)"</string>
-	<string name="pref_set_theme_title">Wybierz motyw</string>
-	<string name="pref_set_theme_summary">Zmień wygląd ServeStream</string>
 	<string name="pref_wakelock_title">Wybudzanie ekranu</string>
 	<string name="pref_wakelock_summary">Zapobiegaj wygaszeniu lub wyłączeniu ekranu</string>
 	<string name="pref_wifilock_title">"Utrzymuj aktywność wi-fi"</string>
@@ -161,10 +147,8 @@
     <string name="no_paired_devices_label">Nie znaleziono powiązanych urządzeń.</string>
     
     <!-- Title for AlarmClock activity -->
-    <string name="alarm_list_title">Alarmy</string>
 
     <!-- Actions on alarms -->
-    <string name="add_alarm">Dodaj alarm</string>
     <string name="menu_edit_alarm">Edytuj alarm</string>
     <string name="delete_alarm">Usuń alarm</string>
     <string name="enable_alarm">Włącz alarm</string>
@@ -222,9 +206,6 @@
     <string name="emptyplaylist">Wybrana lista odtwarzania jest pusta.</string>
     
     <!-- Notification actions -->
-    <string name="previous_action_title">Poprzednie</string>
-    <string name="togglepause_action_title">Przełącz pauzę</string>
-    <string name="next_action_title">Następne</string>
     
     <plurals name="NNNtrackstoplaylist">
         <!-- message shown when one song was added -->
@@ -236,75 +217,19 @@
         <item quantity="many"></item>
     </plurals>
     
-    <string name="drawer_open">Otwórz szufladę</string>
-    <string name="drawer_close">Zamknij szufladę</string>
     
     <!-- Donation amounts -->
     
-    <string name="one_dollar">"1 dolar"</string>
-    <string name="four_dollars">"4 dolary"</string>
-    <string name="eight_dollars">"8 dolarów"</string>
-    <string name="twenty_dollars">"20 dolarów"</string>
     
     <string name="action_settings">Ustawienia</string>
-    <string name="hello_world">Witaj świecie!</string>
-    <string name="cast_app_name">GoogleCastPlayer</string>
-    <string name="media_route_menu_title">Odtwarzaj przez&#8230;</string>
-    <string name="list_of_videos">Wybierz klip video</string>
-    <string name="casting_to_device">Wyświetlanie na %1$s</string>
-    <string name="ok">OK</string>
-    <string name="no_device">(Brak Wybranego Urządzenia)</string>
-    <string name="error">Błąd</string>
-    <string name="pause">Pauza</string>
-    <string name="play">Odtwarzaj</string>
-    <string name="stop">Stop</string>
-    <string name="mute">Wycisz</string>
-    <string name="unmute">Wyłącz wyciszenie</string>
-    <string name="loading">Ładowanie&#8230;</string>
-    <string name="no_video_found">Nie znaleziono pliku video</string>
-    <string name="about_app">O DemoCast Player</string>
-    <string name="version">Wersja: %1$s</string>
-    <string name="session_reconnection_attempt">Próbuję odzyskać poprzednią sesję&#8230;</string>
 
     <!-- Error messages -->
-    <string name="failed_to_set_volume">Ustawianie głośności nie powiodło się</string>
-    <string name="failed_to_launch_app">Nie udało się uruchomić aplikacji</string>
-    <string name="failed_to_set_mute">Nie udało się dostosować głośności wyciszenia</string>
-    <string name="failed_to_find_app">Aplikacja, którą próbujesz uruchomić nie jest dostępna na twoim urządzeniu chromecast</string>
-    <string name="failed_app_launch_timeout">Upłynął czas oczekiwania dla twojej prośby o uruchomienie aplikacji!</string>
-    <string name="failed_to_play">Nie udało się uruchomić odtwarzania multimediów</string>
-    <string name="failed_to_pause">Nie udało się wstrzymać odtwarzania multimediów</string>
-    <string name="failed_to_connect">Nie można było połączyć się z urządzeniem</string>
-    <string name="failed_to_seek">Nie udało się przewinąć do określonej pozycji na urządzeniu zdalnym</string>
-    <string name="video_error_media_load_timeout">Upłynął czas oczekiwania na załadowanie multimediów</string>
-    <string name="video_error_server_unaccessible">Serwer multimediów był nieosiągalny</string>
-    <string name="video_error_unknown_error">Nie udało się załadować video</string>
-    <string name="connection_temp_lost">Połączenie z urządzeniem cast jest tymczasowo utracone</string>
-    <string name="connection_recovered">Połączenie z urządzeniem cast zostało odzyskane</string>
-    <string name="connection_lost_retry">Połączenie z urządzeniem cast zostało tymczasowo utracone. Aplikacja próbuje je odzyskać, proszę spróbować później</string>
-    <string name="connection_lost">Nie istnieje połączenie z urządzeniem cast</string>
-    <string name="failed_to_perfrom_action">Przepraszam, napotkałem na problemy wykonując zlecone przez Ciebie zadania</string>
-    <string name="oops">Ups</string>
 
     <!-- Preferences -->
-    <string name="prefs_header_application">Zachowanie aplikacji</string>
-    <string name="prefs_header_application_summary">Steruj zachowaniem aplikacji na telewizorze</string>
-    <string name="prefs_termination_policy_default">0</string>
-    <string name="prefs_termination_policy_dialog_title">Podczas Rozłączania</string>
-    <string name="prefs_volume_title">Przypisanie Głośności</string>
-    <string name="prefs_volume_title_summary">Kontrolki %1$s</string>
-    <string name="prefs_volume_dialog_title">Przypisanie Głośności</string>
-    <string name="prefs_volume_default">urządzenie</string>
-    <string name="title_activity_test">DziałanieTestowe</string>
 
     <!-- Tabs -->
-    <string name="tab_videos_title">Video</string>
-    <string name="tab_music_title">Piosenki</string>
-    <string name="tab_photos_title">Zdjęcia</string>
 
     <!-- One-time help screen -->
-    <string name="showcase_simple_title">Dotknij, by wyświetlić muzykę, zdjęcia i filmy na telewizorze</string>
-    <string name="showcase_simple_message"></string>
     
     <!--  Strings for possible PreferenceActivity Back/Next buttons -->
     <string name="back_button_label">Wstecz</string>
@@ -314,9 +239,6 @@
     <string name="skip_button_label">Pomiń</string>
     
     <!-- Failures -->
-    <string name="failed_no_connection">Nie istnieje połączenie z urządzeniem cast</string>
-    <string name="failed_no_connection_trans">Połączenie z urządzeniem cast zostało utracone. Aplikacja spróbuje je ponownie ustanowić o ile to możliwe. Proszę odczekać kilka sekund i spróbować ponownie.</string>
-    <string name="failed_perform_action">Nie udało się wykonać akcji</string>
     
     <string name="menu_volume">Głośność</string>
 </resources>

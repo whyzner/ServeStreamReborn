@@ -34,12 +34,9 @@
     <string name="confirm_label">Confirmer</string>
     <string name="cancel_label">Annuler</string>
     <string name="unknown_artist_name">Artiste inconnu</string>
-    <string name="unknown_album_name">Album inconnu</string>
    	<string name="opening_url_message">Ouverture de l\'URL&#8230;</string>
     <string name="url_not_opened_message">L\'URL saisie ne peut être ouverte.</string>
-   	<string name="list_menu_backup">Sauvegarde</string>
 	<string name="list_menu_effects">Effets sonores</string>
-	<string name="list_menu_refresh">Rafraîchir</string>
     <string name="list_menu_stop">Arrêter</string>   
     
     <!-- Bind -->
@@ -62,13 +59,10 @@
 	<string name="url_save_confirmation_msg">Êtes vous sûr de vouloir sauvegarder \'%1$s\'?</string>
 	
 	<!-- Mediaplayer messages -->
-	<string name="buffering_message">Mise en mémoire tampon, attendez...</string>
     <string name="playback_failed">Désolé, le lecteur ne supporte pas ce type de média.</string>    
     <string name="service_start_error_title">Problème de lecture</string>
     <string name="service_start_error_msg">Désolé, le média ne peut pas être lu.</string>
     
-    <string name="cannot_play_media_title">Impossible de lire le fichier</string>
-	<string name="cannot_play_media_message">Désolé, ce fichier ne peut pas être lu.</string>
 	
 	<!-- Shuffle -->
     <string name="shuffle_on_notif">Lecture aléatoire activée</string>
@@ -87,9 +81,7 @@
     <string name="pref_restore">Restaurer depuis un fichier JSON</string>
 	<string name="pref_general_settings_category">Paramètres gérénaux</string>
 	<string name="pref_playback_category">Paramètres de lecture</string>
-	<string name="pref_network_category">Réseau</string>
 	<string name="pref_social_media_category">Paramètres des réseaux sociaux</string>
-	<string name="pref_ui_category">Paramètres d\'interface</string>
 	<string name="pref_autosave_title">Sauvegarde automatique</string>
 	<string name="pref_autosave_summary">Sauvegarder automatiquement les URL ajoutées</string>
 	<string name="pref_headphonepause_title">&quot;Pause casque&quot;</string>
@@ -141,10 +133,8 @@
     <string name="no_urls_label">Vous n\'avez pas encore  d\'URL.</string>
     
     <!-- Title for AlarmClock activity -->
-    <string name="alarm_list_title">Alarmes</string>
 
     <!-- Actions on alarms -->
-    <string name="add_alarm">Ajouter une alarme</string>
     <string name="menu_edit_alarm">Éditer l\'alarme</string>
     <string name="delete_alarm">Supprimer l\'alarme</string>
     <string name="enable_alarm">Activer l\'alarme</string>

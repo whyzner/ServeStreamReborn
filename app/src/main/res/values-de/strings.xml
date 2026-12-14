@@ -38,11 +38,8 @@
   <string name="cancel_label">Abbrechen</string>
   <string name="store_playlist_entries">Speichern sie individuelle Wiedergabelisteneinträge</string>
   <string name="unknown_artist_name">Unbekannter Künstler</string>
-  <string name="unknown_album_name">Unbekanntes Album</string>
   <string name="url_not_opened_message">Die URL konnte nicht geöffnet werden.</string>
-  <string name="list_menu_backup">Sicherung</string>
   <string name="list_menu_effects">Equalizer</string>
-  <string name="list_menu_refresh">Aktualisieren</string>
   <string name="list_menu_search">Suche</string>
   <string name="list_menu_stop">Stopp</string>
 
@@ -67,12 +64,9 @@
   <string name="url_save_confirmation_msg">Sind sie sicher, dass sie \'%1$s\' speichern möchten?</string>
 
   <!-- Mediaplayer messages -->
-  <string name="buffering_message">Pufferung. Bitte warten&#8230;</string>
   <string name="playback_failed">Leider wird diese Art von Mediendatei nicht unterstützt.</string>
   <string name="service_start_error_title">Wiedergabeproblem</string>
   <string name="service_start_error_msg">Leider konnte dieses Medium nicht abgespielt werden.</string>
-  <string name="cannot_play_media_title">Mediendatei kann nicht abspielen werden.</string>
-  <string name="cannot_play_media_message">Leider konnte diese Mediendatei nicht wiedergegeben werden.</string>
 
   <!-- Shuffle -->
   <string name="shuffle_on_notif">Zufällige Wiedergabe ist eingeschaltet</string>
@@ -93,9 +87,7 @@
   <string name="pref_restore">Von einer Datei wiederherstellen</string>
   <string name="pref_general_settings_category">Allgemeine Einstellungen</string>
   <string name="pref_playback_category">Wiedergabe Einstellungen</string>
-  <string name="pref_network_category">Netzwerk</string>
   <string name="pref_social_media_category">Social-Media Einstellungen</string>
-  <string name="pref_ui_category">Benutzeroberfläche</string>
   <string name="pref_autosave_title">URLs automatisch speichern</string>
   <string name="pref_autosave_summary">Geöffnete URLs automatisch speichern</string>
   <string name="pref_headphonepause_title">Kopfhörer-Pause</string>
@@ -110,8 +102,6 @@
   <string name="pref_retrievealbumart_summary">Eingebettete Albumcover anzeigen und speichern</string>
   <string name="pref_retrieveshoutcastmetadata_title">SHOUTcast Metadaten abrufen</string>
   <string name="pref_retrieveshoutcastmetadata_summary">SHOUTcast Metadaten lesen und anzeigen (experimentell)</string>
-  <string name="pref_useproxy_title">Einen Proxy verwenden</string>
-  <string name="pref_proxy_title">Proxy</string>
   <string name="pref_sendscrobblerinfo_title">Last.fm Scrobbling</string>
   <string name="pref_sendscrobblerinfo_summary">Last.fm-Scrobbing verwenden. Dazu muss \“Simple LastFM Scrobbler\“ oder \“Scrobble Droid\“ installiert sein.</string>
   <string name="pref_sendbluetoothmetadata_title">Metadaten senden</string>
@@ -156,10 +146,8 @@
   <string name="no_paired_devices_label">Keine gekoppelte Geräte gefunden.</string>
 
   <!-- Title for AlarmClock activity -->
-  <string name="alarm_list_title">Wecker</string>
 
   <!-- Actions on alarms -->
-  <string name="add_alarm">Wecker hinzufügen</string>
   <string name="menu_edit_alarm">Wecker bearbeiten</string>
   <string name="delete_alarm">Wecker löschen</string>
   <string name="enable_alarm">Wecker einschalten</string>
@@ -217,9 +205,6 @@
   <string name="emptyplaylist">Ausgewählte Wiedergabeliste ist leer.</string>
 
   <!-- Notification actions -->
-  <string name="previous_action_title">Vorherige</string>
-  <string name="togglepause_action_title">Pause ein/aus</string>
-  <string name="next_action_title">Nächste</string>
 
   <plurals name="NNNtrackstoplaylist">
     <!-- message shown when one song was added -->
@@ -228,14 +213,8 @@
     <item quantity="other"><xliff:g id="number" example="27">%d</xliff:g> Titel zur Wiedergabeliste hinzugefügt.</item>
   </plurals>
 
-  <string name="drawer_open">Öffne Schublade</string>
-  <string name="drawer_close">Schließe Schublade</string>
 
   <!-- Donation amounts -->
-  <string name="one_dollar">"1 US$"</string>
-  <string name="four_dollars">"4 US$"</string>
-  <string name="eight_dollars">"8 US$"</string>
-  <string name="twenty_dollars">"20 US$"</string>
 
     <string name="menu_volume">Lautstärke</string>
 </resources>
