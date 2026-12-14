@@ -30,9 +30,6 @@ import javax.net.ssl.HttpsURLConnection;
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.transport.TransportFactory;
 
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.select.Elements;
 
 import android.net.Uri;
 
@@ -92,20 +89,16 @@ public class WebpageParser {
 		    	}
             }
             
-		    Document doc = Jsoup.parse(html.toString());
-		    Elements links = doc.select("a[href]");
-
-		    for (int i = 0; i < links.size(); i++) {
+		    // links of the page, made absolute against the page address
+		    for (HtmlLinks.Link found : HtmlLinks.find(html.toString(), mURL.toString())) {
 		    	UriBean uriBean = null;
-		    	
-		    	links.get(i).setBaseUri(mURL.toString());
-		    	link = links.get(i).attr("abs:href");
+		    	link = found.href;
 
 		    	Uri uri = TransportFactory.getUri(link);
 
 		    	if (uri != null) {
 			    	uriBean = TransportFactory.getTransport(uri.getScheme()).createUri(uri);
-			    	uriBean.setNickname(links.get(i).text());
+			    	uriBean.setNickname(found.text);
 			    	uriBean.setContentType(URLUtils.getContentType(link));
 		    	
 			    	mParsedLinks.add(linkCount, uriBean);

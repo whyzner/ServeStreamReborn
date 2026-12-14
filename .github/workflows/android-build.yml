@@ -7,6 +7,10 @@ on:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
         default: false
+      prerelease_tag:
+        description: Also publish the APK to this test pre-release (apk-test-YYYYMMDD, never latest) after the checks pass
+        type: string
+        default: ''
       audit:
         description: Full audit (every lint check, dependency advisories, APK inspection, Android 5-15 emulators, screen sizes)
         type: boolean
@@ -264,6 +268,48 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/screens.sh net.sourceforge.servestream
+
+  prerelease:
+    name: Test pre-release
+    if: ${{ inputs.prerelease_tag != '' }}
+    needs: [build, smoke-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ServeStream-debug
+          path: apk
+
+      - name: Publish to the test pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.prerelease_tag }}
+        shell: bash
+        run: |
+          set -eu
+          src=$(find apk -type f -name '*.apk' | head -1)
+          bt=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -1)
+          ver=$("$bt/aapt2" dump badging "$src" 2>/dev/null | sed -nE "s/.*versionName='([^']+)'.*/\1/p" | head -1)
+          [ -n "$ver" ] || ver=$(basename "$src" .apk)
+          file="ServeStream-$ver.apk"
+          cp "$src" "$file"
+          sum=$(sha256sum "$file" | cut -d' ' -f1)
+          {
+            echo "### ServeStream (Modern) $ver"
+            echo "- 파일: $file"
+            echo "- SHA-256: $sum"
+            echo "- 빌드 커밋: ${GITHUB_SHA::7} (브랜치 ${GITHUB_REF_NAME})"
+            echo "- 상용 배포 감사 시험판. 정식 출시 전 실기기 확인용 (최신 릴리스로 표시하지 않음)"
+          } > notes.md
+          bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (Modern·Classic 감사)" notes.md "$file"
 
   release:
     needs: smoke-test
