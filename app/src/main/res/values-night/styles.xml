@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert" />
+    <!-- Android 5.0 has no DeviceDefault alert theme (added in 5.1, see values-night-v22) -->
+    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.Material.Dialog.Alert" />
 </resources>

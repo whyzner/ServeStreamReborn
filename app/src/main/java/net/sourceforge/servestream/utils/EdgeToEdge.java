@@ -24,6 +24,17 @@ public final class EdgeToEdge implements Application.ActivityLifecycleCallbacks 
         app.registerActivityLifecycleCallbacks(new EdgeToEdge());
     }
 
+    /** Behind white system bar icons where dark ones are not available (same as AndroidX's dark scrim). */
+    private static final int LEGACY_SCRIM = 0x801b1b1b;
+
+    /** Dark icons only on a light bar; a (nearly) transparent bar keeps the window's choice. */
+    private static boolean iconsFor(int barColor, boolean windowIsLight) {
+        if (android.graphics.Color.alpha(barColor) < 0x80) {
+            return windowIsLight;
+        }
+        return androidx.core.graphics.ColorUtils.calculateLuminance(barColor | 0xFF000000) > 0.4;
+    }
+
     private static void apply(Activity activity) {
         View decor = activity.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup) || ((ViewGroup) decor).getChildCount() == 0) {
@@ -47,8 +58,28 @@ public final class EdgeToEdge implements Application.ActivityLifecycleCallbacks 
                 && tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) {
             light = androidx.core.graphics.ColorUtils.calculateLuminance(tv.data) > 0.4;
         }
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        boolean lightStatus = light;
+        boolean lightNav = light;
+        android.view.Window window = activity.getWindow();
+        if (android.os.Build.VERSION.SDK_INT < 35) {
+            // a theme may still paint a bar itself (e.g. black behind the status bar on
+            // screens with an action bar): the icons must stand out against that colour
+            lightStatus = iconsFor(window.getStatusBarColor(), lightStatus);
+            lightNav = iconsFor(window.getNavigationBarColor(), lightNav);
+        }
+        // Android 5-6 cannot reliably draw dark status bar icons and Android 5-7 no dark
+        // navigation icons: give their white icons a dark backdrop instead of leaving
+        // them invisible on a light window
+        if (lightStatus && android.os.Build.VERSION.SDK_INT < 24) {
+            window.setStatusBarColor(LEGACY_SCRIM);
+            lightStatus = false;
+        }
+        if (lightNav && android.os.Build.VERSION.SDK_INT < 26) {
+            window.setNavigationBarColor(LEGACY_SCRIM);
+            lightNav = false;
+        }
+        controller.setAppearanceLightStatusBars(lightStatus);
+        controller.setAppearanceLightNavigationBars(lightNav);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()

@@ -43,6 +43,8 @@ android {
     }
 
     compileOptions {
+        // jsoup 1.19+ uses java.util.function / stream: desugared for Android 5-6
+        coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
@@ -121,7 +123,9 @@ tasks.named('clean') { dependsOn 'cleanNative' }
 
 dependencies {
     implementation files('libs/jplaylistparser-0.2.5.jar')
-    implementation files('libs/jsoup-1.8.1.jar')
+    // jsoup 1.8.1 had 4 known vulnerabilities (CVE-2015-6748, CVE-2021-37714, CVE-2022-36033, CVE-2026-75140)
+    implementation 'org.jsoup:jsoup:1.23.2'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation project(':dslv')
 
     implementation 'androidx.appcompat:appcompat:1.7.0'

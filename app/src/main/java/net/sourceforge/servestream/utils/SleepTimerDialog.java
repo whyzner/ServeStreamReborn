@@ -43,7 +43,18 @@ public class SleepTimerDialog extends DialogFragment implements DialogInterface.
     }
 	
     // Use this instance of the interface to deliver action events
-    static SleepTimerDialogListener mListener;
+    // Weak: a static strong reference kept the screen that last opened this
+    // dialog in memory after it was closed (found by the screen leak test)
+    static java.lang.ref.WeakReference<SleepTimerDialogListener> mListener;
+
+    /** The current host if it takes the callback (also after a rotation), else the one that opened the dialog. */
+    private SleepTimerDialogListener listener() {
+        if (getArguments() != null && getArguments().getBoolean("opened_by_activity")
+                && getActivity() instanceof SleepTimerDialogListener) {
+            return (SleepTimerDialogListener) getActivity();
+        }
+        return mListener != null ? mListener.get() : null;
+    }
     
     /* Call this to instantiate a new SleepTimerDialog.
      * @param activity  The activity hosting the dialog, which must implement the
@@ -56,7 +67,7 @@ public class SleepTimerDialog extends DialogFragment implements DialogInterface.
     	// Verify that the host activity implements the callback interface
         try {
             // Instantiate the SleepTimerDialogListener so we can send events with it
-            mListener = (SleepTimerDialogListener) activity;
+            mListener = new java.lang.ref.WeakReference<SleepTimerDialogListener>((SleepTimerDialogListener) activity);
         } catch (ClassCastException e) {
             // The activity doesn't implement the interface, throw exception
             throw new ClassCastException(activity.toString()
@@ -67,6 +78,7 @@ public class SleepTimerDialog extends DialogFragment implements DialogInterface.
    	 	// Supply dialog text as an argument.
         Bundle args = new Bundle();
         args.putInt("sleep_timer_mode", sleepTimerMode);
+        args.putBoolean("opened_by_activity", true);
         frag.setArguments(args);
     	
         return frag;
@@ -118,7 +130,10 @@ public class SleepTimerDialog extends DialogFragment implements DialogInterface.
 	    builder.setOnCancelListener(this);
     	builder.setPositiveButton(R.string.enable_sleeptimer_label, new DialogInterface.OnClickListener() {
     		public void onClick(DialogInterface dialog, int whichButton) {
-    			mListener.onSleepTimerSet(SleepTimerDialog.this, seekbar.getProgress());
+    			SleepTimerDialogListener l = listener();
+    			if (l != null) {
+    				l.onSleepTimerSet(SleepTimerDialog.this, seekbar.getProgress());
+    			}
     		}
     	});
         return builder.create();

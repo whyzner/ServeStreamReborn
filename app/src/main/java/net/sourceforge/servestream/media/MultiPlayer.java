@@ -55,6 +55,24 @@ public final class MultiPlayer implements HTTPRequestListener {
     private boolean mFallbackTried = false;
 
     /**
+     * Results of background work (the content-type check, a retry with the
+     * other player, the prepare watchdog) run on the main thread, and only if
+     * no newer open, stop or release came in between: a late answer for an
+     * older station must not reset the player or start playing again.
+     */
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private int mGeneration = 0;
+    private boolean mReleased = false;
+
+    /**
+     * A stream still "preparing" after this long counts as failed. After a
+     * network change the FFmpeg player could stay in "Preparing" for minutes
+     * (its own reconnects back off up to 30 s each), and nothing retried.
+     */
+    static final long PREPARE_TIMEOUT_MS = 45000L;
+    private int mPrepareGeneration = -1;
+
+    /**
      * Default constructor
      */
     protected MultiPlayer() {
@@ -73,13 +91,74 @@ public final class MultiPlayer implements HTTPRequestListener {
     }
     
     public void setDataSource(Context context, long id) {
+    	mGeneration++;
     	setDataSource(context, null, id, true, false, null);
     }
     
     public void setDataSource(String path, boolean useFFmpegPlayer) {
+    	mGeneration++;
     	mStreamPath = path;
     	mFallbackTried = false;
     	setDataSource(null, path, -1, false, useFFmpegPlayer, null);
+    }
+
+    /** Runs r on the main thread if the open it belongs to (generation) is still the current one. */
+    private void runIfCurrent(final int generation, final Runnable r) {
+        mMainHandler.post(new Runnable() {
+            public void run() {
+                if (!mReleased && generation == mGeneration) {
+                    r.run();
+                } else {
+                    Log.d(TAG, "Dropped a late result of an earlier open");
+                }
+            }
+        });
+    }
+
+    /** Passes the content-type check's answer to the main thread, for this open only. */
+    private HTTPRequestListener listenerFor(final int generation) {
+        return new HTTPRequestListener() {
+            public void onContentTypeObtained(final String path, final boolean useFFmpegPlayer, final String contentType) {
+                runIfCurrent(generation, new Runnable() {
+                    public void run() {
+                        MultiPlayer.this.onContentTypeObtained(path, useFFmpegPlayer, contentType);
+                    }
+                });
+            }
+
+            public void onHTTPRequestError(final String path, final boolean useFFmpegPlayer) {
+                runIfCurrent(generation, new Runnable() {
+                    public void run() {
+                        MultiPlayer.this.onHTTPRequestError(path, useFFmpegPlayer);
+                    }
+                });
+            }
+
+            public void onHTTPRequestNetworkError(final String path) {
+                runIfCurrent(generation, new Runnable() {
+                    public void run() {
+                        MultiPlayer.this.onHTTPRequestNetworkError(path);
+                    }
+                });
+            }
+        };
+    }
+
+    private final Runnable mPrepareTimeout = new Runnable() {
+        public void run() {
+            if (mReleased || mIsInitialized || mPrepareGeneration != mGeneration) {
+                return;
+            }
+            Log.w(TAG, "Still preparing after " + (PREPARE_TIMEOUT_MS / 1000) + " s: treating it as a player error");
+            // the usual error path: the other player once, then the service's reconnect or error handling
+            onErrorListener.onError(mMediaPlayer, MediaPlayer.MEDIA_ERROR_UNKNOWN, MediaPlayer.MEDIA_ERROR_TIMED_OUT);
+        }
+    };
+
+    private void armPrepareWatchdog() {
+        mMainHandler.removeCallbacks(mPrepareTimeout);
+        mPrepareGeneration = mGeneration;
+        mMainHandler.postDelayed(mPrepareTimeout, PREPARE_TIMEOUT_MS);
     }
     
     private void setDataSource(Context context, String path, long id, boolean isLocalFile, boolean useFFmpegPlayer, String contentType) {
@@ -87,7 +166,7 @@ public final class MultiPlayer implements HTTPRequestListener {
             mMediaPlayer.reset();
             
             if (!isLocalFile && contentType == null && path.startsWith(HTTP.getProtocolName())) {
-            	new HTTPRequestTask(path, useFFmpegPlayer, this).execute();
+            	new HTTPRequestTask(path, useFFmpegPlayer, listenerFor(mGeneration)).execute();
             	return;
             }
             
@@ -116,6 +195,7 @@ public final class MultiPlayer implements HTTPRequestListener {
                 mMediaPlayer.setDataSource(URLUtils.encodeURL(path));
             	mMediaPlayer.prepareAsync();
             }
+            armPrepareWatchdog();
             
             Log.v(TAG, "Preparing media player");
         } catch (IOException ex) {
@@ -143,11 +223,20 @@ public final class MultiPlayer implements HTTPRequestListener {
     }
 
     public void stop() {
+        // whatever an earlier open still has running must not start playback now
+        mGeneration++;
+        mMainHandler.removeCallbacks(mPrepareTimeout);
         mMediaPlayer.reset();
         mIsInitialized = false;
     }
 
     public void release() {
+        mReleased = true;
+        mMainHandler.removeCallbacksAndMessages(null);
+        releasePlayers();
+    }
+
+    private void releasePlayers() {
         stop();
         mMediaPlayer.release();
         
@@ -178,6 +267,7 @@ public final class MultiPlayer implements HTTPRequestListener {
     private AbstractMediaPlayer.OnPreparedListener onPreparedListener = new AbstractMediaPlayer.OnPreparedListener() {
 		public void onPrepared(AbstractMediaPlayer mp) {
 			Log.i(TAG, "onPreparedListener called");
+			mMainHandler.removeCallbacks(mPrepareTimeout);
 			
 	        mIsInitialized = true;
 	        mHandler.sendEmptyMessage(MediaPlaybackService.PREPARED);
@@ -202,12 +292,13 @@ public final class MultiPlayer implements HTTPRequestListener {
         	debugToast("Player error " + what + "," + extra + " (" + (wasFFmpeg ? "FFmpeg" : "system") + " player)");
         	
         	// Retry a failed network stream once with the other player
+        	mMainHandler.removeCallbacks(mPrepareTimeout);
         	if (!mFallbackTried && mStreamPath != null &&
         			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName()))) {
         		mFallbackTried = true;
         		final String path = mStreamPath;
         		debugToast("Retrying with " + (wasFFmpeg ? "system" : "FFmpeg") + " player");
-        		new Handler(Looper.getMainLooper()).post(new Runnable() {
+        		runIfCurrent(mGeneration, new Runnable() {
         			public void run() {
         				setDataSource(null, path, -1, false, !wasFFmpeg, "fallback");
         			}
@@ -217,7 +308,7 @@ public final class MultiPlayer implements HTTPRequestListener {
         	
             switch (what) {
             	case MediaPlayer.MEDIA_ERROR_SERVER_DIED:
-            		release();
+            		releasePlayers();
             		mNativeMediaPlayer = new NativePlayer();
             		mMediaPlayer = mNativeMediaPlayer;
             		

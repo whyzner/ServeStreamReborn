@@ -208,9 +208,12 @@
     <string name="emptyplaylist">Выбранный список воспроизведения пуст.</string>
     
     <plurals name="NNNtrackstoplaylist">
-        <!-- message shown when one song was added -->
-        <item quantity="one">1 песня добавлена в плей-лист.</item>
-        <!-- message shown when zero or more than one song was added -->
+        <!-- 1, 21, 31 ... -->
+        <item quantity="one"><xliff:g id="number" example="21">%d</xliff:g> песня добавлена в плей-лист.</item>
+        <!-- 2-4, 22-24 ... -->
+        <item quantity="few"><xliff:g id="number" example="3">%d</xliff:g> песни добавлены в плей-лист.</item>
+        <!-- 0, 5-20, 25-30 ... -->
+        <item quantity="many"><xliff:g id="number" example="27">%d</xliff:g> песен добавлено в плей-лист.</item>
         <item quantity="other"><xliff:g id="number" example="27">%d</xliff:g> песен добавлено в плей-лист.</item>
     </plurals>
     

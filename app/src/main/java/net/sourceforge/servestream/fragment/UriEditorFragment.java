@@ -79,6 +79,11 @@ public class UriEditorFragment extends net.sourceforge.servestream.preference.Pr
         mBean = database.findUri((int) streamId);
         database.close();
         
+        if (mBean == null) {
+            // the station is gone (deleted, or a backup was restored meanwhile): nothing to edit
+            getActivity().finish();
+            return;
+        }
         updatePrefs(mBean);
 	}
 	

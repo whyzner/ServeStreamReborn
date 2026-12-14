@@ -37,7 +37,18 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
     }
 	
     // Use this instance of the interface to deliver action events
-    static LoadingDialogListener mListener;
+    // Weak: a static strong reference kept the screen that last opened this
+    // dialog in memory after it was closed (found by the screen leak test)
+    static java.lang.ref.WeakReference<LoadingDialogListener> mListener;
+
+    /** The current host if it takes the callback (also after a rotation), else the one that opened the dialog. */
+    private LoadingDialogListener listener() {
+        if (getArguments() != null && getArguments().getBoolean("opened_by_activity")
+                && getActivity() instanceof LoadingDialogListener) {
+            return (LoadingDialogListener) getActivity();
+        }
+        return mListener != null ? mListener.get() : null;
+    }
     
     /* Call this to instantiate a new LoadingDialog.
      * @param activity  The activity hosting the dialog, which must implement the
@@ -50,7 +61,7 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
     	// Verify that the host activity implements the callback interface
         try {
             // Instantiate the LoadingDialogListener so we can send events with it
-            mListener = (LoadingDialogListener) activity;
+            mListener = new java.lang.ref.WeakReference<LoadingDialogListener>((LoadingDialogListener) activity);
         } catch (ClassCastException e) {
             // The activity doesn't implement the interface, throw exception
             throw new ClassCastException(activity.toString()
@@ -61,6 +72,7 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
    	 	// Supply dialog text as an argument.
         Bundle args = new Bundle();
         args.putString("dialog_text", dialogText);
+        args.putBoolean("opened_by_activity", true);
         frag.setArguments(args);
     	
         return frag;
@@ -77,7 +89,7 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
     	// Verify that the host activity implements the callback interface
         try {
             // Instantiate the LoadingDialogListener so we can send events with it
-            mListener = (LoadingDialogListener) fragment;
+            mListener = new java.lang.ref.WeakReference<LoadingDialogListener>((LoadingDialogListener) fragment);
         } catch (ClassCastException e) {
             // The activity doesn't implement the interface, throw exception
             throw new ClassCastException(fragment.toString()
@@ -120,6 +132,9 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
 	}
     
     public void onCancel(DialogInterface dialog) {
-		mListener.onLoadingDialogCancelled(LoadingDialog.this);
+		LoadingDialogListener l = listener();
+		if (l != null) {
+			l.onLoadingDialogCancelled(LoadingDialog.this);
+		}
     }
 }

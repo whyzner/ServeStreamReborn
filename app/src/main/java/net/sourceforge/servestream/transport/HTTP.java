@@ -20,10 +20,8 @@ package net.sourceforge.servestream.transport;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
-import java.net.Authenticator;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
-import java.net.PasswordAuthentication;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.Map;
@@ -85,6 +83,8 @@ public class HTTP extends AbsTransport {
 			input = URLDecoder.decode(input, "UTF-8");
 		} catch (UnsupportedEncodingException e1) {
 			return null;
+		} catch (IllegalArgumentException e) {
+			// a stray "%" (e.g. ".../100%"): keep the address as typed
 		}
 		
 		URL url = null;
@@ -163,20 +163,16 @@ public class HTTP extends AbsTransport {
 
     	final String username = uri.getUsername();
     	final String password = uri.getPassword();
-    		
+
+    	// the password goes in a header for the station's own server only
+    	// (no process-wide Authenticator that would answer any server)
     	if (username != null && password != null) {
-    		Authenticator.setDefault(new Authenticator() {
-    			protected PasswordAuthentication getPasswordAuthentication() {
-    				return new PasswordAuthentication(username, password.toCharArray()); 
-    			};
-    		});
-        	
     		url = uri.getScrubbedURL();
     	} else {
     		url = uri.getURL();
     	}
 
-    	conn = HttpRedirectHelper.open(url, null);
+    	conn = HttpRedirectHelper.open(url, null, username, password);
 	    mResponseCode = conn.getResponseCode();
 		    
 	    if (mResponseCode == -1) {

@@ -118,7 +118,8 @@
         <item name="android:minHeight">48dp</item>
     </style>
     <!-- Framework dialogs (e.g. settings lists) can't use Material3 overlays -->
-    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+    <!-- Android 5.0 has no DeviceDefault alert theme (added in 5.1, see values-v22) -->
+    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
     <style name="ShapeAppearance.ServeStream.StationImage" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>

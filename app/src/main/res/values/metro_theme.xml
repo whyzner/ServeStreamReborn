@@ -69,7 +69,6 @@
         <item name="now_playing_item_color">@color/metro_accent</item>
 
         <!-- player: Windows Phone music app look - round outline buttons, thin accent progress line -->
-        <item name="playerArtCorner">0dp</item>
         <item name="playerTimeTextColor">?attr/colorOnSurfaceVariant</item>
         <item name="playerSeekBarStyle">@style/Widget.ServeStream.Metro.SeekBar</item>
         <item name="playerSmallButtonStyle">@style/Widget.ServeStream.Metro.PlayerButton</item>

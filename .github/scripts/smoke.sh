@@ -141,7 +141,8 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "SecurityTest#stationPasswordStillWorksOnItsOwnServer Security: station password still works on its own server" \
          "SecurityTest#stationPasswordIsNotSentToAnotherServer Security: station password not sent to another server" \
          "SecurityTest#redirectToNonWebAddressFailsCleanly Security: redirect to a file address refused without a crash" \
-         "SecurityTest#trustedHttpsStationStillConnects Security: normal https station still connects"; do
+         "SecurityTest#trustedHttpsStationStillConnects Security: normal https station still connects" \
+         "SecurityTest#xmlPlaylistCannotReadLocalFiles Security: XML playlist with an external entity refused before parsing"; do
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac

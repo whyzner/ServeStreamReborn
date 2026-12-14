@@ -52,7 +52,6 @@
 	<string name="bind_days">Depuis %1$s jours</string>
 
 	<!-- Share messages -->
-	<string name="title_share">Partager avec</string>
 	<string name="share_signature">%1$s \n\n\n\nEnvoyé en utilisant %2$s</string>
 	
 	<!-- Actions on URLs -->
@@ -208,7 +207,7 @@
     
     <plurals name="NNNtrackstoplaylist">
         <!-- message shown when one song was added -->
-        <item quantity="one">1 musique ajoutée à la liste.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%d</xliff:g> musique ajoutée à la liste.</item>
         <!-- message shown when zero or more than one song was added -->
         <item quantity="other"><xliff:g id="number" example="27">%d</xliff:g> musiques ajoutées à la liste.</item>
     </plurals>

@@ -127,7 +127,8 @@ public final class CrashReporter {
         }
         String s = new String(readAll(new FileInputStream(f), 64 * 1024), "UTF-8");
         f.delete();
-        return s;
+        // the report is shown and can be copied: no stream passwords or tokens in it
+        return LogRedactor.text(s);
     }
 
     /** Uses ApplicationExitInfo (Android 11+) through reflection to report native crashes. */
@@ -236,7 +237,7 @@ public final class CrashReporter {
             } catch (Throwable ignored) {
             }
         }
-        return sb.toString();
+        return LogRedactor.text(sb.toString());
     }
 
     private static String lastChars(String s, int n) {

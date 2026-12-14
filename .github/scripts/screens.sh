@@ -31,7 +31,8 @@ fold_inner_port 1840x2208 420
 fold_cover 904x2316 420
 fold_cover_land 2316x904 420"
 first=1
-while read -r name size dens; do
+# read the list on its own descriptor: adb shell would swallow standard input
+while read -r name size dens <&3; do
   $T adb shell wm size "$size"; $T adb shell wm density "$dens"; sleep 3
   $T adb logcat -c
   $T adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 5
@@ -53,7 +54,7 @@ while read -r name size dens; do
   echo "CHECK screen $name ($size @ $dens dpi): $res"
   RESULTS="$RESULTS\n$res  screen $name $size @ ${dens}dpi"
   $T adb shell input keyevent KEYCODE_BACK; sleep 1
-done <<< "$SIZES"
+done 3<<< "$SIZES"
 $T adb shell wm size reset; $T adb shell wm density reset
 summary=$(printf '%b' "$RESULTS")
 echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="

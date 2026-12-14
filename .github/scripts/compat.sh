@@ -65,6 +65,11 @@ crash=$($T adb logcat -d | grep -c "FATAL EXCEPTION\|ANR in $PKG\|Fatal signal")
 if [ "$crash" = 0 ]; then pass "no crash or ANR"; else fail "no crash or ANR" "($crash)"; $T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in $PKG\|Fatal signal" | head -40; fi
 
 summary=$(printf '%b' "$RESULTS")
+if grep -q '^FAIL' <<< "$summary"; then
+  echo "=====LOGCAT BEGIN====="
+  $T adb logcat -d -v time | grep -E "servestream|AndroidRuntime|ActivityManager|libc|DEBUG|FFmpeg|MediaPlayer|AudioTrack|MultiPlayer|StreamPointer|lowmemorykiller" | grep -v "writeAudio" | tail -300
+  echo "=====LOGCAT END====="
+fi
 echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="
 grep -q '^FAIL' <<< "$summary" && exit 1
 exit 0

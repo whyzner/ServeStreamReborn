@@ -161,7 +161,7 @@ status_t MediaPlayer::setDataSource(State *player)
 
 status_t MediaPlayer::setDataSource(const char *url, const char *headers)
 {
-	__android_log_print(ANDROID_LOG_VERBOSE, LOG_TAG, "setDataSource(%s)", url);
+	__android_log_print(ANDROID_LOG_VERBOSE, LOG_TAG, "setDataSource"); // no address: it can hold a password or a token
     status_t err = BAD_VALUE;
     if (url != NULL) {
         //const sp<IMediaPlayerService>& service(getMediaPlayerService());
