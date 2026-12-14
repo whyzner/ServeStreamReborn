@@ -7,7 +7,7 @@ import org.jsoup.nodes.Document;
 import org.jsoup.select.Elements;
 import org.junit.Test;
 
-/** The jsoup calls WebpageParser makes still behave the same after the 1.8.1 -> 1.23.2 upgrade. */
+/** The jsoup calls WebpageParser makes still behave the same after the 1.8.1 -> 1.16.2 upgrade. */
 public class JsoupUsageUnitTest {
 
     @Test

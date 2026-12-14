@@ -147,7 +147,12 @@ public class MainActivity extends AppCompatActivity implements
         setIntent(intent);
     	
     	if (intent.hasExtra("restart_app")) {
-    		Intent i = getIntent();
+    		// relaunch only this screen: no selector, clip data or other flags that
+    		// an outside app could have put in the intent (MainActivity is exported)
+    		Intent i = new Intent(getIntent());
+    		i.setComponent(new android.content.ComponentName(this, MainActivity.class));
+    		i.setSelector(null);
+    		i.setClipData(null);
     		i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     		finish();
     		startActivity(i);

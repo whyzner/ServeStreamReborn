@@ -61,13 +61,32 @@ $T adb shell input keyevent 126; sleep 6   # media play
 s=$(session_state); if [ "$s" = 3 ] || [ "$s" = 6 ]; then pass "media play key"; else fail "media play key" "(state $s)"; fi
 $T adb shell input keyevent 127
 
+# a web page with links: the app looks for stream links with jsoup (checks the
+# library runs on this Android version); served from the runner (10.0.2.2)
+mkdir -p /tmp/webpage && cat > /tmp/webpage/index.html <<'HTML'
+<!DOCTYPE html><html><head><title>Music</title></head><body>
+<h1>Index of /music</h1><a href="../">Parent</a>
+<a href="song%201.mp3">song 1.mp3</a> <a href="live.pls">live.pls</a> <a href="http://stream.example/radio.m3u">radio</a>
+</body></html>
+HTML
+(cd /tmp/webpage && timeout 120 python3 -m http.server 8766 >/dev/null 2>&1 &)
+sleep 2
+$T adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8766/index.html" -n "$MAIN" >/dev/null 2>&1
+sleep 10
+shot compat_api${SDK}_webpage
+if alive && ! $T adb logcat -d | grep -q "FATAL EXCEPTION"; then pass "web page links (jsoup)"; else fail "web page links (jsoup)"; fi
+
 crash=$($T adb logcat -d | grep -c "FATAL EXCEPTION\|ANR in $PKG\|Fatal signal")
 if [ "$crash" = 0 ]; then pass "no crash or ANR"; else fail "no crash or ANR" "($crash)"; $T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in $PKG\|Fatal signal" | head -40; fi
 
 summary=$(printf '%b' "$RESULTS")
 if grep -q '^FAIL' <<< "$summary"; then
   echo "=====LOGCAT BEGIN====="
-  $T adb logcat -d -v time | grep -E "servestream|AndroidRuntime|ActivityManager|libc|DEBUG|FFmpeg|MediaPlayer|AudioTrack|MultiPlayer|StreamPointer|lowmemorykiller" | grep -v "writeAudio" | tail -300
+  $T adb logcat -d -v time | grep -E "servestream|MediaPlaybackService|MultiPlayer|FFmpeg|HTTPRequestTask|StreamPointer|AndroidRuntime|libc|DEBUG|ActivityManager: (START|Process|Killing|Start proc.*servestream)|ActivityTaskManager: START|lowmemorykiller|System now ready" | grep -v "writeAudio\|MediaPlayerList\|Exported Denial" | tail -400
+  # a crash of the system itself (seen as a restart of the whole emulator)
+  for tag in system_server_crash system_server_native_crash SYSTEM_TOMBSTONE data_app_crash data_app_native_crash; do
+    $T adb shell dumpsys dropbox --print $tag 2>/dev/null | head -60
+  done
   echo "=====LOGCAT END====="
 fi
 echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="

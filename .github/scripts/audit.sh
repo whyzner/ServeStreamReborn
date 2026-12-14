@@ -96,4 +96,9 @@ for f in "$A64"/*.so; do
   [ -n "$v" ] && echo "  $(basename $f): $v"
 done
 grep -hE '^(FFMPEG|OPENSSL)_VERSION=' app/src/main/ffmpeg/build_ffmpeg_modern.sh
+echo "===== AUDIT: jar API use (Android 5-6 have no java.util.function / stream)"
+for j in $(find ~/.gradle/caches -name 'jsoup-*.jar' 2>/dev/null | sort -u | head -3); do
+  rm -rf /tmp/jarx && mkdir -p /tmp/jarx && unzip -q -o "$j" -d /tmp/jarx
+  echo "  $(basename $j): $(grep -rl 'java/util/function\|java/util/stream' /tmp/jarx --include=*.class | wc -l) classes reference java.util.function/stream"
+done
 echo "===== AUDIT: end"

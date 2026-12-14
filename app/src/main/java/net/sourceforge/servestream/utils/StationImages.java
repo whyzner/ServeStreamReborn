@@ -24,6 +24,14 @@ public final class StationImages {
     private static final String DIR = "station_images";
     private static final int MAX_SIZE = 1024;
 
+    /**
+     * Stations known to have no picture: the station list asked the disk again
+     * for every row on every redraw (seen thousands of times in StrictMode).
+     * Cleared for a station whenever its picture is saved, replaced or removed.
+     */
+    private static final java.util.Set<Long> sMissing =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
+
     private static final LruCache<Long, Bitmap> sCache = new LruCache<Long, Bitmap>(8 * 1024 * 1024) {
         @Override
         protected int sizeOf(Long key, Bitmap value) {
@@ -73,6 +81,7 @@ public final class StationImages {
             bmp.compress(Bitmap.CompressFormat.JPEG, 90, out);
             out.close();
             sCache.remove(stationId);
+            sMissing.remove(stationId);
             return true;
         } catch (Exception e) {
             Log.w(TAG, "could not save station image", e);
@@ -120,6 +129,7 @@ public final class StationImages {
             out.write(data);
             out.close();
             sCache.remove(stationId);
+            sMissing.remove(stationId);
             return true;
         } catch (Exception e) {
             Log.w(TAG, "could not restore station image", e);
@@ -148,6 +158,7 @@ public final class StationImages {
                 f.delete();
                 try {
                     sCache.remove(Long.parseLong(f.getName().replace(".jpg", "")));
+                    sMissing.remove(Long.parseLong(f.getName().replace(".jpg", "")));
                 } catch (NumberFormatException ignored) {
                 }
             }
@@ -158,6 +169,7 @@ public final class StationImages {
         //noinspection ResultOfMethodCallIgnored
         file(c, stationId).delete();
         sCache.remove(stationId);
+        sMissing.remove(stationId);
     }
 
     public static Bitmap load(Context c, long stationId) {
@@ -165,8 +177,12 @@ public final class StationImages {
         if (cached != null) {
             return cached;
         }
+        if (sMissing.contains(stationId)) {
+            return null;
+        }
         File f = file(c, stationId);
         if (!f.exists()) {
+            sMissing.add(stationId);
             return null;
         }
         Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
