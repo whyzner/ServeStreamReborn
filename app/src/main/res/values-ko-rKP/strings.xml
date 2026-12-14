@@ -20,14 +20,11 @@
     <string name="cancel_label">취소</string>
     <string name="store_playlist_entries">재생목록 항목을 하나씩 따로 보관</string>
     <string name="unknown_artist_name">알수 없는 가수</string>
-    <string name="unknown_album_name">알수 없는 음반</string>
     <string name="url_not_opened_message">주소를 열수 없습니다.</string>
     <string name="rate_application">이 응용프로그람을 평가해주겠습니까? 의견을 주면 큰 도움이 됩니다.</string>
     <string name="rate_pos">예, 상점으로 가기</string>
     <string name="rate_neg">아니, 다시 묻지 않기</string>
-    <string name="list_menu_backup">여벌보관</string>
     <string name="list_menu_effects">음향효과</string>
-    <string name="list_menu_refresh">갱신</string>
     <string name="list_menu_search">검색</string>
     <string name="list_menu_stop">정지</string>
 
@@ -52,12 +49,9 @@
     <string name="url_save_confirmation_msg">\'%1$s\'을(를) 보관하겠습니까?</string>
 
     <!-- Mediaplayer messages -->
-    <string name="buffering_message">완충중입니다. 잠간 기다려주십시오&#8230;</string>
     <string name="playback_failed">이 형식의 매체는 재생할수 없습니다.</string>
     <string name="service_start_error_title">재생 문제</string>
     <string name="service_start_error_msg">매체를 재생할수 없습니다.</string>
-    <string name="cannot_play_media_title">매체화일을 재생할수 없음</string>
-    <string name="cannot_play_media_message">이 매체화일은 재생할수 없습니다.</string>
 
     <!-- Shuffle / Repeat -->
     <string name="shuffle_on_notif">무작위재생 켜짐</string>
@@ -76,7 +70,6 @@
     <string name="pref_restore">JSON 화일에서 복구</string>
     <string name="pref_general_settings_category">일반 설정</string>
     <string name="pref_playback_category">재생 설정</string>
-    <string name="pref_network_category">망</string>
     <string name="pref_social_media_category">사회적매체 설정</string>
     <string name="pref_ui_category">화면</string>
     <string name="pref_autosave_title">주소 자동보관</string>
@@ -93,16 +86,10 @@
     <string name="pref_retrievealbumart_summary">들어있는 음반그림을 표시하고 보관</string>
     <string name="pref_retrieveshoutcastmetadata_title">SHOUTcast 메타자료 가져오기</string>
     <string name="pref_retrieveshoutcastmetadata_summary">SHOUTcast 방송의 곡정보를 읽어서 표시 (시험적)</string>
-    <string name="pref_theme_title_light">밝은색</string>
-    <string name="pref_theme_title_dark">어두운색</string>
-    <string name="pref_useproxy_title">대리봉사기 리용</string>
-    <string name="pref_proxy_title">대리봉사기</string>
     <string name="pref_sendscrobblerinfo_title">Last.fm 스크로블링</string>
     <string name="pref_sendscrobblerinfo_summary">Last.fm 스크로블링을 리용합니다. \"Simple LastFM Scrobbler\" 또는 \"Scrobble Droid\"가 설치되여있어야 합니다.</string>
     <string name="pref_sendbluetoothmetadata_title">메타자료 전송</string>
     <string name="pref_sendbluetoothmetadata_summary">쌍맺기한 블루투스장치로 곡정보를 전송 (스크로블링 응용프로그람에도 자동전송됨)</string>
-    <string name="pref_set_theme_title">외관 선택</string>
-    <string name="pref_set_theme_summary">ServeStream의 모양 변경</string>
     <string name="pref_wakelock_title">화면켜기 유지</string>
     <string name="pref_wakelock_summary">화면이 어두워지거나 꺼지지 않게 유지</string>
     <string name="pref_wifilock_title">무선망(Wi-Fi) 련결 유지</string>
@@ -165,8 +152,6 @@
     <string name="no_paired_devices_label">쌍맺기한 장치가 없습니다.</string>
 
     <!-- Alarms -->
-    <string name="alarm_list_title">자명종</string>
-    <string name="add_alarm">자명종 추가</string>
     <string name="menu_edit_alarm">자명종 편집</string>
     <string name="delete_alarm">자명종 지우기</string>
     <string name="enable_alarm">자명종 켜기</string>
@@ -221,22 +206,16 @@
 
     <!-- Notification actions -->
     <string name="previous_action_title">이전</string>
-    <string name="togglepause_action_title">재생/일시정지</string>
     <string name="next_action_title">다음</string>
 
     <plurals name="NNNtrackstoplaylist">
         <item quantity="other"><xliff:g id="number" example="27">%d</xliff:g>곡을 재생목록에 추가하였습니다.</item>
     </plurals>
 
-    <string name="drawer_open">차림표 열기</string>
-    <string name="drawer_close">차림표 닫기</string>
     <string name="action_settings">설정</string>
-    <string name="ok">확인</string>
-    <string name="error">오유</string>
     <string name="pause">일시정지</string>
     <string name="play">재생</string>
     <string name="stop">정지</string>
-    <string name="loading">불러오는중&#8230;</string>
     <string name="back_button_label">뒤로</string>
     <string name="next_button_label">다음</string>
     <string name="skip_button_label">건너뛰기</string>
@@ -295,5 +274,4 @@
     <string name="metro_set_social_sub">Last.fm 스크로블링</string>
     <string name="metro_set_backup_sub">JSON 보관과 복원</string>
     <string name="metro_set_about_sub">판본과 허가</string>
-    <string name="metro_searching">검색</string>
 </resources>

@@ -34,15 +34,12 @@
     <string name="confirm_label">Confirmar</string>
     <string name="cancel_label">Cancelar</string>
     <string name="unknown_artist_name">Artista desconocido</string>
-    <string name="unknown_album_name">Álbum desconocido</string>
     <string name="opening_url_message">Abriendo URL&#8230;</string>
     <string name="url_not_opened_message">El URL no pudo abrir.</string>
     <string name="rate_application">¿Quiere valorar esta aplicación en el mercado Android? Su opinión es bienvenida.</string>
 	<string name="rate_pos">"Sí, abrir el mercado"</string>
 	<string name="rate_neg">"No, y no preguntar de nuevo"</string>
-    <string name="list_menu_backup">Recuperar</string>
     <string name="list_menu_effects">Efectos sonido</string>
-	<string name="list_menu_refresh">Refrescar</string>
     <string name="list_menu_stop">Deténgase</string>
 	
     <!-- Bind -->
@@ -65,13 +62,10 @@
 	<string name="url_save_confirmation_msg">¿Está seguro que quiere guardar \'%1$s\'?</string>
 	
 	<!-- Mediaplayer messages -->
-	<string name="buffering_message">Buffering. Please wait&#8230;</string>
     <string name="playback_failed">Disculpe, este tipo de archivo multimedia no está soportado.</string>
     <string name="service_start_error_title">Problema al reproducir</string>
     <string name="service_start_error_msg">Disculpe, este medio no puede ser reproducido.</string>
     
-    <string name="cannot_play_media_title">El archivo no se puede reproducir</string>
-	<string name="cannot_play_media_message">Disculpe, este archivo multimedia no se puede reproducir.</string>
 	
 	<!-- Shuffle -->
     <string name="shuffle_on_notif">Orden aleatorio activado</string>
@@ -88,10 +82,8 @@
     <string name="pref_backup_and_restore">Resguardar y Restaurar</string>
     <string name="pref_backup">Resguardar a archivo JSON</string>
     <string name="pref_restore">Restaurar desde archivo JSON</string>
-    <string name="pref_donate">Donar</string>
 	<string name="pref_general_settings_category">Configuración general</string>
 	<string name="pref_playback_category">Configuración de reproducción</string>
-	<string name="pref_network_category">Red</string>
 	<string name="pref_social_media_category">Configuración de redes sociales</string>
 	<string name="pref_ui_category">Interface de usuario</string>
 	<string name="pref_autosave_title">Guardar stream automáticamente</string>
@@ -147,10 +139,8 @@
     <string name="no_urls_label">No ha introducido ninguna urls todavía.</string>
     
     <!-- Title for AlarmClock activity -->
-    <string name="alarm_list_title">Alarmas</string>
 
     <!-- Actions on alarms -->
-    <string name="add_alarm">Agregar alarma</string>
     <string name="menu_edit_alarm">Editar alarma</string>
     <string name="delete_alarm">Eliminar alarma</string>
     <string name="enable_alarm">Prender alarma</string>
@@ -222,12 +212,8 @@
     <string name="backup_no_data">No hay emisoras para guardar.</string>
     <string name="devices_label">Dispositivos</string>
     <string name="done">Listo</string>
-    <string name="drawer_close">Cerrar menú</string>
-    <string name="drawer_open">Abrir menú</string>
-    <string name="error">Error</string>
     <string name="language_system">Predeterminado del sistema</string>
     <string name="list_menu_search">Buscar</string>
-    <string name="loading">Cargando…</string>
     <string name="navigation_drawer_close">Cerrar menú</string>
     <string name="navigation_drawer_open">Abrir menú</string>
     <string name="next_action_title">Siguiente</string>
@@ -235,16 +221,13 @@
     <string name="no_alarms_label">No hay alarmas.</string>
     <string name="no_paired_devices_label">No hay dispositivos vinculados.</string>
     <string name="no_results_label">Sin resultados.</string>
-    <string name="ok">Aceptar</string>
     <string name="pause">Pausa</string>
     <string name="play">Reproducir</string>
     <string name="pref_bluetooth_category">Bluetooth</string>
     <string name="pref_bluetooth_options">Opciones de Bluetooth</string>
     <string name="pref_language_title">Idioma</string>
-    <string name="pref_proxy_title">Proxy</string>
     <string name="pref_sendbluetoothmetadata_title">Enviar metadatos</string>
     <string name="pref_theme_title">Tema</string>
-    <string name="pref_useproxy_title">Usar proxy</string>
     <string name="previous_action_title">Anterior</string>
     <string name="restore_done">Se restauraron %d emisoras nuevas.</string>
     <string name="backup_images">Incluye %d imágenes de emisoras.</string>
@@ -271,7 +254,6 @@
     <string name="real_lcd_stopped">Detenido</string>
     <string name="theme_light">Claro</string>
     <string name="theme_system">Predeterminado del sistema</string>
-    <string name="togglepause_action_title">Reproducir/Pausa</string>
     <string name="pref_pauseonfocusloss_title">Pausar con el audio de otras apps</string>
     <string name="pref_pauseonfocusloss_summary">Pausa cuando otra app reproduce sonido. Desactívalo para que la radio siga sonando.</string>
     <string name="set_station_image">Elegir imagen de la emisora</string>
@@ -316,6 +298,5 @@
     <string name="metro_set_social_sub">Scrobbling de Last.fm</string>
     <string name="metro_set_backup_sub">Copia y restauración JSON</string>
     <string name="metro_set_about_sub">Versión y licencias</string>
-    <string name="metro_searching">Buscar</string>
 </resources>
 

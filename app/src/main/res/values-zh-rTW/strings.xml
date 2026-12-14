@@ -15,10 +15,8 @@
     <string name="cancel_label">取消</string>
     <string name="store_playlist_entries">分別儲存播放清單項目</string>
     <string name="unknown_artist_name">未知的演出者</string>
-    <string name="unknown_album_name">未知的專輯</string>
     <string name="url_not_opened_message">無法開啟此 URL。</string>
     <string name="list_menu_effects">音效</string>
-    <string name="list_menu_refresh">重新整理</string>
     <string name="list_menu_search">搜尋</string>
     <string name="list_menu_stop">停止</string>
     <string name="bind_never">從未連線</string>
@@ -34,12 +32,9 @@
     <string name="view_url_label">檢視 URL</string>
     <string name="url_delete_confirmation_msg">確定要刪除「%1$s」嗎？</string>
     <string name="url_save_confirmation_msg">確定要儲存「%1$s」嗎？</string>
-    <string name="buffering_message">正在緩衝，請稍候…</string>
     <string name="playback_failed">播放器不支援此類媒體檔案。</string>
     <string name="service_start_error_title">播放發生問題</string>
     <string name="service_start_error_msg">無法播放此媒體。</string>
-    <string name="cannot_play_media_title">無法播放媒體檔案</string>
-    <string name="cannot_play_media_message">無法播放此媒體檔案。</string>
     <string name="shuffle_on_notif">隨機播放已開啟</string>
     <string name="shuffle_off_notif">隨機播放已關閉</string>
     <string name="repeat_off_notif">重複播放已關閉</string>
@@ -54,7 +49,6 @@
     <string name="pref_restore">從 JSON 檔案還原</string>
     <string name="pref_general_settings_category">一般設定</string>
     <string name="pref_playback_category">播放設定</string>
-    <string name="pref_network_category">網路</string>
     <string name="pref_ui_category">介面</string>
     <string name="pref_autosave_title">自動儲存 URL</string>
     <string name="pref_autosave_summary">自動儲存開啟過的 URL</string>
@@ -108,8 +102,6 @@
     <string name="no_alarms_label">未設定鬧鐘。</string>
     <string name="no_results_label">找不到結果。</string>
     <string name="no_paired_devices_label">沒有已配對的裝置。</string>
-    <string name="alarm_list_title">鬧鐘</string>
-    <string name="add_alarm">新增鬧鐘</string>
     <string name="menu_edit_alarm">編輯鬧鐘</string>
     <string name="delete_alarm">刪除鬧鐘</string>
     <string name="enable_alarm">開啟鬧鐘</string>
@@ -127,16 +119,12 @@
     <string name="every_day">每天</string>
     <string name="never">永不</string>
     <string name="previous_action_title">上一首</string>
-    <string name="togglepause_action_title">播放/暫停</string>
     <string name="next_action_title">下一首</string>
     <string name="navigation_drawer_open">開啟選單</string>
     <string name="navigation_drawer_close">關閉選單</string>
-    <string name="ok">確定</string>
-    <string name="error">錯誤</string>
     <string name="pause">暫停</string>
     <string name="play">播放</string>
     <string name="stop">停止</string>
-    <string name="loading">載入中…</string>
     <string name="backup_no_data">沒有可備份的電台。</string>
     <string name="backup_done">已備份 %d 個電台。</string>
     <string name="backup_failed">備份失敗。</string>
@@ -189,5 +177,4 @@
     <string name="metro_set_social_sub">Last.fm 記錄</string>
     <string name="metro_set_backup_sub">JSON 備份與還原</string>
     <string name="metro_set_about_sub">版本與授權</string>
-    <string name="metro_searching">搜尋</string>
 </resources>

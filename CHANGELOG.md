@@ -50,6 +50,8 @@
   - 재생 화면 메뉴의 볼륨·재생 대기열 아이콘에 이름 추가 (TalkBack이 읽고 길게 누르면 표시)
   - 메모리: 재생 서비스의 방송 그림 캐시 상한을 앱 메모리의 25%씩 → 10%씩
   - 저장소에서 IDE 설정(.idea, *.iml)과 로컬 SDK 경로(local.properties) 추적 해제
+  - Lint가 쓰지 않는다고 확인한 리소스 정리 (옛 Chromecast 예제·후원 문자열, 그림, 레이아웃 등. 화면에 쓰이는 것은 그대로), 어디서도 쓰지 않는 NewMainActivity 클래스 삭제
+  - Android 7.0 이하에 없는 Let's Encrypt 루트 인증서(ISRG Root X1·X2)를 신뢰 목록에 추가 (Android 7.0에서 https 방송 확인이 실패하지 않도록. Android 5~6은 이 설정을 읽지 못해 예전처럼 FFmpeg 재생기로 재생)
 - Modern만
   - 외부 앱이 재생 서비스(Android Auto용으로 공개)에 블루투스 자동 재생 명령과 임의 주소를 보내 아무 주소나 재생시킬 수 있던 문제: 명령이 와도 블루투스 옵션에서 고른 방송만 재생
   - BLUETOOTH 권한을 Android 11 이하로 한정 (Classic과 같게)

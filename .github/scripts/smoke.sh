@@ -153,6 +153,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
+  case "$m" in LeakTest*) [ "$res" = FAIL ] && bash .github/scripts/leak_trace.sh ;; esac
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT

@@ -15,10 +15,8 @@
     <string name="cancel_label">キャンセル</string>
     <string name="store_playlist_entries">プレイリストの項目を個別に保存</string>
     <string name="unknown_artist_name">不明なアーティスト</string>
-    <string name="unknown_album_name">不明なアルバム</string>
     <string name="url_not_opened_message">URLを開けませんでした。</string>
     <string name="list_menu_effects">サウンドエフェクト</string>
-    <string name="list_menu_refresh">更新</string>
     <string name="list_menu_search">検索</string>
     <string name="list_menu_stop">停止</string>
     <string name="bind_never">接続履歴なし</string>
@@ -34,12 +32,9 @@
     <string name="view_url_label">URLを表示</string>
     <string name="url_delete_confirmation_msg">「%1$s」を削除しますか？</string>
     <string name="url_save_confirmation_msg">「%1$s」を保存しますか？</string>
-    <string name="buffering_message">バッファリング中です。しばらくお待ちください…</string>
     <string name="playback_failed">この形式のメディアは再生できません。</string>
     <string name="service_start_error_title">再生の問題</string>
     <string name="service_start_error_msg">メディアを再生できませんでした。</string>
-    <string name="cannot_play_media_title">メディアファイルを再生できません</string>
-    <string name="cannot_play_media_message">このメディアファイルは再生できません。</string>
     <string name="shuffle_on_notif">シャッフル オン</string>
     <string name="shuffle_off_notif">シャッフル オフ</string>
     <string name="repeat_off_notif">リピート オフ</string>
@@ -54,7 +49,6 @@
     <string name="pref_restore">JSONファイルから復元</string>
     <string name="pref_general_settings_category">一般設定</string>
     <string name="pref_playback_category">再生設定</string>
-    <string name="pref_network_category">ネットワーク</string>
     <string name="pref_ui_category">表示</string>
     <string name="pref_autosave_title">URLを自動保存</string>
     <string name="pref_autosave_summary">開いたURLを自動的に保存</string>
@@ -108,8 +102,6 @@
     <string name="no_alarms_label">アラームは設定されていません。</string>
     <string name="no_results_label">結果が見つかりません。</string>
     <string name="no_paired_devices_label">ペアリング済みのデバイスがありません。</string>
-    <string name="alarm_list_title">アラーム</string>
-    <string name="add_alarm">アラームを追加</string>
     <string name="menu_edit_alarm">アラームを編集</string>
     <string name="delete_alarm">アラームを削除</string>
     <string name="enable_alarm">アラームをオン</string>
@@ -127,16 +119,12 @@
     <string name="every_day">毎日</string>
     <string name="never">なし</string>
     <string name="previous_action_title">前へ</string>
-    <string name="togglepause_action_title">再生/一時停止</string>
     <string name="next_action_title">次へ</string>
     <string name="navigation_drawer_open">メニューを開く</string>
     <string name="navigation_drawer_close">メニューを閉じる</string>
-    <string name="ok">OK</string>
-    <string name="error">エラー</string>
     <string name="pause">一時停止</string>
     <string name="play">再生</string>
     <string name="stop">停止</string>
-    <string name="loading">読み込み中…</string>
     <string name="backup_no_data">バックアップする放送局がありません。</string>
     <string name="backup_done">%d件の放送局をバックアップしました。</string>
     <string name="backup_failed">バックアップに失敗しました。</string>
@@ -189,5 +177,4 @@
     <string name="metro_set_social_sub">Last.fm スクロブル</string>
     <string name="metro_set_backup_sub">JSON バックアップと復元</string>
     <string name="metro_set_about_sub">バージョンとライセンス</string>
-    <string name="metro_searching">検索</string>
 </resources>

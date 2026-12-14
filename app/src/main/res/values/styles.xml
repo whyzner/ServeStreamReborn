@@ -79,7 +79,6 @@
     <!-- Names kept from the original app so the manifest and code still resolve. -->
     <style name="Theme.ServeStream.DarkActionBar" parent="Base.Theme.ServeStream" />
     <style name="Theme.ServeStream.Dark" parent="Base.Theme.ServeStream" />
-    <style name="AppTheme" parent="Base.Theme.ServeStream" />
 
     <style name="Theme.ServeStream.DarkActionBar.NoActionBar">
         <item name="windowActionBar">false</item>

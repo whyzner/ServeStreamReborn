@@ -34,15 +34,12 @@
     <string name="confirm_label">Подтвердить</string>
     <string name="cancel_label">Отменить</string>
     <string name="unknown_artist_name">Неизвестный артист</string>
-    <string name="unknown_album_name">Неизвестный альбом</string>
     <string name="opening_url_message">Открываю URL&#8230;</string>
     <string name="url_not_opened_message">Не могу открыть этот URL.</string>
   	<string name="rate_application">Хотите повлиять на рейтинг программы на Маркете? Ваш отзыв важен.</string>
 	<string name="rate_pos">"Да, переведите меня на Маркет"</string>
 	<string name="rate_neg">"Нет, и не спрашивать больше"</string>
-    <string name="list_menu_backup">Сохранение</string>
 	<string name="list_menu_effects">Звуковые эффекты</string>
-	<string name="list_menu_refresh">Обновить</string>
     <string name="list_menu_stop">Стоп</string>  
     
     <!-- Bind -->
@@ -65,13 +62,10 @@
 	<string name="url_save_confirmation_msg">Вы уверены, что хотите сохранить \'%1$s\'?</string>
 	
 	<!-- Mediaplayer messages -->
-	<string name="buffering_message">Buffering. Please wait&#8230;</string>
     <string name="playback_failed">Извините, плеер не поддерживает этот тип медиа-файла.</string>
     <string name="service_start_error_title">Проблемы воспроизведения</string>
     <string name="service_start_error_msg">Извините, не могу воспроизвести эту композицию</string>
     
-	<string name="cannot_play_media_title">Не могу воспроизвести медиа-файл</string>
-	<string name="cannot_play_media_message">Извините, этот файл не воспроизводится.</string>
 	
 	<!-- Shuffle -->
     <string name="shuffle_on_notif">Перемешивание включено</string>
@@ -88,10 +82,8 @@
     <string name="pref_backup_and_restore">Сохранить &amp; Восстановить</string>
     <string name="pref_backup">Сохранить в JSON файл</string>
     <string name="pref_restore">Восстановить из JSON файла</string>
-    <string name="pref_donate">Пожертвования</string>
 	<string name="pref_general_settings_category">Общие настройки</string>
 	<string name="pref_playback_category">Настройки воспроизведения</string>
-	<string name="pref_network_category">Сеть</string>
 	<string name="pref_social_media_category">Настройки Social media</string>
 	<string name="pref_ui_category">Интерфейс пользователя</string>
 	<string name="pref_autosave_title">Автосохранение потоков</string>
@@ -147,10 +139,8 @@
     <string name="no_urls_label">Вы не ввели любые URL-адреса еще.</string>
     
     <!-- Title for AlarmClock activity -->
-    <string name="alarm_list_title">Будильник</string>
 
     <!-- Actions on alarms -->
-    <string name="add_alarm">Добавить сигнал</string>
     <string name="menu_edit_alarm">Изменить сигнал</string>
     <string name="delete_alarm">Удалить сигнал</string>
     <string name="enable_alarm">Включить будильник</string>
@@ -225,12 +215,8 @@
     <string name="backup_failed">Не удалось создать резервную копию.</string>
     <string name="backup_no_data">Нет станций для резервного копирования.</string>
     <string name="devices_label">Устройства</string>
-    <string name="drawer_close">Закрыть меню</string>
-    <string name="drawer_open">Открыть меню</string>
-    <string name="error">Ошибка</string>
     <string name="language_system">Как в системе</string>
     <string name="list_menu_search">Поиск</string>
-    <string name="loading">Загрузка…</string>
     <string name="navigation_drawer_close">Закрыть меню</string>
     <string name="navigation_drawer_open">Открыть меню</string>
     <string name="next_action_title">Следующий</string>
@@ -238,16 +224,13 @@
     <string name="no_alarms_label">Будильники не установлены.</string>
     <string name="no_paired_devices_label">Нет сопряжённых устройств.</string>
     <string name="no_results_label">Ничего не найдено.</string>
-    <string name="ok">OK</string>
     <string name="pause">Пауза</string>
     <string name="play">Воспроизвести</string>
     <string name="pref_bluetooth_category">Bluetooth</string>
     <string name="pref_bluetooth_options">Параметры Bluetooth</string>
     <string name="pref_language_title">Язык</string>
-    <string name="pref_proxy_title">Прокси</string>
     <string name="pref_sendbluetoothmetadata_title">Отправлять метаданные</string>
     <string name="pref_theme_title">Тема</string>
-    <string name="pref_useproxy_title">Использовать прокси</string>
     <string name="previous_action_title">Предыдущий</string>
     <string name="restore_done">Восстановлено новых станций: %d.</string>
     <string name="backup_images">Включая изображения станций: %d.</string>
@@ -274,7 +257,6 @@
     <string name="real_lcd_stopped">Остановлено</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_system">Как в системе</string>
-    <string name="togglepause_action_title">Воспроизведение/пауза</string>
     <string name="pref_pauseonfocusloss_title">Пауза при звуке других приложений</string>
     <string name="pref_pauseonfocusloss_summary">Пауза, когда другое приложение воспроизводит звук. Выключите, чтобы радио продолжало играть.</string>
     <string name="set_station_image">Выбрать изображение станции</string>
@@ -319,6 +301,5 @@
     <string name="metro_set_social_sub">Скробблинг Last.fm</string>
     <string name="metro_set_backup_sub">Резервная копия JSON</string>
     <string name="metro_set_about_sub">Версия и лицензии</string>
-    <string name="metro_searching">Поиск</string>
 </resources>
 
