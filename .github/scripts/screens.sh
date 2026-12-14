@@ -1,0 +1,61 @@
+#!/bin/bash
+# Screen size and density matrix (API 36): small, normal and large phones,
+# phones on their side, tablets both ways, foldables (inner and cover screens).
+# Opens the app and the player on each, checks it stays up, takes screenshots.
+PKG=${1:?package}
+STREAM=${STREAM:-https://stream1.rcast.net/73730}
+MAIN="$PKG/net.sourceforge.servestream.activity.MainActivity"
+T="timeout 60"
+APK=$(find apk -name '*.apk' | head -1)
+RESULTS=""
+# screenshots go into the job log; shrink them first when ImageMagick is there
+emit() {
+  local f="/tmp/$1.png" out="/tmp/$1.png"
+  if command -v convert >/dev/null 2>&1; then convert "$f" -resize 50% -quality 70 "/tmp/$1.jpg" && out="/tmp/$1.jpg"; fi
+  echo "=====SHOT $1 BEGIN====="; base64 -w 3000 "$out"; echo "=====SHOT $1 END====="
+}
+$T adb install -r -g "$APK" >/dev/null
+$T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+$T adb shell settings put system accelerometer_rotation 0
+# name size density
+SIZES="small_phone 720x1280 320
+phone 1080x2400 420
+large_phone 1440x3200 560
+phone_land 2400x1080 420
+small_phone_land 1280x720 320
+tablet_port 1600x2560 320
+tablet_land 2560x1600 320
+small_tablet 1200x1920 240
+fold_inner 2208x1840 420
+fold_inner_port 1840x2208 420
+fold_cover 904x2316 420
+fold_cover_land 2316x904 420"
+first=1
+while read -r name size dens; do
+  $T adb shell wm size "$size"; $T adb shell wm density "$dens"; sleep 3
+  $T adb logcat -c
+  $T adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 5
+  ok=1
+  $T adb shell pidof $PKG >/dev/null || ok=0
+  top=$($T adb shell dumpsys activity activities | grep -m1 topResumedActivity)
+  echo "$top" | grep -q "$PKG" || ok=0
+  $T adb exec-out screencap -p > /tmp/screen_${name}_main.png; emit screen_${name}_main
+  if [ $first = 1 ]; then
+    $T adb shell am start -W -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n "$MAIN" >/dev/null 2>&1; sleep 12; first=0
+  else
+    $T adb shell am start -W -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n "$MAIN" >/dev/null 2>&1; sleep 6
+  fi
+  $T adb shell pidof $PKG >/dev/null || ok=0
+  $T adb exec-out screencap -p > /tmp/screen_${name}_player.png; emit screen_${name}_player
+  crash=$($T adb logcat -d | grep -c "FATAL EXCEPTION")
+  [ "$crash" = 0 ] || { ok=0; $T adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -20; }
+  if [ $ok = 1 ]; then res=PASS; else res=FAIL; fi
+  echo "CHECK screen $name ($size @ $dens dpi): $res"
+  RESULTS="$RESULTS\n$res  screen $name $size @ ${dens}dpi"
+  $T adb shell input keyevent KEYCODE_BACK; sleep 1
+done <<< "$SIZES"
+$T adb shell wm size reset; $T adb shell wm density reset
+summary=$(printf '%b' "$RESULTS")
+echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="
+grep -q '^FAIL' <<< "$summary" && exit 1
+exit 0

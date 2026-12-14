@@ -17,6 +17,9 @@ shot() {
   echo "=====SHOT $1 END====="
 }
 
+# keep enough log for the StrictMode reports of all tests (summarised at the end)
+$T adb logcat -G 16M >/dev/null 2>&1
+
 uid_of_app() { $T adb shell cmd package list packages -U $PKG | sed -n 's/.*uid:\([0-9]*\).*/\1/p' | head -1; }
 
 # 1 = our app has an AudioTrack in "started" state, 0 otherwise
@@ -132,16 +135,23 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "Tier3Test#typedTextSurvivesRecreation Tier 3: typed text kept" \
          "StreamPointerTest#recognisesPointerReplies API address: text / JSON replies recognised, playlists left alone" \
          "StreamPointerTest#playsTheStreamAnApiPointsTo API address: plays the stream it names, asks again each time" \
-         "StreamPointerTest#hlsIsOneStreamAndM3uStaysAPlaylist HLS: one stream, ordinary M3U stays a playlist"; do
+         "StreamPointerTest#hlsIsOneStreamAndM3uStaysAPlaylist HLS: one stream, ordinary M3U stays a playlist" \
+         "LeakTest#screensAreReleasedAfterClosing Memory: every screen released after closing (recreated twice)" \
+         "SecurityTest#untrustedCertificateIsRejected Security: self-signed certificate refused, process TLS settings untouched" \
+         "SecurityTest#stationPasswordStillWorksOnItsOwnServer Security: station password still works on its own server" \
+         "SecurityTest#stationPasswordIsNotSentToAnotherServer Security: station password not sent to another server" \
+         "SecurityTest#redirectToNonWebAddressFailsCleanly Security: redirect to a file address refused without a crash" \
+         "SecurityTest#trustedHttpsStationStillConnects Security: normal https station still connects"; do
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac
   out=$(timeout 180 adb shell am instrument -w -e class net.sourceforge.servestream.$m \
-        $PKG.test/androidx.test.runner.AndroidJUnitRunner 2>&1)
+        $PKG.test/net.sourceforge.servestream.AuditTestRunner 2>&1)
   echo "$out" | tail -n 30
   res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
+  $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
@@ -182,6 +192,11 @@ res="FAIL"; [ "$crash" = 0 ] && res="PASS"
 echo "CHECK late media button: crashes=$crash -> $res"
 RESULTS="$RESULTS\n$res  media button after service shutdown: no crash"
 $T adb shell input keyevent KEYCODE_MEDIA_PAUSE
+
+$T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
+echo "=====STRICTMODE BEGIN====="
+python3 .github/scripts/strictmode_summary.py /tmp/strictmode.txt
+echo "=====STRICTMODE END====="
 
 echo "=====LOGCAT BEGIN====="
 $T adb logcat -d -v brief | grep -iE "servestream|FFmpeg|AndroidRuntime|FATAL|TAG  |MediaPlayer" | grep -viE "ApkAssets|PackageConfigPersister" | tail -n 200
