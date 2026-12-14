@@ -37,6 +37,10 @@ import org.jsoup.select.Elements;
 import android.net.Uri;
 
 public class WebpageParser {
+
+	/** Links are looked for in at most this much of a page (protects the memory). */
+	private static final int MAX_PAGE_CHARS = 2 * 1024 * 1024;
+
 	//private static final String TAG = WebpageParser.class.getName();
 	
 	private static final String REQUEST_METHOD = "GET";
@@ -82,6 +86,10 @@ public class WebpageParser {
 		    
 		    while ((line = reader.readLine()) != null) {
 		    	html = html.append(line);
+		    	if (html.length() > MAX_PAGE_CHARS) {
+		    		// a huge page or an endless reply (an audio stream sent as text/html)
+		    		break;
+		    	}
             }
             
 		    Document doc = Jsoup.parse(html.toString());

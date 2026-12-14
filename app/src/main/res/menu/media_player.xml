@@ -22,11 +22,13 @@
       xmlns:yourapp="http://schemas.android.com/apk/res-auto" >
     <item
     	android:id="@+id/menu_volume"
+        android:title="@string/menu_volume"
         android:icon="?attr/ic_action_volume_on"
         yourapp:showAsAction="always|collapseActionView"
         yourapp:actionLayout="@layout/action_bar_volume_action_view"/>
     <item
         android:id="@+id/menu_play_queue"
+        android:title="@string/now_playing_label"
         android:icon="@drawable/icn_play_queue"
         yourapp:showAsAction="always" />
     <item

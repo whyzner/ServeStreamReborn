@@ -318,5 +318,6 @@
     <string name="failed_no_connection_trans">Połączenie z urządzeniem cast zostało utracone. Aplikacja spróbuje je ponownie ustanowić o ile to możliwe. Proszę odczekać kilka sekund i spróbować ponownie.</string>
     <string name="failed_perform_action">Nie udało się wykonać akcji</string>
     
+    <string name="menu_volume">Głośność</string>
 </resources>
 

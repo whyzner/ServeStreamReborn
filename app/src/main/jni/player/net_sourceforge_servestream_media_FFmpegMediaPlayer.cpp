@@ -30,6 +30,22 @@
 extern "C" {
     #include "libavcodec/avcodec.h"
     #include "libavformat/avformat.h"
+
+/* Appends src to dst (capacity cap, used bytes so far) without overflowing; returns the new length. */
+static size_t append_bounded(char *dst, size_t cap, size_t used, const char *src)
+{
+    if (!src || used >= cap - 1) {
+        return used;
+    }
+    size_t n = strlen(src);
+    if (n > cap - 1 - used) {
+        n = cap - 1 - used;
+    }
+    memcpy(dst + used, src, n);
+    used += n;
+    dst[used] = '\0';
+    return used;
+}
 }
 
 // ----------------------------------------------------------------------------
@@ -364,13 +380,9 @@ net_sourceforge_servestream_media_FFmpegMediaPlayer_setDataSourceAndHeaders(
         return;
     }
     
-    // Workaround for FFmpeg ticket #998
-    // "must convert mms://... streams to mmsh://... for FFmpeg to work"
-    char *restrict_to = (char *) strstr(tmp, "mms://");
-    if (restrict_to) {
-    	strncpy(restrict_to, "mmsh://", 6);
-    	puts(tmp);
-    }
+    // mms:// is turned into mmsh:// by setDataSourceURI (FFmpeg ticket #998).
+    // The string from GetStringUTFChars must not be written to, and the old
+    // in-place rewrite here produced "mmsh:/host" (one slash short).
 
     char *headers = NULL;
 
@@ -387,27 +399,29 @@ net_sourceforge_servestream_media_FFmpegMediaPlayer_setDataSourceAndHeaders(
     	int i = 0;
     	const char *rawString = NULL;
     	char hdrs[2048];
+    	size_t used = 0;
     	
-    	strcpy(hdrs, "");
+    	hdrs[0] = '\0';
 
     	for (i = 0; i < keysCount; i++) {
     		jstring key = (jstring) env->GetObjectArrayElement(keys, i);
     		rawString = env->GetStringUTFChars(key, NULL);
-    		strcat(hdrs, rawString);
-    		strcat(hdrs, ": ");
+    		used = append_bounded(hdrs, sizeof(hdrs), used, rawString);
+    		used = append_bounded(hdrs, sizeof(hdrs), used, ": ");
     		env->ReleaseStringUTFChars(key, rawString);
 
     		jstring value = (jstring) env->GetObjectArrayElement(values, i);
     		rawString = env->GetStringUTFChars(value, NULL);
-    		strcat(hdrs, rawString);
-    		strcat(hdrs, "\r\n");
+    		used = append_bounded(hdrs, sizeof(hdrs), used, rawString);
+    		used = append_bounded(hdrs, sizeof(hdrs), used, "\r\n");
     		env->ReleaseStringUTFChars(value, rawString);
     	}
 
     	headers = &hdrs[0];
     }
     
-    __android_log_print(ANDROID_LOG_VERBOSE, LOG_TAG, "setDataSource: path %s", tmp);
+    // no address in the log: it can hold a password or a token
+    __android_log_print(ANDROID_LOG_VERBOSE, LOG_TAG, "setDataSource");
 
     status_t opStatus =
         mp->setDataSource(tmp, headers);

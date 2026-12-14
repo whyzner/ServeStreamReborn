@@ -500,7 +500,7 @@ public abstract class ImageWorker {
             // Transition drawable with a transparent drawable and the final drawable
             final TransitionDrawable td =
                     new TransitionDrawable(new Drawable[] {
-                            new ColorDrawable(android.R.color.transparent),
+                            new ColorDrawable(android.graphics.Color.TRANSPARENT),
                             drawable
                     });
             // Set background to loading bitmap

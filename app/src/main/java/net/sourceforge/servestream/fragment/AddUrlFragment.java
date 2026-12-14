@@ -268,11 +268,18 @@ public class AddUrlFragment extends Fragment implements LoadingDialogListener {
 					// Save the API or HLS address itself.
 					throw new IOException("single stream");
 				}
-				parser.parse(mUri.getScrubbedUri().toString(), transport.getContentType(), peek.rest, playlist);
+				// no XML entity / external DTD tricks in ASX and XSPF playlists
+				parser.parse(mUri.getScrubbedUri().toString(), transport.getContentType(),
+						net.sourceforge.servestream.utils.PlaylistGuard.check(peek.rest), playlist);
 				
 				for (int i = 0; i < playlist.getPlaylistEntries().size(); i++) {
 					PlaylistEntry entry = playlist.getPlaylistEntries().get(i);
 					Uri uri = TransportFactory.getUri(entry.get(PlaylistEntry.URI));
+					if (uri == null) {
+						// a relative or local path ("C:\Music\a.mp3") or an unknown kind of address:
+						// skip it (it used to end in a crash)
+						continue;
+					}
 					UriBean uriBean = TransportFactory.findUri(streamdb, uri);
 					if (uriBean == null) {
 						uriBean = TransportFactory.getTransport(uri.getScheme()).createUri(uri);

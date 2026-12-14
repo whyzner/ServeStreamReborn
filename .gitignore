@@ -17,3 +17,8 @@ app/src/main/ffmpeg/build/
 app/src/main/jni/ffmpeg/ffmpeg/
 app/src/main/libs/
 app/src/main/obj/
+
+# IDE and machine-specific files (Android Studio regenerates them)
+.idea/
+*.iml
+local.properties

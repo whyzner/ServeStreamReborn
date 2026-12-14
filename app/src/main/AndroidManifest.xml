@@ -43,6 +43,7 @@
 	<application
 	    android:name="net.sourceforge.servestream.ServeStreamApp"
 		android:usesCleartextTraffic="true"
+		android:networkSecurityConfig="@xml/network_security_config"
 		android:icon="@drawable/ic_launcher"
 		android:label="@string/classic_app_name"
 		android:allowBackup="true"
@@ -285,12 +286,6 @@
         
 		<!-- Alarm Activities -->
 
-        <activity
-            android:name=".activity.AlarmClockActivity"
-            android:label="@string/alarm_clock_label"
-            android:excludeFromRecents="true"
-            android:configChanges="orientation|keyboardHidden|keyboard|navigation"
-            android:exported="false" />
 
         <activity
             android:name=".activity.SetAlarmActivity"

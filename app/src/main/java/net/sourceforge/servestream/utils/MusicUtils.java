@@ -363,6 +363,8 @@ public class MusicUtils {
         Playlist playlist = new Playlist();
         
         try {
+			// no XML entity / external DTD tricks in ASX and XSPF playlists
+			is = PlaylistGuard.check(is);
 			parser.parse(uri, contentType, is, playlist);
 		} catch (IOException e) {
 			playlist = null;

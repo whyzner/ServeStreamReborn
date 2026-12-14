@@ -30,10 +30,11 @@ for (sev, cat, iid), items in sorted(by.items(), key=lambda kv: (order.get(kv[0]
     print('LINTKIND %s | %s | %s | %d' % (sev, cat, iid, len(items)))
 for (sev, cat, iid), items in sorted(by.items(), key=lambda kv: (order.get(kv[0][0], 9), kv[0][1], -len(kv[1]))):
     print('--- %s %s %s (%d)' % (sev, cat, iid, len(items)))
-    for where, msg in items[:25]:
+    cap = 400 if iid in ('UnusedResources', 'MissingTranslation', 'UnsafeIntentLaunch', 'TrustAllX509TrustManager') else 25
+    for where, msg in items[:cap]:
         print('    %s  %s' % (where, msg[:220]))
-    if len(items) > 25:
-        print('    ... %d more' % (len(items) - 25))
+    if len(items) > cap:
+        print('    ... %d more' % (len(items) - cap))
 PY
 git checkout -- app/build.gradle
 

@@ -209,5 +209,6 @@
         <item quantity="other"><xliff:g id="number" example="27">%d</xliff:g> canciones agregadas a la lista.</item>
     </plurals>
     
+    <string name="menu_volume">Volumen</string>
 </resources>
 

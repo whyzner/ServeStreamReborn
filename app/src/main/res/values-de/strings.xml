@@ -237,5 +237,6 @@
   <string name="eight_dollars">"8 US$"</string>
   <string name="twenty_dollars">"20 US$"</string>
 
+    <string name="menu_volume">Lautstärke</string>
 </resources>
 

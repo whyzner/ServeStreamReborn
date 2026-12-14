@@ -11,7 +11,15 @@ import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.transport.AbsTransport;
 import net.sourceforge.servestream.transport.TransportFactory;
 
+import net.sourceforge.servestream.utils.PlaylistGuard;
+
 import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+
+import wseemann.media.jplaylistparser.parser.AutoDetectParser;
+import wseemann.media.jplaylistparser.playlist.Playlist;
+import wseemann.media.jplaylistparser.playlist.PlaylistEntry;
 import org.junit.runner.RunWith;
 
 import java.io.BufferedReader;
@@ -260,5 +268,36 @@ public class SecurityTest {
         String result = connect("https://stream1.rcast.net/73730");
         System.out.println("SECURITYTEST public https station: " + result);
         assertTrue("a normal https station did not connect: " + result, result.startsWith("audio/"));
+    }
+
+    @Test
+    public void xmlPlaylistCannotReadLocalFiles() throws Exception {
+        String xspf = "<?xml version=\"1.0\"?>\n"
+                + "<!DOCTYPE playlist [<!ENTITY secret SYSTEM \"file:///system/etc/hosts\">]>\n"
+                + "<playlist version=\"1\" xmlns=\"http://xspf.org/ns/0/\"><trackList><track>"
+                + "<location>http://example.com/a.mp3?x=&secret;</location></track></trackList></playlist>";
+        // what the bundled XML parser does on its own (reported, not asserted)
+        String raw;
+        try {
+            Playlist playlist = new Playlist();
+            new AutoDetectParser().parse("http://example.com/list.xspf", "application/xspf+xml",
+                    new ByteArrayInputStream(xspf.getBytes("UTF-8")), playlist);
+            StringBuilder sb = new StringBuilder();
+            for (PlaylistEntry e : playlist.getPlaylistEntries()) {
+                sb.append(e.get(PlaylistEntry.URI)).append(' ');
+            }
+            raw = sb.toString().contains("localhost") ? "LOCAL FILE READ: " + sb : "no local file content: " + sb;
+        } catch (Exception e) {
+            raw = "parser refused it: " + e;
+        }
+        System.out.println("SECURITYTEST bundled XML playlist parser with an external entity: " + raw);
+        // the app's playlist path refuses such a reply before it reaches the parser
+        boolean refused = false;
+        try {
+            PlaylistGuard.check(new ByteArrayInputStream(xspf.getBytes("UTF-8")));
+        } catch (IOException e) {
+            refused = true;
+        }
+        assertTrue("a playlist declaring an external entity reached the parser (raw parser: " + raw + ")", refused);
     }
 }

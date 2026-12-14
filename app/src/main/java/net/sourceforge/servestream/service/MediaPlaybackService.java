@@ -46,6 +46,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
 import android.os.SystemClock;
+import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
@@ -78,6 +79,7 @@ import net.sourceforge.servestream.receiver.ConnectivityReceiver;
 import net.sourceforge.servestream.receiver.MediaButtonIntentReceiver;
 import net.sourceforge.servestream.transport.AbsTransport;
 import net.sourceforge.servestream.transport.TransportFactory;
+import net.sourceforge.servestream.utils.LogRedactor;
 import net.sourceforge.servestream.utils.DetermineActionTask;
 import net.sourceforge.servestream.utils.MusicUtils;
 import net.sourceforge.servestream.preference.PreferenceConstants;
@@ -146,7 +148,7 @@ public class MediaPlaybackService extends Service implements
     public static final int SLEEP_TIMER_OFF = 0;
     
     public static final int TRACK_ENDED = 1;
-    private static final int RELEASE_WAKELOCK = 2;
+    private static final int WAKELOCK_REFRESH = 2;
     public static final int SERVER_DIED = 3;
     private static final int FOCUSCHANGE = 4;
     private static final int FADEDOWN = 5;
@@ -327,8 +329,8 @@ public class MediaPlaybackService extends Service implements
                 case INFO:
                    	notifyChange(META_CHANGED);
                 	break;
-                case RELEASE_WAKELOCK:
-                    mWakeLock.release();
+                case WAKELOCK_REFRESH:
+                    updateWakeLock();
                     break;
 
                 case FOCUSCHANGE:
@@ -623,6 +625,34 @@ public class MediaPlaybackService extends Service implements
 
     private static final long NETWORK_WAIT_MS = 3000L;
 
+    /** Held while a stream should be playing, refreshed well before it times out. */
+    private static final long WAKELOCK_TIMEOUT_MS = 15 * 60 * 1000L;
+    private static final long WAKELOCK_REFRESH_MS = 10 * 60 * 1000L;
+
+    /**
+     * Keeps the CPU running while a stream should be playing, also while it
+     * waits for the network and reconnects with the screen off: without it the
+     * phone could fall asleep in such a gap and the retry timers (which stop
+     * during sleep) would not fire until the screen was turned on. Released as
+     * soon as playback is paused or stopped.
+     */
+    private void updateWakeLock() {
+        if (mWakeLock == null) {
+            return;
+        }
+        if (mIsSupposedToBePlaying) {
+            mWakeLock.acquire(WAKELOCK_TIMEOUT_MS); // also extends a lock already held
+            if (!mMediaplayerHandler.hasMessages(WAKELOCK_REFRESH)) {
+                mMediaplayerHandler.sendEmptyMessageDelayed(WAKELOCK_REFRESH, WAKELOCK_REFRESH_MS);
+            }
+        } else {
+            mMediaplayerHandler.removeMessages(WAKELOCK_REFRESH);
+            if (mWakeLock.isHeld()) {
+                mWakeLock.release();
+            }
+        }
+    }
+
     @SuppressWarnings("deprecation")
     private boolean isNetworkConnected() {
         try {
@@ -769,12 +799,18 @@ public class MediaPlaybackService extends Service implements
     public void onCreate() {
         super.onCreate();
 
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null) {
+            mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ServeStream:playback");
+            mWakeLock.setReferenceCounted(false);
+        }
+
         int imageThumbSize = getResources().getDimensionPixelSize(R.dimen.image_notification_size);
         
         ImageCache.ImageCacheParams cacheParams =
     			new ImageCache.ImageCacheParams(this, NOTIFICATION_IMAGE_CACHE_DIR);
 
-    	cacheParams.setMemCacheSizePercent(0.25f); // Set memory cache to 25% of app memory
+    	cacheParams.setMemCacheSizePercent(0.1f); // station pictures are few; a quarter of the app memory each was far more than needed
         
     	mNotificationImageFetcher = new DatabaseImageResizer(this, imageThumbSize);
     	mNotificationImageFetcher.addImageCache(cacheParams);
@@ -782,7 +818,7 @@ public class MediaPlaybackService extends Service implements
         cacheParams =
     			new ImageCache.ImageCacheParams(this, LOCK_SCREEN_IMAGE_CACHE_DIR);
 
-    	cacheParams.setMemCacheSizePercent(0.25f); // Set memory cache to 25% of app memory
+    	cacheParams.setMemCacheSizePercent(0.1f); // station pictures are few; a quarter of the app memory each was far more than needed
     	
     	mLockScreenImageFetcher = new DatabaseImageResizer(this, 600);
     	mLockScreenImageFetcher.addImageCache(cacheParams);
@@ -887,6 +923,10 @@ public class MediaPlaybackService extends Service implements
 
     @Override
     public void onDestroy() {
+        mMediaplayerHandler.removeMessages(WAKELOCK_REFRESH);
+        if (mWakeLock != null && mWakeLock.isHeld()) {
+            mWakeLock.release();
+        }
         // Check that we're not being destroyed while something is still playing.
         if (isPlaying()) {
             Log.e(LOGTAG, "Service being destroyed while still playing.");
@@ -1664,6 +1704,7 @@ public class MediaPlaybackService extends Service implements
                         gotoIdleState();
                         if (mIsSupposedToBePlaying) {
                             mIsSupposedToBePlaying = false;
+                            updateWakeLock();
                             notifyChange(PLAYSTATE_CHANGED);
                         }
                         return;
@@ -1681,6 +1722,7 @@ public class MediaPlaybackService extends Service implements
                     gotoIdleState();
                     if (mIsSupposedToBePlaying) {
                         mIsSupposedToBePlaying = false;
+                        updateWakeLock();
                         notifyChange(PLAYSTATE_CHANGED);
                     }
                     return;
@@ -1755,7 +1797,7 @@ public class MediaPlaybackService extends Service implements
             
             mFileToPlay = path;
             
-            Log.i(LOGTAG, "Opening: " + mFileToPlay);
+            Log.i(LOGTAG, "Opening: " + LogRedactor.text(mFileToPlay));
             
             sendStickyBroadcast(new Intent(START_DIALOG));
 
@@ -1806,6 +1848,7 @@ public class MediaPlaybackService extends Service implements
             updateNotification(false);
             if (!mIsSupposedToBePlaying) {
                 mIsSupposedToBePlaying = true;
+                updateWakeLock();
                 notifyChange(PLAYSTATE_CHANGED);
             }
 
@@ -1941,6 +1984,7 @@ public class MediaPlaybackService extends Service implements
         }
         if (remove_status_icon) {
             mIsSupposedToBePlaying = false;
+            updateWakeLock();
         }
     }
 
@@ -1961,6 +2005,7 @@ public class MediaPlaybackService extends Service implements
             if (isPlaying()) {
                 mPlayer.pause();
                 mIsSupposedToBePlaying = false;
+                updateWakeLock();
                 if (mKeepForegroundOnPause) {
                     updateNotification(true);
                 } else if (remove_status_icon) {
@@ -2130,6 +2175,7 @@ public class MediaPlaybackService extends Service implements
                 gotoIdleState();
                 if (mIsSupposedToBePlaying) {
                     mIsSupposedToBePlaying = false;
+                    updateWakeLock();
                     notifyChange(PLAYSTATE_CHANGED);
                 }
                 return;

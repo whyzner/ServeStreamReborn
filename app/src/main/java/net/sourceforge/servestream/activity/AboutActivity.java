@@ -37,6 +37,9 @@ public class AboutActivity extends ActionBarActivity {
 		actionBar.setDisplayHomeAsUpEnabled(true);
 		
 		WebView webview = (WebView) findViewById(R.id.about_webview);
+		// the page comes from the app's assets (still allowed); no other local files or providers
+		webview.getSettings().setAllowFileAccess(false);
+		webview.getSettings().setAllowContentAccess(false);
 		webview.setWebViewClient(new WebViewClient() {
 
 			@Override

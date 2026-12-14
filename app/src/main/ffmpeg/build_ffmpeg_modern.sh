@@ -14,8 +14,8 @@ if [ "${#ABIS[@]}" -eq 0 ]; then
     ABIS=(arm64-v8a armeabi-v7a)
 fi
 
-FFMPEG_VERSION="${FFMPEG_VERSION:-7.1.1}"
-OPENSSL_VERSION="${OPENSSL_VERSION:-3.0.15}"
+FFMPEG_VERSION="${FFMPEG_VERSION:-7.1.5}"
+OPENSSL_VERSION="${OPENSSL_VERSION:-3.5.10}"
 API=21
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
