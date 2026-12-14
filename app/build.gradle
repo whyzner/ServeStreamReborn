@@ -42,8 +42,6 @@ android {
     }
 
     compileOptions {
-        // jsoup 1.19+ uses java.util.function / stream: desugared for Android 5-6
-        coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
@@ -111,9 +109,13 @@ tasks.named('clean') { dependsOn 'cleanNative' }
 
 dependencies {
     implementation files('libs/jplaylistparser-0.2.5.jar')
-    // jsoup 1.8.1 had 4 known vulnerabilities (CVE-2015-6748, CVE-2021-37714, CVE-2022-36033, CVE-2026-75140)
-    implementation 'org.jsoup:jsoup:1.23.2'
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    // jsoup 1.8.1 had known vulnerabilities (CVE-2015-6748, CVE-2021-37714, CVE-2022-36033).
+    // 1.16.2 is the last line that runs on Android 5-6 without core library
+    // desugaring (1.17+ needs it, and desugaring made the instrumentation test
+    // APK shadow the app's desugared classes: NoSuchMethodError in every
+    // fragment screen under test). CVE-2026-75140 (fixed in 1.23.2) is in the
+    // XML tree builder, which the app never uses (HTML link lookup only).
+    implementation 'org.jsoup:jsoup:1.16.2'
     implementation project(':dslv')
 
     implementation 'androidx.appcompat:appcompat:1.7.0'
