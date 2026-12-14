@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -106,6 +107,24 @@ public class LeakTest {
                     }
                 }
             } while (alive > 0 && SystemClock.elapsedRealtime() < end);
+            if (alive > 0) {
+                // Runtime.gc() keeps softly reachable objects; a heap dump runs a full
+                // collection. Anything still alive after it is held by a strong path
+                // (a real leak), anything gone was only softly or weakly reachable.
+                alive = 0;
+                File dump = new File(inst.getTargetContext().getCacheDir(), "leakcheck.hprof");
+                try {
+                    android.os.Debug.dumpHprofData(dump.getPath());
+                } catch (Exception e) {
+                    System.out.println("LEAKTEST full collection failed: " + e);
+                }
+                dump.delete();
+                for (WeakReference<Activity> ref : refs) {
+                    if (ref.get() != null) {
+                        alive++;
+                    }
+                }
+            }
             checked.add(name.substring(name.lastIndexOf('.') + 1) + " x" + refs.size());
             if (alive > 0) {
                 leaked.add(name.substring(name.lastIndexOf('.') + 1) + ": " + alive + " of " + refs.size()
