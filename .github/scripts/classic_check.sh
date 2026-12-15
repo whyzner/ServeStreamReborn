@@ -12,6 +12,20 @@ tap() {
   adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))
 }
 PKG=net.sourceforge.servestream.classic
+# Crashes of the app itself: a Java crash ("FATAL EXCEPTION" then "Process: <pkg>,"),
+# an ANR, or a native crash (libc "Fatal signal" naming the app's process, or the
+# crash dump header ">>> <pkg> <<<"). A crash of another process, such as the
+# uiautomator tool, is not the app's.
+app_crashes() {
+  ${T:-} adb logcat -d 2>/dev/null | awk -v pkg="$PKG" '
+    BEGIN { comm = "(" substr(pkg, length(pkg) - 14) ")" }
+    /FATAL EXCEPTION/ { fe = NR }
+    fe && NR <= fe + 2 && index($0, "Process: " pkg ",") { n++; fe = 0 }
+    index($0, "ANR in " pkg " ") || index($0, "ANR in " pkg "\r") { n++ }
+    /Fatal signal/ && index($0, comm) { n++ }
+    index($0, ">>> " pkg " <<<") { n++ }
+    END { print n + 0 }'
+}
 APK=$(find apk -name '*.apk' | head -1)
 adb install -r -g "$APK"
 adb shell settings put global hidden_api_policy 1 >/dev/null 2>&1 || true
@@ -36,7 +50,7 @@ echo "--- resumed after playing:"; adb shell dumpsys activity activities | grep 
 echo "--- crashes:"; adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|Process: net.sourceforge|ActivityTaskManager.*(START|Displayed)|PLAYBACK" | head -60
 pid=$(adb shell pidof $PKG | tr -d '\r')
 top=$(adb shell dumpsys activity activities | grep -m1 "topResumedActivity")
-if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MediaPlayerActivity" && ! adb logcat -d | grep -q "FATAL EXCEPTION"; then
+if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MediaPlayerActivity" && [ "$(app_crashes)" = 0 ]; then
   echo "CHECK playing a stream opens the player: PASS"
 else
   echo "CHECK playing a stream opens the player: FAIL ($top)"; RESULT=FAIL
@@ -50,7 +64,7 @@ if adb shell dumpsys activity services $PKG | grep -q "isForeground=true"; then 
 # media buttons (lock screen / Bluetooth) reach the player; no crash
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3
-if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "CHECK media buttons: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK media buttons: PASS"; fi
+if [ "$(app_crashes)" != 0 ]; then echo "CHECK media buttons: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK media buttons: PASS"; fi
 adb shell am start -W -n $PKG/net.sourceforge.servestream.activity.MainActivity
 sleep 2
 # a backup file in ServeStream's format (extra fields such as images are skipped)
@@ -100,7 +114,7 @@ if tap 'text="Backup &amp; restore"'; then
   adb shell screencap -p /sdcard/classic_restore.png
   tap 'text="OK"'; sleep 1
   adb shell input keyevent KEYCODE_BACK; sleep 2
-  if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "CHECK backup screens without crash: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK backup screens without crash: PASS"; fi
+  if [ "$(app_crashes)" != 0 ]; then echo "CHECK backup screens without crash: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK backup screens without crash: PASS"; fi
 else
   echo "CHECK backup & restore item found: FAIL"; RESULT=FAIL
 fi
@@ -129,14 +143,14 @@ pid1=$(adb shell pidof $PKG | tr -d '\r')
 adb shell wm size 1840x2208; sleep 5
 adb shell screencap -p /sdcard/classic_unfolded.png
 top=$(adb shell dumpsys activity activities | grep -m1 "topResumedActivity")
-if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MainActivity" && ! adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "CHECK list survives unfolding: PASS"; else echo "CHECK list survives unfolding: FAIL ($top)"; RESULT=FAIL; fi
+if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MainActivity" && [ "$(app_crashes)" = 0 ]; then echo "CHECK list survives unfolding: PASS"; else echo "CHECK list survives unfolding: FAIL ($top)"; RESULT=FAIL; fi
 adb shell am start -W -a android.intent.action.VIEW -d "https://stream1.rcast.net/73730" -t audio/mpeg -n $PKG/net.sourceforge.servestream.activity.MainActivity >/dev/null
 sleep 12
 adb shell wm size reset; sleep 5
 adb shell screencap -p /sdcard/classic_folded_player.png
 pid2=$(adb shell pidof $PKG | tr -d '\r')
 top=$(adb shell dumpsys activity activities | grep -m1 "topResumedActivity")
-if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MediaPlayerActivity" && [ "$pid1" = "$pid2" ] && ! adb logcat -d | grep -q "FATAL EXCEPTION"; then
+if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MediaPlayerActivity" && [ "$pid1" = "$pid2" ] && [ "$(app_crashes)" = 0 ]; then
   echo "CHECK player survives folding: PASS"
 else
   echo "CHECK player survives folding: FAIL ($top, pid $pid1 -> $pid2)"; RESULT=FAIL
@@ -150,7 +164,7 @@ if echo "$top" | grep -q "$PKG/net.sourceforge.servestream.activity.MainActivity
 adb shell input keyevent KEYCODE_BACK; sleep 2
 top=$(adb shell dumpsys activity activities | grep -m1 "topResumedActivity")
 if echo "$top" | grep -q "$PKG/"; then echo "CHECK back on the list leaves the app: FAIL ($top)"; RESULT=FAIL; else echo "CHECK back on the list leaves the app: PASS"; fi
-if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "CHECK back and resize without crash: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK back and resize without crash: PASS"; fi
+if [ "$(app_crashes)" != 0 ]; then echo "CHECK back and resize without crash: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK back and resize without crash: PASS"; fi
 for n in classic_main classic_player classic_settings classic_backup_screen classic_backup classic_restore classic_unfolded classic_folded_player; do
   adb pull /sdcard/$n.png $n.png >/dev/null 2>&1
   echo "=====SHOT $n BEGIN====="; base64 -w 76 $n.png; echo "=====SHOT $n END====="
