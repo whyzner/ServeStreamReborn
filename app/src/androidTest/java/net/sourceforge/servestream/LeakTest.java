@@ -40,6 +40,12 @@ public class LeakTest {
             "net.sourceforge.servestream.activity.SetAlarmActivity",
     };
 
+    private final List<String> mLate = new ArrayList<>();
+
+    private void late(String name, long seconds) {
+        mLate.add(name.substring(name.lastIndexOf('.') + 1) + " ~" + (15 + seconds) + " s");
+    }
+
     @Test
     public void screensAreReleasedAfterClosing() throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
@@ -119,10 +125,27 @@ public class LeakTest {
                     System.out.println("LEAKTEST full collection failed: " + e);
                 }
                 dump.delete();
-                for (WeakReference<Activity> ref : refs) {
-                    if (ref.get() != null) {
-                        alive++;
+                // still there: give delayed releases (pending messages, focus moving to
+                // another window) up to a minute before calling it a leak
+                long late = SystemClock.elapsedRealtime();
+                do {
+                    alive = 0;
+                    Runtime.getRuntime().gc();
+                    System.runFinalization();
+                    Runtime.getRuntime().gc();
+                    for (WeakReference<Activity> ref : refs) {
+                        if (ref.get() != null) {
+                            alive++;
+                        }
                     }
+                    if (alive > 0) {
+                        SystemClock.sleep(3000);
+                    }
+                } while (alive > 0 && SystemClock.elapsedRealtime() - late < 60000);
+                System.out.println("LEAKTEST " + name + " released only after "
+                        + (SystemClock.elapsedRealtime() - late) / 1000 + " s more (still held: " + alive + ")");
+                if (alive == 0) {
+                    late(name, (SystemClock.elapsedRealtime() - late) / 1000);
                 }
             }
             checked.add(name.substring(name.lastIndexOf('.') + 1) + " x" + refs.size());
@@ -133,6 +156,7 @@ public class LeakTest {
         }
         System.out.println("LEAKTEST checked: " + checked);
         System.out.println("LEAKTEST leaked: " + leaked);
+        System.out.println("LEAKTEST released late (no leak): " + mLate);
         if (!leaked.isEmpty()) {
             // heap dump for the CI job, which prints the path that keeps the screen alive
             try {

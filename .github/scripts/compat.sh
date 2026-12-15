@@ -29,7 +29,8 @@ shot() {
 echo "Android API level: $SDK, model: $($T adb shell getprop ro.product.model | tr -d '\r')"
 $T adb logcat -G 8M >/dev/null 2>&1
 GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
-if $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
+# one retry: the emulator's package manager is sometimes still busy right after boot
+if $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
 [ "$SDK" -ge 33 ] && $T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 $T adb logcat -c
 
