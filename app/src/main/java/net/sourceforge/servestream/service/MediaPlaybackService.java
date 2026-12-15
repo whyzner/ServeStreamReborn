@@ -292,6 +292,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     sendBroadcast(i);
                 	removeStickyBroadcast(new Intent(START_DIALOG));
                     sendBroadcast(new Intent(STOP_DIALOG));
+                    try {
+                        mPreparedDuration = mPlayer.duration();
+                    } catch (RuntimeException e) {
+                        mPreparedDuration = -1;
+                    }
                     play();
                     notifyChange(META_CHANGED);
                     notifyChange(PLAYBACK_STARTED);
@@ -843,12 +848,15 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         if (path == null || !(path.startsWith("http") || path.startsWith("mms") || path.startsWith("rtsp"))) {
             return false;
         }
-        try {
-            return mPlayer == null || mPlayer.duration() <= 0;
-        } catch (RuntimeException e) {
-            return true;
-        }
+        // Decided from the length the player reported when the stream last started
+        // (0 or less: a live stream). Asking the player now, right after a failure,
+        // could read a stale length, and on an idle FFmpeg player the call itself
+        // posts a stray "invalid operation" error (-38) that ended playback.
+        return mPreparedDuration <= 0;
     }
+
+    /** Length reported when the current item started; -1 until it has started. */
+    private long mPreparedDuration = -1;
 
     private boolean pauseOnFocusLoss() {
         return mPreferences == null
@@ -1801,6 +1809,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 return;
             }
             stop(false);
+            mPreparedDuration = -1;
 
             // TODO is there a better place for this?
             //MusicUtils.clearAlbumArtCache();
