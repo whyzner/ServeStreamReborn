@@ -465,7 +465,13 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             } else if (CMDPREVIOUS.equals(cmd) || PREVIOUS_ACTION.equals(action)) {
                 userPrev();
             } else if (CMDTOGGLEPAUSE.equals(cmd) || TOGGLEPAUSE_ACTION.equals(action)) {
-            	if (intent.getBooleanExtra("from_connectivity_receiver", false) && !mPausedByConnectivityReceiver) {
+            	if (intent.getBooleanExtra("from_connectivity_receiver", false)) {
+            		// the network is back: resume only what a network drop paused, and
+            		// never pause a stream that was started again in the meantime
+            		if (mPausedByConnectivityReceiver && !isPlaying()) {
+            			play();
+            		}
+            		mPausedByConnectivityReceiver = false;
             		return;
             	}
             	
@@ -522,7 +528,12 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 } else if (CMDPREVIOUS.equals(cmd) || PREVIOUS_ACTION.equals(action)) {
                     userPrev();
                 } else if (CMDTOGGLEPAUSE.equals(cmd) || TOGGLEPAUSE_ACTION.equals(action)) {
-                    if (intent.getBooleanExtra("from_connectivity_receiver", false) && !mPausedByConnectivityReceiver) {
+                    if (intent.getBooleanExtra("from_connectivity_receiver", false)) {
+                        // resume only what a network drop paused (see the receiver above)
+                        if (mPausedByConnectivityReceiver && !isPlaying()) {
+                            play();
+                        }
+                        mPausedByConnectivityReceiver = false;
                         return super.onMediaButtonEvent(intent);
                     }
 
@@ -535,7 +546,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 } else if (CMDPAUSE.equals(cmd) || PAUSE_ACTION.equals(action)) {
                     if (intent.getBooleanExtra("from_connectivity_receiver", false) && isLiveNetworkStream()) {
                         // a live stream rides out the outage itself (scheduleLiveReconnect)
-                        return true;
+                        return super.onMediaButtonEvent(intent);
                     }
                     boolean wasPlaying = mIsSupposedToBePlaying;
 
