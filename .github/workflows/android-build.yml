@@ -309,7 +309,7 @@ jobs:
             echo "- 빌드 커밋: ${GITHUB_SHA::7} (브랜치 ${GITHUB_REF_NAME})"
             echo "- 상용 배포 감사 시험판. 정식 출시 전 실기기 확인용 (최신 릴리스로 표시하지 않음)"
           } > notes.md
-          bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (Modern·Classic 감사)" notes.md "$file"
+          bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (Modern·Classic 감사)" notes.md "$file" "ServeStream-"
 
   release:
     needs: smoke-test
