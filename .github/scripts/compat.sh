@@ -81,7 +81,16 @@ mkdir -p /tmp/webpage && cat > /tmp/webpage/index.html <<'HTML'
 <a href="song%201.mp3">song 1.mp3</a> <a href="live.pls">live.pls</a> <a href="http://stream.example/radio.m3u">radio</a>
 </body></html>
 HTML
-(cd /tmp/webpage && timeout 1500 python3 -m http.server 8766 >/dev/null 2>&1 &)
+# The server runs only around the web page step (at most 2 minutes): a server
+# still running when the script ends keeps the CI step waiting for it.
+WEB_PID=""
+web_server() {
+  [ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null
+  (cd /tmp/webpage && exec timeout 120 python3 -m http.server 8766 </dev/null >/dev/null 2>&1) &
+  WEB_PID=$!
+  sleep 2
+}
+trap '[ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null' EXIT
 
 run_checks() {
   GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
@@ -121,6 +130,7 @@ run_checks() {
   s=$(session_state); if [ "$s" = 3 ] || [ "$s" = 6 ]; then pass "media play key"; else fail "media play key" "(state $s)"; fi
   $T adb shell input keyevent 127
 
+  web_server
   $T adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8766/index.html" -n "$MAIN" >/dev/null 2>&1
   sleep 10
   shot compat_api${SDK}_webpage

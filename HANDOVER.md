@@ -255,3 +255,61 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 3. **실기기 Wi-Fi ↔ 모바일 데이터 전환**: 사용자 실기기 확인 대기. 새 시험 APK가 나오면 진행.
 4. 이번 수정은 아직 시험 APK·정식판으로 내지 않았다(작업 브랜치만).
 
+
+## 2026-12-15 Claude: 상용 배포 감사 (Classic·Modern)
+
+정식 상용 배포를 전제로 두 앱 전체를 감사하고 실제 수정·빌드·테스트까지 했다. 확정된 UI와 기존 기능은 바꾸지 않았다. 상세 보고서는 사용자에게 전달한 Claude 문서 "ServeStream Classic·Modern 정밀 감사 보고서"에 있고, 모든 수정은 두 앱 CHANGELOG의 '다음 버전 → 상용 배포 감사' 절에 적었다.
+
+### 브랜치
+
+| 앱 | 감사 시작 커밋 | 백업 브랜치 | 감사 브랜치 |
+| --- | --- | --- | --- |
+| Modern | `65ba771` (`codex/servestream-hls-handover`) | `backup/modern-20261215` | `audit/modern-20261215` |
+| Classic | `921d970` (`codex/classic-live-radio`) | `backup/classic-20261215` | `audit/classic-20261215` |
+
+- 시험판 APK는 `c7876a3`(Modern)·`209b59c`(Classic)에서 빌드했다. 그 뒤 커밋은 이 인수인계 기록과 호환성 검사 스크립트(웹 서버를 웹 페이지 단계에서만 띄움)뿐이다. Modern 버전 이름은 커밋 수로 정해져 이 브랜치를 다시 빌드하면 2.14.5가 된다.
+- `master`, `classic`, 기존 작업 브랜치에는 합치지 않았다. 합칠지는 사용자가 정한다.
+- 이 세션에서는 GitHub 릴리스·태그·브랜치 삭제가 막혀 있다(HTTP 403). 백업·감사 브랜치와 시험판은 남겨 두었다.
+
+### 고친 것 (요약)
+
+- 보안: 모든 인증서를 믿던 TLS 설정 제거(Android 기본 확인 + 사용자 인증서 + ISRG 루트), 방송 비밀번호는 같은 서버에만, file:// 리다이렉트 거부, XML 재생목록 XXE 차단, jsoup 1.8.1 제거(자체 링크 찾기 HtmlLinks), OpenSSL 3.0.15 → 3.5.10, FFmpeg 7.1.1 → 7.1.5, 로그·충돌 보고서에서 주소의 비밀번호·토큰 가림. 기기 보안 테스트로 수정 전 취약점 3개를 재현한 뒤 수정 후 통과 확인. OSV 취약점 4 → 0.
+- 재생: 늦게 끝난 확인 결과가 다른 방송을 틀던 경쟁 상태, FFmpeg 준비 멈춤 45초 감시, 재생 중 부분 절전 잠금, 생방송 재연결 판단을 시작 시점 길이로(-38 오류), 네트워크가 끊겨도 생방송은 일시정지하지 않고 기다렸다 재연결(이전에는 Classic MBC 비행기 모드 복구에서 멈춤), 네트워크 복구 신호는 끊김으로 멈춘 것만 재개.
+- 누수·튕김: 대화상자의 화면 정적 참조(재생 화면 누수), 재생 대기열 커서 닫기(super.close 누락), 재생목록 잘못된 항목·잘못된 % 주소·삭제된 방송 편집 화면 튕김, 리소스 없음 위험(Lint 치명) 등. Lint 치명 Modern 19 → 0, Classic 9 → 0.
+- 정리: Lint가 쓰지 않는다고 확인한 리소스, 죽은 클래스, IDE 설정 추적 해제, 번역 오류(러시아어 복수형 등).
+
+### 최종 검사 (GitHub Actions)
+
+| 검사 | Modern (`c7876a3`) | Classic (`209b59c`) |
+| --- | --- | --- |
+| 빌드·JVM 단위 테스트 | 25/25 | 25/25 |
+| Lint 치명, 치명+오류 | 0, 113 (감사 전 19, 206) | 0, 77 (감사 전 9, 162) |
+| 의존성 취약점(OSV, 라이브러리 63개) | 0 (감사 전 4) | 0 (감사 전 4) |
+| 기기 테스트 | 스모크 52/52, 화면 누수 0(화면 9개 모두 해제) | 기본 검사 20/20, 계측 11/11, 화면 누수 0 |
+| Android 5.0~15 호환성(11개 버전 × 11개 항목) | 121/121 | 121/121 |
+| 화면 12가지(바형·태블릿·폴더블) | 12/12 | 12/12 |
+| 생방송 7개(35초 재생, 비행기 모드 20초 뒤 복구, 토큰 만료 5번) | 7/7 | 7/7 |
+| StrictMode 닫지 않은 커서 | 14 → 0 | 2 → 0 |
+| 실행 | [감사 #49456398279](https://github.com/whyzner/ServeStreamReborn/actions/runs/49456398279), [생방송 #49456388840](https://github.com/whyzner/ServeStreamReborn/actions/runs/49456388840) | [감사 #49456417663](https://github.com/whyzner/ServeStreamReborn/actions/runs/49456417663), [생방송 #49456408186](https://github.com/whyzner/ServeStreamReborn/actions/runs/49456408186) |
+
+- 감사 전 기준선: Modern [#49400569982](https://github.com/whyzner/ServeStreamReborn/actions/runs/49400569982)(스모크 47/51: 보안 3개·화면 누수 실패), Classic [#49400575650](https://github.com/whyzner/ServeStreamReborn/actions/runs/49400575650)(계측 6/10: 같은 4개 실패).
+- 생방송 복구(최종): 네트워크가 돌아온 뒤 16~32초 안에 다시 재생되어 20초 이상 유지. API 방송은 복구 때 방송 API를 다시 불러 새 주소를 받음(1 → 2~3번). 토큰 만료 검사는 60초 만료 토큰 6개를 거치며 끊김 최대 5초.
+
+- Android 6.0(API 23) 에뮬레이터는 부팅 직후 스스로 프레임워크를 재시작할 때가 있다(앱 설치 전, system_server 번호 변경으로 확인. 최종 Classic 실행에서도 1575 → 2438). 감사 초반 17번 중 12번 실패의 원인이었고 감사 전에도 같았다. 호환성 검사는 이제 시스템이 30초 안정된 뒤 시작하고, 검사 중 Android 자체가 재시작되면 한 번 더 돌린다(첫 결과는 로그에 남김). API 29에서도 system_server가 자기 메모리 부족(ConfigUpdateInstallReceiver)으로 한 번 죽었다.
+
+### 시험판 `apk-test-20261215` (최신 릴리스로 표시하지 않음)
+
+| APK | 빌드 커밋 | 크기 | SHA-256 |
+| --- | --- | --- | --- |
+| [ServeStream-2.14.4.apk](https://github.com/whyzner/ServeStreamReborn/releases/download/apk-test-20261215/ServeStream-2.14.4.apk) (코드 344) | `c7876a3` | 58,025,215 | `ee965f1a501090d60253fe354ff3f6f2526673185dd83857a708dbbf567c9fe1` |
+| [ServeStreamClassic-1.0.9.apk](https://github.com/whyzner/ServeStreamReborn/releases/download/apk-test-20261215/ServeStreamClassic-1.0.9.apk) (코드 10) | `209b59c` | 56,050,761 | `1966b1911cecf8bf733be70aa77b5fb87e2b557ba54f1d6a3d18f1f2350a5be1` |
+
+- 게시된 파일을 GitHub API로 다시 내려받아 SHA-256을 확인했다. 서명은 v1+v2, 인증서 SHA-256 `c9e9fe1dee014483a38fc109f860e444cac984534ac6f4306647d629d8cbf5c8`로 기존 정식판(`v2.12.6`, `classic-v1.0.8`)과 같아 덮어 설치된다. debuggable=false, 네이티브 라이브러리 21개 모두 16KB 정렬, FFmpeg 7.1.5·OpenSSL 3.5.10 포함 확인.
+
+### 남은 일 (Codex에게)
+
+1. 실기기 확인(Fold8, X300 Ultra, 탭 S10 FE, X커버5): 시험판을 기존판 위에 설치해 재생, 메트로 화면, 알람, 백업·복원. 특히 생방송 중 Wi-Fi ↔ 모바일 데이터 전환과 지하철·엘리베이터 같은 짧은 끊김. 이번 수정으로 끊긴 동안 일시정지로 바뀌지 않고 재생 상태로 남은 채 다시 연결된다(의도한 변경).
+2. 장시간 재생: SBS 13시간 재생과 실제 토큰 만료 뒤 복구(CI는 60초 만료 가짜 API로만 확인).
+3. Android Auto(DHU), 블루투스 자동 재생(Android 8 이상 백그라운드 시작 제한, 기존 동작), 알람의 도즈 모드.
+4. 배포 결정(사용자): 저장소에 공개된 서명 키를 비공개 키로 바꿀지(바꾸면 재설치 필요), release 빌드·R8·AAB 전환, 감사 브랜치를 `master`·`classic`에 합칠지.
+5. 다음 개선 후보: FFmpeg 8.1 계열, 메인 스레드 DB·파일 작업(StrictMode 기록), 일본어·중국어 번역, 재생 대기열 목록의 앱 Context 사용(바꾸면 모양이 달라질 수 있어 보류).
