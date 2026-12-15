@@ -479,6 +479,11 @@ public class MediaPlaybackService extends Service implements
                     play();
                 }
             } else if (CMDPAUSE.equals(cmd) || PAUSE_ACTION.equals(action)) {
+            	if (intent.getBooleanExtra("from_connectivity_receiver", false) && isLiveNetworkStream()) {
+            		// a live stream rides out the outage itself: it waits for the network
+            		// and reopens (asking a station API again), see scheduleLiveReconnect()
+            		return;
+            	}
             	boolean wasPlaying = mIsSupposedToBePlaying;
             	
                 mKeepForegroundOnPause = intent.getBooleanExtra("from_connectivity_receiver", false);
@@ -531,6 +536,10 @@ public class MediaPlaybackService extends Service implements
                         play();
                     }
                 } else if (CMDPAUSE.equals(cmd) || PAUSE_ACTION.equals(action)) {
+                    if (intent.getBooleanExtra("from_connectivity_receiver", false) && isLiveNetworkStream()) {
+                        // a live stream rides out the outage itself (scheduleLiveReconnect)
+                        return true;
+                    }
                     boolean wasPlaying = mIsSupposedToBePlaying;
 
                     // a network drop pauses only briefly: keep the foreground service for the resume
@@ -688,6 +697,20 @@ public class MediaPlaybackService extends Service implements
 
     /** Length reported when the current item started; -1 until it has started. */
     private long mPreparedDuration = -1;
+
+    /**
+     * A live network stream that is meant to be playing. A network drop does
+     * not pause it: pausing switched the live reconnect off, and when the
+     * network came back in steps (mobile data, then Wi-Fi) the resume could
+     * miss and playback stayed stopped.
+     */
+    private boolean isLiveNetworkStream() {
+        if (!mIsSupposedToBePlaying || mPreparedDuration > 0) {
+            return false;
+        }
+        String path = mFileToPlay != null ? mFileToPlay : getMediaUri();
+        return path != null && (path.startsWith("http") || path.startsWith("mms") || path.startsWith("rtsp"));
+    }
 
     // ---- pause during phone and VoIP calls (no audio focus is held, see play()) ----
 
