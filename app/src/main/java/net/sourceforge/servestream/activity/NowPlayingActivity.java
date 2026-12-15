@@ -501,6 +501,11 @@ public class NowPlayingActivity extends ActionBarActivity implements
             makeNowPlayingCursor();
         }
         private void makeNowPlayingCursor() {
+            if (mCurrentPlaylistCursor != null) {
+                // a requery replaces the database cursor: close the old one instead of
+                // leaving it to the garbage collector (StrictMode LeakedClosable)
+                mCurrentPlaylistCursor.close();
+            }
             mCurrentPlaylistCursor = null;
             try {
                 mNowPlaying = mService.getQueue();
@@ -700,6 +705,9 @@ public class NowPlayingActivity extends ActionBarActivity implements
         		mCurrentPlaylistCursor.close();
         		mCurrentPlaylistCursor = null;
         	}
+        	// marks this cursor closed too: without it Android 11+ reported every queue
+        	// cursor as leaked when it was collected (StrictMode LeakedClosable)
+        	super.close();
         }
         
         private String [] mCols;

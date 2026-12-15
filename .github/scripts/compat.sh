@@ -42,6 +42,7 @@ ss_check() {
   if [ -n "$SS" ] && [ -n "$now" ] && [ "$now" != "$SS" ]; then
     echo "NOTE API $SDK: Android restarted its framework during '$1' (system_server $SS -> $now)"
     RESULTS="$RESULTS\nINFO  API $SDK Android framework restarted during '$1' (system_server $SS -> $now)"
+    RESTARTED=1
   fi
   [ -n "$now" ] && SS=$now
 }
@@ -54,55 +55,23 @@ shot() {
 
 echo "Android API level: $SDK, model: $($T adb shell getprop ro.product.model | tr -d '\r')"
 $T adb logcat -G 8M >/dev/null 2>&1
-# Let the system settle before the app is installed: the system_server process
+
+# Lets the system settle before the app is installed: the system_server process
 # must stay the same for 30 s (at most 2 minutes). A framework restart here
 # happens without the app and is reported as such.
-SS=$(sspid); first_ss=$SS; stable=0
-[ -n "$SS" ] && for i in $(seq 1 24); do
-  sleep 5; now=$(sspid)
-  if [ -n "$now" ] && [ "$now" = "$SS" ]; then stable=$((stable + 5)); else stable=0; [ -n "$now" ] && SS=$now; fi
-  [ $stable -ge 30 ] && break
-done
-echo "system_server before the checks: $first_ss -> $SS (stable ${stable}s)"
-if [ -n "$first_ss" ] && [ -n "$SS" ] && [ "$first_ss" != "$SS" ]; then
-  RESULTS="$RESULTS\nINFO  API $SDK Android framework restarted after boot before the app was installed (system_server $first_ss -> $SS)"
-fi
-GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
-# one retry: the emulator's package manager is sometimes still busy right after boot
-if $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
-[ "$SDK" -ge 33 ] && $T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
-ss_check "install"
-$T adb logcat -c
-
-out=$($T adb shell am start -W -n "$MAIN" 2>&1)
-sleep 6
-if echo "$out" | grep -q "Status: ok\|Complete" && alive; then pass "opens"; else fail "opens" "$(echo "$out" | tail -1)"; fi
-shot compat_api${SDK}_main
-ss_check "opens"
-
-$T adb shell am start -W -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n "$MAIN" >/dev/null 2>&1
-state=""; for i in $(seq 1 30); do state=$(session_state); [ "$state" = 3 ] && break; sleep 2; done
-if [ "$state" = 3 ]; then pass "plays a live stream"; else fail "plays a live stream" "(media session state ${state:-none})"; fi
-ss_check "plays a live stream"
-sleep 5
-shot compat_api${SDK}_player
-if $T adb shell dumpsys notification | grep -q "pkg=$PKG"; then pass "playback notification"; else fail "playback notification"; fi
-
-$T adb shell settings put system accelerometer_rotation 0
-$T adb shell settings put system user_rotation 1; sleep 5
-$T adb shell settings put system user_rotation 0; sleep 5
-if alive && [ "$(session_state)" = 3 ]; then pass "rotation while playing"; else fail "rotation while playing" "(state $(session_state))"; fi
-
-$T adb shell input keyevent KEYCODE_HOME; sleep 6
-if alive && [ "$(session_state)" = 3 ]; then pass "keeps playing in the background"; else fail "keeps playing in the background" "(state $(session_state))"; fi
-$T adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 4
-if alive; then pass "returns to the app"; else fail "returns to the app"; fi
-
-$T adb shell input keyevent 127; sleep 4   # media pause
-s=$(session_state); if [ "$s" = 2 ]; then pass "media pause key"; else fail "media pause key" "(state $s)"; fi
-$T adb shell input keyevent 126; sleep 6   # media play
-s=$(session_state); if [ "$s" = 3 ] || [ "$s" = 6 ]; then pass "media play key"; else fail "media play key" "(state $s)"; fi
-$T adb shell input keyevent 127
+settle() {
+  local first now stable=0
+  SS=$(sspid); first=$SS
+  [ -n "$SS" ] && for i in $(seq 1 24); do
+    sleep 5; now=$(sspid)
+    if [ -n "$now" ] && [ "$now" = "$SS" ]; then stable=$((stable + 5)); else stable=0; [ -n "$now" ] && SS=$now; fi
+    [ $stable -ge 30 ] && break
+  done
+  echo "system_server before the checks: $first -> $SS (stable ${stable}s)"
+  if [ -n "$first" ] && [ -n "$SS" ] && [ "$first" != "$SS" ]; then
+    RESULTS="$RESULTS\nINFO  API $SDK Android framework restarted by itself before the app was installed (system_server $first -> $SS)"
+  fi
+}
 
 # a web page with links: the app looks for stream links with its own HTML link
 # reader (checks it runs on this Android version); served from the runner (10.0.2.2)
@@ -112,21 +81,59 @@ mkdir -p /tmp/webpage && cat > /tmp/webpage/index.html <<'HTML'
 <a href="song%201.mp3">song 1.mp3</a> <a href="live.pls">live.pls</a> <a href="http://stream.example/radio.m3u">radio</a>
 </body></html>
 HTML
-(cd /tmp/webpage && timeout 120 python3 -m http.server 8766 >/dev/null 2>&1 &)
-sleep 2
-$T adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8766/index.html" -n "$MAIN" >/dev/null 2>&1
-sleep 10
-shot compat_api${SDK}_webpage
-if alive && [ "$(app_crashes)" = 0 ]; then pass "web page links"; else fail "web page links"; fi
-ss_check "the remaining checks"
+(cd /tmp/webpage && timeout 1500 python3 -m http.server 8766 >/dev/null 2>&1 &)
 
-crash=$(app_crashes)
-if [ "$crash" = 0 ]; then pass "no crash or ANR"; else fail "no crash or ANR" "($crash)"; fi
-# every crash in the log, the app's or not, for the record
-$T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in \|Fatal signal" | head -40
+run_checks() {
+  GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
+  # one retry: the emulator's package manager is sometimes still busy right after boot
+  if $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
+  [ "$SDK" -ge 33 ] && $T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+  ss_check "install"
+  $T adb logcat -c
 
-summary=$(printf '%b' "$RESULTS")
-if grep -q '^FAIL' <<< "$summary"; then
+  out=$($T adb shell am start -W -n "$MAIN" 2>&1)
+  sleep 6
+  if echo "$out" | grep -q "Status: ok\|Complete" && alive; then pass "opens"; else fail "opens" "$(echo "$out" | tail -1)"; fi
+  shot compat_api${SDK}_main
+  ss_check "opens"
+
+  $T adb shell am start -W -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n "$MAIN" >/dev/null 2>&1
+  state=""; for i in $(seq 1 30); do state=$(session_state); [ "$state" = 3 ] && break; sleep 2; done
+  if [ "$state" = 3 ]; then pass "plays a live stream"; else fail "plays a live stream" "(media session state ${state:-none})"; fi
+  ss_check "plays a live stream"
+  sleep 5
+  shot compat_api${SDK}_player
+  if $T adb shell dumpsys notification | grep -q "pkg=$PKG"; then pass "playback notification"; else fail "playback notification"; fi
+
+  $T adb shell settings put system accelerometer_rotation 0
+  $T adb shell settings put system user_rotation 1; sleep 5
+  $T adb shell settings put system user_rotation 0; sleep 5
+  if alive && [ "$(session_state)" = 3 ]; then pass "rotation while playing"; else fail "rotation while playing" "(state $(session_state))"; fi
+
+  $T adb shell input keyevent KEYCODE_HOME; sleep 6
+  if alive && [ "$(session_state)" = 3 ]; then pass "keeps playing in the background"; else fail "keeps playing in the background" "(state $(session_state))"; fi
+  $T adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 4
+  if alive; then pass "returns to the app"; else fail "returns to the app"; fi
+
+  $T adb shell input keyevent 127; sleep 4   # media pause
+  s=$(session_state); if [ "$s" = 2 ]; then pass "media pause key"; else fail "media pause key" "(state $s)"; fi
+  $T adb shell input keyevent 126; sleep 6   # media play
+  s=$(session_state); if [ "$s" = 3 ] || [ "$s" = 6 ]; then pass "media play key"; else fail "media play key" "(state $s)"; fi
+  $T adb shell input keyevent 127
+
+  $T adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8766/index.html" -n "$MAIN" >/dev/null 2>&1
+  sleep 10
+  shot compat_api${SDK}_webpage
+  if alive && [ "$(app_crashes)" = 0 ]; then pass "web page links"; else fail "web page links"; fi
+  ss_check "the remaining checks"
+
+  crash=$(app_crashes)
+  if [ "$crash" = 0 ]; then pass "no crash or ANR"; else fail "no crash or ANR" "($crash)"; fi
+  # every crash in the log, the app's or not, for the record
+  $T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in \|Fatal signal" | head -40
+}
+
+dump_logs() {
   echo "=====LOGCAT BEGIN====="
   $T adb logcat -d -v time | grep -E "servestream|MediaPlaybackService|MultiPlayer|FFmpeg|HTTPRequestTask|StreamPointer|AndroidRuntime|libc|DEBUG|ActivityManager: (START|Process|Killing|Start proc.*servestream)|ActivityTaskManager: START|lowmemorykiller|System now ready|Watchdog|WATCHDOG|Zygote|zygote|SystemServer|died|netd|init:" | grep -v "writeAudio\|MediaPlayerList\|Exported Denial" | tail -400
   # a crash or restart of the system itself
@@ -136,6 +143,30 @@ if grep -q '^FAIL' <<< "$summary"; then
     $T adb shell dumpsys dropbox --print $tag 2>/dev/null | head -60
   done
   echo "=====LOGCAT END====="
+}
+
+RESTARTED=0
+settle
+run_checks
+summary=$(printf '%b' "$RESULTS")
+if grep -q '^FAIL' <<< "$summary"; then
+  dump_logs
+  if [ "$RESTARTED" = 1 ]; then
+    # Android itself restarted its framework during the checks (every app is
+    # stopped then): the checks run once more and the second run decides.
+    # The first run's results stay in the report below.
+    echo "NOTE API $SDK: the checks run once more after the Android framework restart"
+    first=$summary
+    RESULTS="" RESTARTED=0
+    $T adb logcat -c
+    settle
+    run_checks
+    summary=$(printf '%b' "$RESULTS")
+    grep -q '^FAIL' <<< "$summary" && dump_logs
+    summary="$summary
+INFO  API $SDK first run (before the framework restart and the second run):
+$(sed 's/^/        /' <<< "$first")"
+  fi
 fi
 echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="
 grep -q '^FAIL' <<< "$summary" && exit 1
