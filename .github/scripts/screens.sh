@@ -6,6 +6,20 @@ PKG=${1:?package}
 STREAM=${STREAM:-https://stream1.rcast.net/73730}
 MAIN="$PKG/net.sourceforge.servestream.activity.MainActivity"
 T="timeout 60"
+# Crashes of the app itself: a Java crash ("FATAL EXCEPTION" then "Process: <pkg>,"),
+# an ANR, or a native crash (libc "Fatal signal" naming the app's process, or the
+# crash dump header ">>> <pkg> <<<"). A crash of another process, such as the
+# uiautomator tool, is not the app's.
+app_crashes() {
+  ${T:-} adb logcat -d 2>/dev/null | awk -v pkg="$PKG" '
+    BEGIN { comm = "(" substr(pkg, length(pkg) - 14) ")" }
+    /FATAL EXCEPTION/ { fe = NR }
+    fe && NR <= fe + 2 && index($0, "Process: " pkg ",") { n++; fe = 0 }
+    index($0, "ANR in " pkg " ") || index($0, "ANR in " pkg "\r") { n++ }
+    /Fatal signal/ && index($0, comm) { n++ }
+    index($0, ">>> " pkg " <<<") { n++ }
+    END { print n + 0 }'
+}
 APK=$(find apk -name '*.apk' | head -1)
 RESULTS=""
 # screenshots go into the job log; shrink them first when ImageMagick is there
@@ -48,7 +62,7 @@ while read -r name size dens <&3; do
   fi
   $T adb shell pidof $PKG >/dev/null || ok=0
   $T adb exec-out screencap -p > /tmp/screen_${name}_player.png; emit screen_${name}_player
-  crash=$($T adb logcat -d | grep -c "FATAL EXCEPTION")
+  crash=$(app_crashes)
   [ "$crash" = 0 ] || { ok=0; $T adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -20; }
   if [ $ok = 1 ]; then res=PASS; else res=FAIL; fi
   echo "CHECK screen $name ($size @ $dens dpi): $res"

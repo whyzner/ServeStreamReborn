@@ -6,6 +6,20 @@ APK=$(find apk -name '*.apk' | head -1)
 PKG=net.sourceforge.servestream
 STREAM="https://stream1.rcast.net/73730"
 T="timeout 60"
+# Crashes of the app itself: a Java crash ("FATAL EXCEPTION" then "Process: <pkg>,"),
+# an ANR, or a native crash (libc "Fatal signal" naming the app's process, or the
+# crash dump header ">>> <pkg> <<<"). A crash of another process, such as the
+# uiautomator tool, is not the app's.
+app_crashes() {
+  ${T:-} adb logcat -d 2>/dev/null | awk -v pkg="$PKG" '
+    BEGIN { comm = "(" substr(pkg, length(pkg) - 14) ")" }
+    /FATAL EXCEPTION/ { fe = NR }
+    fe && NR <= fe + 2 && index($0, "Process: " pkg ",") { n++; fe = 0 }
+    index($0, "ANR in " pkg " ") || index($0, "ANR in " pkg "\r") { n++ }
+    /Fatal signal/ && index($0, comm) { n++ }
+    index($0, ">>> " pkg " <<<") { n++ }
+    END { print n + 0 }'
+}
 RESULTS=""
 
 shot() {
@@ -189,7 +203,7 @@ echo "playback service records after stop: $svc"
 $T adb logcat -c
 $T adb shell input keyevent KEYCODE_MEDIA_PLAY
 sleep 6
-crash=$($T adb logcat -d | grep -c "FATAL EXCEPTION")
+crash=$(app_crashes)
 $T adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -30
 res="FAIL"; [ "$crash" = 0 ] && res="PASS"
 echo "CHECK late media button: crashes=$crash -> $res"

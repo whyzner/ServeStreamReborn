@@ -19,6 +19,32 @@ session_state() {
     mine && match($0, /state=PlaybackState [{]state=[A-Z_]*[(]?[0-9]+/) {
       s = substr($0, RSTART, RLENGTH); sub(/.*[^0-9]/, "", s); print s; exit }'
 }
+# Crashes of the app itself: a Java crash ("FATAL EXCEPTION" then "Process: <pkg>,"),
+# an ANR, or a native crash (libc "Fatal signal" naming the app's process, or the
+# crash dump header ">>> <pkg> <<<"). A crash of another process, such as the
+# uiautomator tool, is not the app's.
+app_crashes() {
+  ${T:-} adb logcat -d 2>/dev/null | awk -v pkg="$PKG" '
+    BEGIN { comm = "(" substr(pkg, length(pkg) - 14) ")" }
+    /FATAL EXCEPTION/ { fe = NR }
+    fe && NR <= fe + 2 && index($0, "Process: " pkg ",") { n++; fe = 0 }
+    index($0, "ANR in " pkg " ") || index($0, "ANR in " pkg "\r") { n++ }
+    /Fatal signal/ && index($0, comm) { n++ }
+    index($0, ">>> " pkg " <<<") { n++ }
+    END { print n + 0 }'
+}
+# Android's system_server process id: a change means Android restarted its
+# framework (every app is stopped then), which is noted separately from the app's results
+sspid() { { $T adb shell ps; $T adb shell ps -A 2>/dev/null; } | tr -d '\r' | awk '$NF == "system_server" {print $2; exit}'; }
+SS=""
+ss_check() {
+  local now; now=$(sspid)
+  if [ -n "$SS" ] && [ -n "$now" ] && [ "$now" != "$SS" ]; then
+    echo "NOTE API $SDK: Android restarted its framework during '$1' (system_server $SS -> $now)"
+    RESULTS="$RESULTS\nINFO  API $SDK Android framework restarted during '$1' (system_server $SS -> $now)"
+  fi
+  [ -n "$now" ] && SS=$now
+}
 shot() {
   $T adb exec-out screencap -p > "/tmp/$1.png" 2>/dev/null || $T adb shell screencap -p | sed 's/\r$//' > "/tmp/$1.png"
   local out="/tmp/$1.png"
@@ -28,20 +54,36 @@ shot() {
 
 echo "Android API level: $SDK, model: $($T adb shell getprop ro.product.model | tr -d '\r')"
 $T adb logcat -G 8M >/dev/null 2>&1
+# Let the system settle before the app is installed: the system_server process
+# must stay the same for 30 s (at most 2 minutes). A framework restart here
+# happens without the app and is reported as such.
+SS=$(sspid); first_ss=$SS; stable=0
+[ -n "$SS" ] && for i in $(seq 1 24); do
+  sleep 5; now=$(sspid)
+  if [ -n "$now" ] && [ "$now" = "$SS" ]; then stable=$((stable + 5)); else stable=0; [ -n "$now" ] && SS=$now; fi
+  [ $stable -ge 30 ] && break
+done
+echo "system_server before the checks: $first_ss -> $SS (stable ${stable}s)"
+if [ -n "$first_ss" ] && [ -n "$SS" ] && [ "$first_ss" != "$SS" ]; then
+  RESULTS="$RESULTS\nINFO  API $SDK Android framework restarted after boot before the app was installed (system_server $first_ss -> $SS)"
+fi
 GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
 # one retry: the emulator's package manager is sometimes still busy right after boot
 if $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
 [ "$SDK" -ge 33 ] && $T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+ss_check "install"
 $T adb logcat -c
 
 out=$($T adb shell am start -W -n "$MAIN" 2>&1)
 sleep 6
 if echo "$out" | grep -q "Status: ok\|Complete" && alive; then pass "opens"; else fail "opens" "$(echo "$out" | tail -1)"; fi
 shot compat_api${SDK}_main
+ss_check "opens"
 
 $T adb shell am start -W -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n "$MAIN" >/dev/null 2>&1
 state=""; for i in $(seq 1 30); do state=$(session_state); [ "$state" = 3 ] && break; sleep 2; done
 if [ "$state" = 3 ]; then pass "plays a live stream"; else fail "plays a live stream" "(media session state ${state:-none})"; fi
+ss_check "plays a live stream"
 sleep 5
 shot compat_api${SDK}_player
 if $T adb shell dumpsys notification | grep -q "pkg=$PKG"; then pass "playback notification"; else fail "playback notification"; fi
@@ -62,8 +104,8 @@ $T adb shell input keyevent 126; sleep 6   # media play
 s=$(session_state); if [ "$s" = 3 ] || [ "$s" = 6 ]; then pass "media play key"; else fail "media play key" "(state $s)"; fi
 $T adb shell input keyevent 127
 
-# a web page with links: the app looks for stream links with jsoup (checks the
-# library runs on this Android version); served from the runner (10.0.2.2)
+# a web page with links: the app looks for stream links with its own HTML link
+# reader (checks it runs on this Android version); served from the runner (10.0.2.2)
 mkdir -p /tmp/webpage && cat > /tmp/webpage/index.html <<'HTML'
 <!DOCTYPE html><html><head><title>Music</title></head><body>
 <h1>Index of /music</h1><a href="../">Parent</a>
@@ -75,17 +117,22 @@ sleep 2
 $T adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8766/index.html" -n "$MAIN" >/dev/null 2>&1
 sleep 10
 shot compat_api${SDK}_webpage
-if alive && ! $T adb logcat -d | grep -q "FATAL EXCEPTION"; then pass "web page links (jsoup)"; else fail "web page links (jsoup)"; fi
+if alive && [ "$(app_crashes)" = 0 ]; then pass "web page links"; else fail "web page links"; fi
+ss_check "the remaining checks"
 
-crash=$($T adb logcat -d | grep -c "FATAL EXCEPTION\|ANR in $PKG\|Fatal signal")
-if [ "$crash" = 0 ]; then pass "no crash or ANR"; else fail "no crash or ANR" "($crash)"; $T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in $PKG\|Fatal signal" | head -40; fi
+crash=$(app_crashes)
+if [ "$crash" = 0 ]; then pass "no crash or ANR"; else fail "no crash or ANR" "($crash)"; fi
+# every crash in the log, the app's or not, for the record
+$T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in \|Fatal signal" | head -40
 
 summary=$(printf '%b' "$RESULTS")
 if grep -q '^FAIL' <<< "$summary"; then
   echo "=====LOGCAT BEGIN====="
-  $T adb logcat -d -v time | grep -E "servestream|MediaPlaybackService|MultiPlayer|FFmpeg|HTTPRequestTask|StreamPointer|AndroidRuntime|libc|DEBUG|ActivityManager: (START|Process|Killing|Start proc.*servestream)|ActivityTaskManager: START|lowmemorykiller|System now ready" | grep -v "writeAudio\|MediaPlayerList\|Exported Denial" | tail -400
-  # a crash of the system itself (seen as a restart of the whole emulator)
-  for tag in system_server_crash system_server_native_crash SYSTEM_TOMBSTONE data_app_crash data_app_native_crash; do
+  $T adb logcat -d -v time | grep -E "servestream|MediaPlaybackService|MultiPlayer|FFmpeg|HTTPRequestTask|StreamPointer|AndroidRuntime|libc|DEBUG|ActivityManager: (START|Process|Killing|Start proc.*servestream)|ActivityTaskManager: START|lowmemorykiller|System now ready|Watchdog|WATCHDOG|Zygote|zygote|SystemServer|died|netd|init:" | grep -v "writeAudio\|MediaPlayerList\|Exported Denial" | tail -400
+  # a crash or restart of the system itself
+  echo "--- dropbox entries:"
+  $T adb shell dumpsys dropbox 2>/dev/null | tr -d '\r' | grep -E "^[0-9]{4}-[0-9]{2}-[0-9]{2} " | tail -40
+  for tag in system_server_crash system_server_native_crash system_server_watchdog system_server_anr SYSTEM_RESTART SYSTEM_TOMBSTONE data_app_crash data_app_native_crash; do
     $T adb shell dumpsys dropbox --print $tag 2>/dev/null | head -60
   done
   echo "=====LOGCAT END====="

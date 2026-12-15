@@ -219,23 +219,33 @@ sleep 20
 device shell cmd connectivity airplane-mode disable >/dev/null 2>&1 ||
     { device shell svc wifi enable; device shell svc data enable; } >/dev/null 2>&1 || true
 report 'Network back on'
+# Within 120 s after the network returns, playback (session playing, original
+# URL kept, audio started) must hold for 20 s in a row. A drop inside that
+# window starts the 20 s again: a live stream keeps playing its buffer through
+# a short outage and may stop once more while it reconnects after the network
+# is back, which is the recovery itself. Each drop is reported.
+network_back=$SECONDS
 deadline=$((SECONDS + 120))
+held_since='' drops=0 was_playing=''
 playing=0 original=0 audio=0
-until check_playback; do
+while :; do
+    if check_playback; then
+        [[ -n $held_since ]] || held_since=$SECONDS
+        was_playing=1
+        (( SECONDS - held_since >= 20 )) && break
+    else
+        if [[ -n $was_playing ]]; then
+            drops=$((drops + 1))
+            report "Playback stopped $((SECONDS - network_back))s after the network returned (playing=$playing original_url=$original audio_started=$audio)"
+        fi
+        held_since='' was_playing=''
+    fi
     if (( SECONDS >= deadline )); then
         log_recovery_failure
-        fail "Playback did not recover within 120 seconds after the network returned (playing=$playing original_url=$original audio_started=$audio)"
+        fail "Playback did not recover and hold 20 seconds within 120 seconds after the network returned (playing=$playing original_url=$original audio_started=$audio)"
     fi
     sleep 3
 done
-recovered_after=$((120 - (deadline - SECONDS)))
-deadline=$((SECONDS + 20))
-while (( SECONDS < deadline )); do
-    sleep 5
-    if ! check_playback; then
-        log_recovery_failure
-        fail "Playback did not hold 20 seconds after recovering (playing=$playing original_url=$original audio_started=$audio)"
-    fi
-done
+recovered_after=$((held_since - network_back))
 after=$(api_requests)
-report "PASS $station — recovered about ${recovered_after}s after the network returned and held 20 s; API requests $before -> $after"
+report "PASS $station — playing again about ${recovered_after}s after the network returned and held 20 s ($drops stop(s) while reconnecting); API requests $before -> $after"
