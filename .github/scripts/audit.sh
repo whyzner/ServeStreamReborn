@@ -91,14 +91,11 @@ for abi in /tmp/apklib/lib/*; do
   echo "  $(basename $abi): $(ls $abi | tr '\n' ' ')"
 done
 A64=/tmp/apklib/lib/arm64-v8a
+# versions built into the libraries (whole version strings only: a format string
+# such as "Lavf57.%d.%d" in the demuxer code is not the library's version)
 for f in "$A64"/*.so; do
-  v=$(strings "$f" | grep -m1 -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ |^Lavf[0-9]|^Lavc[0-9]|^Lavu[0-9]|^Lsws[0-9]|^Lswr[0-9]' || true)
+  v=$(strings "$f" | grep -E '^(Lavf|Lavc|Lavu|Lsws|Lswr)[0-9]+\.[0-9]+\.[0-9]+$|^FFmpeg version [0-9.]+$|^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | sort -u | tr '\n' ';' || true)
   [ -n "$v" ] && echo "  $(basename $f): $v"
 done
 grep -hE '^(FFMPEG|OPENSSL)_VERSION=' app/src/main/ffmpeg/build_ffmpeg_modern.sh
-echo "===== AUDIT: jar API use (Android 5-6 have no java.util.function / stream)"
-for j in $(find ~/.gradle/caches -name 'jsoup-*.jar' 2>/dev/null | sort -u | head -3); do
-  rm -rf /tmp/jarx && mkdir -p /tmp/jarx && unzip -q -o "$j" -d /tmp/jarx
-  echo "  $(basename $j): $(grep -rl 'java/util/function\|java/util/stream' /tmp/jarx --include=*.class | wc -l) classes reference java.util.function/stream"
-done
 echo "===== AUDIT: end"
