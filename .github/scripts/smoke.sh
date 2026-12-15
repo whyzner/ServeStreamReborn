@@ -150,10 +150,11 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
         $PKG.test/net.sourceforge.servestream.AuditTestRunner 2>&1)
   echo "$out" | tail -n 30
   res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
+  # the leak verdict comes from the heap dump the test leaves behind
+  case "$m" in LeakTest*) bash .github/scripts/leak_trace.sh || res="FAIL" ;; esac
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
-  case "$m" in LeakTest*) [ "$res" = FAIL ] && { echo "$out" > /tmp/leaktest.log; bash .github/scripts/leak_trace.sh /tmp/leaktest.log; } ;; esac
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
