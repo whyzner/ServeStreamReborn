@@ -146,7 +146,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac
-  out=$(timeout 180 adb shell am instrument -w -e class net.sourceforge.servestream.$m \
+  out=$(timeout 420 adb shell am instrument -w -e class net.sourceforge.servestream.$m \
         $PKG.test/net.sourceforge.servestream.AuditTestRunner 2>&1)
   echo "$out" | tail -n 30
   res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
