@@ -313,9 +313,11 @@ jobs:
           bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (Modern·Classic 감사)" notes.md "$file" "ServeStreamClassic-"
 
   release:
+    # A push publishes only in a private repository; a public one publishes
+    # only from a manual run with publish_release (see publish-release.sh).
     if: >-
       github.ref == 'refs/heads/classic' && !inputs.live_radio &&
-      (github.event_name == 'push' || inputs.publish_release)
+      ((github.event_name == 'push' && github.event.repository.private) || inputs.publish_release)
     needs: check
     runs-on: ubuntu-latest
     permissions:
@@ -338,6 +340,7 @@ jobs:
       - name: Publish release (ServeStream Classic)
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLIC_RELEASE_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
         shell: bash
         run: |
           set -eu
