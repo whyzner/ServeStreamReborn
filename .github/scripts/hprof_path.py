@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Shortest path from a GC root to every live instance of a class in an
 Android .hprof heap dump (weak, soft and phantom referents are not followed).
-usage: hprof_path.py <file.hprof> <fully.qualified.ClassName>"""
+usage: hprof_path.py <file.hprof> <fully.qualified.ClassName> [...]
+Exit status 1 when any instance is reachable through strong references."""
 import struct, sys
 from collections import deque
 
 data = open(sys.argv[1], 'rb').read()
-target_name = sys.argv[2]
+target_names = set(sys.argv[2:])
 p = data.index(b'\0') + 1
 ID = struct.unpack('>I', data[p:p + 4])[0]; p += 12
 fmt_id = '>I' if ID == 4 else '>Q'
@@ -71,8 +72,9 @@ while p < n:
 
 def cname(c): return strings.get(class_name.get(c), '?%x' % c)
 ref_class = [c for c in classes if cname(c) == 'java.lang.ref.Reference']
-targets = [o for o, (c, _, _) in inst.items() if cname(c) == target_name]
-print('HPROF: %d instances, %d classes, %d roots; %d live %s' % (len(inst), len(classes), len(roots), len(targets), target_name))
+targets = [o for o, (c, _, _) in inst.items() if cname(c) in target_names]
+print('HPROF: %d instances, %d classes, %d roots; %d instance(s) of the %d screen classes in the heap'
+      % (len(inst), len(classes), len(roots), len(targets), len(target_names)))
 if not targets:
     sys.exit(0)
 
@@ -124,9 +126,10 @@ for t in found:
     while prev[o] is not None:
         par, via = prev[o]; chain.append((par, via)); o = par
     chain.reverse()
-    print('PATH to %s @%x (root: %s %s)' % (target_name, t, roots.get(o), label(o)))
+    print('PATH to %s @%x (root: %s %s)' % (label(t), t, roots.get(o), label(o)))
     for par, via in chain:
         print('    %s  --%s-->' % (label(par), via))
-    print('    %s' % target_name)
+    print('    %s' % label(t))
 for t in want:
-    print('no strong path from a root to @%x (only weakly reachable or awaiting GC)' % t)
+    print('no strong path to %s @%x: not held by anything (only weakly/softly reachable or awaiting collection)' % (label(t), t))
+sys.exit(1 if found else 0)

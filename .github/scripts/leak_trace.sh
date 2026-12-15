@@ -1,11 +1,14 @@
 #!/bin/bash
-# Prints the reference path that keeps a closed screen in memory, from the heap
-# dump LeakTest writes when it finds a leak. usage: leak_trace.sh <test output file>
+# Leak verdict from the heap dump LeakTest writes after closing every screen:
+# an instance reachable through strong references from a GC root is a leak
+# (printed with its path, exit 1); instances nothing holds are not.
 T="timeout 120"
-$T adb pull /sdcard/Download/leak.hprof /tmp/leak.hprof >/dev/null 2>&1 || { echo "LEAKTRACE: no heap dump"; exit 0; }
-names=$(grep -o "[A-Za-z]*Activity: [0-9]* of" "$1" 2>/dev/null | cut -d: -f1 | sort -u)
+$T adb pull /sdcard/Download/leak.hprof /tmp/leak.hprof >/dev/null 2>&1 || { echo "LEAKTRACE: no heap dump"; exit 1; }
+P=net.sourceforge.servestream.activity
 echo "=====LEAKTRACE BEGIN====="
-for n in $names; do
-  timeout 900 python3 .github/scripts/hprof_path.py /tmp/leak.hprof "net.sourceforge.servestream.activity.$n" 2>&1 | head -60
-done
+timeout 900 python3 .github/scripts/hprof_path.py /tmp/leak.hprof $P.MainActivity $P.MediaPlayerActivity $P.SettingsActivity \
+  $P.AboutActivity $P.AddUrlActivity $P.NowPlayingActivity $P.BluetoothOptionsActivity $P.AlarmClockActivity $P.SetAlarmActivity 2>&1 | head -80
+rc=${PIPESTATUS[0]}
 echo "=====LEAKTRACE END====="
+[ "$rc" = 0 ] && echo "LEAKTRACE: no screen is held by a strong reference" || echo "LEAKTRACE: LEAK (see paths above)"
+exit $rc
