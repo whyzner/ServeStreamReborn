@@ -19,8 +19,12 @@ name=$(basename -- "$asset")
 [[ -f $notes && ( $make_latest == true || $make_latest == false ) ]] || fail 'Invalid release notes or latest option'
 
 api="repos/$repo"
-[[ $(gh api "$api" --jq '.private and .visibility == "private"') == true ]] ||
-    fail 'GitHub must report the repository as private'
+# A public repository publishes only from a manual run that asked for it
+# (publish_release); a push alone never puts a release in front of everyone.
+if [[ $(gh api "$api" --jq '.private and .visibility == "private"') != true &&
+      ${PUBLIC_RELEASE_APPROVED:-false} != true ]]; then
+    fail 'The repository is public: publish a release only from a manual run with publish_release'
+fi
 
 # Check the exact tag in case an existing tag would override target_commitish.
 tag_ref="refs/tags/$tag"

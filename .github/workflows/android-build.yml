@@ -313,9 +313,11 @@ jobs:
 
   release:
     needs: smoke-test
+    # A push publishes only in a private repository; a public one publishes
+    # only from a manual run with publish_release (see publish-release.sh).
     if: >-
       github.ref == 'refs/heads/master' && !inputs.live_radio &&
-      (github.event_name == 'push' || inputs.publish_release)
+      ((github.event_name == 'push' && github.event.repository.private) || inputs.publish_release)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -341,6 +343,7 @@ jobs:
       - name: Publish release (versioned APK)
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLIC_RELEASE_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
         shell: bash
         run: |
           set -eu
