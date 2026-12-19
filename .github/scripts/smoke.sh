@@ -136,6 +136,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "ClassicThemeTest#metroNowPlaying Metro: playing shows now playing (LIVE, pause, queue)" \
          "ClassicThemeTest#metroWideLikePhone Metro: foldable and tablet (both ways) one section like the phone, now playing fills the screen, phone landscape buttons not cut off" \
          "ClassicThemeTest#metroSwipeAndFold Metro: swipe between sections, tab kept when unfolding" \
+         "ClassicThemeTest#metroNowPlayingAfterStateSaved Metro: a station finishing to open while the app is in the background (no crash, now playing on return)" \
          "ClassicThemeTest#settingsWidgetsInEveryTheme Settings: switches and drop-down boxes in every theme" \
          "ClassicThemeTest#metroStationTabsAndFavorites Metro: all / favourites / recent tabs, star, backup keeps it" \
          "ClassicThemeTest#realThemeIsApplied Theme: real look applied (status display, fields)" \
