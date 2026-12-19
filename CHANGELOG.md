@@ -5,6 +5,9 @@
 
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
+## 다음 버전 (아직 발행 안 함)
+- Metro 테마: 방송을 여는 중에 홈으로 나가거나 화면을 끄면, 열기가 끝나는 순간 "Can not perform this action after onSaveInstanceState"로 앱이 튕기던 문제 수정. 앱이 뒤에 있는 동안의 화면 전환(재생 중·폴더 열기)은 미뤘다가 앱으로 돌아오면 적용 (사용자 크래시 보고 2026-12-19). 기기 테스트 metroNowPlayingAfterStateSaved 추가
+
 ## 2.14.6 (2026-12-15)
 감사 브랜치 `audit/modern-20261215`(작업 브랜치 `codex/servestream-hls-handover`와 상용 배포 감사)를 정식 발행 (사용자 요청).
 

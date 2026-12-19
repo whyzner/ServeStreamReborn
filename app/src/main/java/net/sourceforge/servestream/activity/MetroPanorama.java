@@ -129,7 +129,25 @@ class MetroPanorama {
         return section == STATIONS || section == NOW_PLAYING;
     }
 
+    /**
+     * A change asked for after the activity saved its state (a station that
+     * finished opening while the app was in the background): fragments can't
+     * change then, so it runs when the activity resumes.
+     */
+    private Runnable mPending;
+
+    void resumePending() {
+        Runnable r = mPending;
+        mPending = null;
+        if (r != null) r.run();
+    }
+
     void show(int section, int direction) {
+        if (mFm.isStateSaved()) {
+            final int s = section;
+            mPending = () -> show(s, 0);
+            return;
+        }
         mSection = section;
         sShown = section;
         View dual = mActivity.findViewById(R.id.metro_dual);
@@ -219,6 +237,10 @@ class MetroPanorama {
 
     /** A station address turned out to be a folder: browse it inside explore. */
     void browse(String uri) {
+        if (mFm.isStateSaved()) {
+            mPending = () -> browse(uri);
+            return;
+        }
         Fragment old = mFm.findFragmentByTag(BROWSE_TAG);
         FragmentTransaction ft = mFm.beginTransaction();
         if (old != null) ft.remove(old);

@@ -767,4 +767,61 @@ public class ClassicThemeTest {
             assertTrue(theme + ": theme / language have no drop-down box", found[1] > 0);
         }
     }
+
+    /**
+     * A station that finishes opening after the app went to the background used
+     * to crash the Metro screen (IllegalStateException: Can not perform this action
+     * after onSaveInstanceState). The switch to "now playing" now waits for the
+     * app to come back.
+     */
+    @Test
+    public void metroNowPlayingAfterStateSaved() throws Exception {
+        setTheme("metro_dark");
+        final MainActivity main = (MainActivity) start(MainActivity.class);
+        inst.waitForIdleSync();
+        SystemClock.sleep(2500);
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                main.metroShow(0);
+            }
+        });
+        inst.getUiAutomation().executeShellCommand("input keyevent KEYCODE_HOME").close();
+        final boolean[] saved = new boolean[1];
+        for (int i = 0; i < 40 && !saved[0]; i++) {
+            SystemClock.sleep(250);
+            inst.runOnMainSync(new Runnable() {
+                public void run() {
+                    saved[0] = main.getSupportFragmentManager().isStateSaved();
+                }
+            });
+        }
+        assertTrue("activity state was not saved after leaving the app", saved[0]);
+        final Throwable[] err = new Throwable[1];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                try {
+                    // what a station that just finished opening does
+                    main.startActivity(new android.content.Intent(main,
+                            net.sourceforge.servestream.activity.MediaPlayerActivity.class));
+                } catch (Throwable t) {
+                    err[0] = t;
+                }
+            }
+        });
+        assertTrue("switching to now playing in the background: " + err[0], err[0] == null);
+        inst.getTargetContext().startActivity(new android.content.Intent(inst.getTargetContext(), MainActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        final int[] section = new int[] {-1};
+        for (int i = 0; i < 40 && section[0] != 1; i++) {
+            SystemClock.sleep(250);
+            inst.runOnMainSync(new Runnable() {
+                public void run() {
+                    section[0] = main.metroSection();
+                }
+            });
+        }
+        screenshot("metro_now_playing_after_resume");
+        assertEquals("now playing not shown after coming back", 1, section[0]);
+        finish(main);
+    }
 }

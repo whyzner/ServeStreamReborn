@@ -325,6 +325,13 @@ public class MainActivity extends AppCompatActivity implements
     }
 
     @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        // a section change that came while the app was in the background
+        if (mPanorama != null) mPanorama.resumePending();
+    }
+
+    @Override
     public void startActivity(Intent intent) {
         // Metro panorama: the player is the "now playing" section here
         if (mPanorama != null && intent.getComponent() != null
