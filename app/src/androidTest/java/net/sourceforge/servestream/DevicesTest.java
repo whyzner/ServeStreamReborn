@@ -18,6 +18,9 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -37,6 +40,7 @@ import net.sourceforge.servestream.activity.MainActivity;
 import net.sourceforge.servestream.activity.SettingsActivity;
 import net.sourceforge.servestream.alarm.Alarm;
 import net.sourceforge.servestream.alarm.AlarmInitReceiver;
+import net.sourceforge.servestream.alarm.AlarmKlaxon;
 import net.sourceforge.servestream.alarm.AlarmReceiver;
 import net.sourceforge.servestream.alarm.Alarms;
 import net.sourceforge.servestream.fragment.SettingsFragment;
@@ -209,6 +213,43 @@ public class DevicesTest {
             Alarms.deleteAlarm(ctx, alarm.id);
         }
         assertEquals("test alarm left behind", -1, waitForAlarm(am, -1));
+    }
+
+    /**
+     * An alarm whose station was deleted (or is not in a restored backup) rings
+     * with the alarm sound; the app used to crash at the moment it should ring.
+     */
+    @Test
+    public void alarmWhoseStationIsGoneStillRings() throws Exception {
+        Alarm alarm = new Alarm();
+        alarm.id = 987654;
+        alarm.enabled = true;
+        alarm.alert = 987654321; // no such station
+        alarm.vibrate = false;
+        alarm.label = "DevicesTest";
+        Intent klaxon = new Intent(Alarms.ALARM_ALERT_ACTION).setClass(ctx, AlarmKlaxon.class)
+                .putExtra(Alarms.ALARM_INTENT_EXTRA, alarm);
+        androidx.core.content.ContextCompat.startForegroundService(ctx, klaxon);
+        try {
+            AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            boolean ringing = false;
+            long end = SystemClock.elapsedRealtime() + 15000;
+            while (!ringing && SystemClock.elapsedRealtime() < end) {
+                SystemClock.sleep(500);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    for (AudioPlaybackConfiguration c : audio.getActivePlaybackConfigurations()) {
+                        ringing |= c.getAudioAttributes().getUsage() == AudioAttributes.USAGE_ALARM;
+                    }
+                }
+            }
+            // older Android cannot list players: still here (no crash) is the check
+            if (Build.VERSION.SDK_INT >= 26) {
+                assertTrue("no alarm sound", ringing);
+            }
+        } finally {
+            ctx.stopService(new Intent(ctx, AlarmKlaxon.class));
+            SystemClock.sleep(1000);
+        }
     }
 
     // ------------------------------------------------------------ missing apps

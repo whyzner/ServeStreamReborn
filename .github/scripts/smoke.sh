@@ -159,6 +159,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "SecurityTest#trustedHttpsStationStillConnects Security: normal https station still connects" \
          "SecurityTest#xmlPlaylistCannotReadLocalFiles Security: XML playlist with an external entity refused before parsing" \
          "DevicesTest#alarmsComeBackAfterRestartAndForceStop Devices: alarm back after restart, time zone change and force stop (app opened)" \
+         "DevicesTest#alarmWhoseStationIsGoneStillRings Devices: alarm whose station was deleted rings with the alarm sound (no crash)" \
          "DevicesTest#equalizerAppIsFound Devices: equalizer app visible to the app (Android 11+ package visibility)" \
          "DevicesTest#missingPickerOrShareAppDoesNotCrash Devices: no file picker / share app: message instead of a crash" \
          "DevicesTest#aboutPageWithoutWebView Devices: About page without WebView shown as text" \

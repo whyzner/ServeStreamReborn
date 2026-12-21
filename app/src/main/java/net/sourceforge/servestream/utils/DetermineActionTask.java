@@ -60,7 +60,16 @@ public class DetermineActionTask extends AsyncTask<Void, Void, Void> {
 	}
 
 	private void processUri() {
+		if (getUri() == null) {
+			// nothing to open (a station that was deleted)
+			mAction = URL_ACTION_UNDETERMINED;
+			return;
+		}
 		AbsTransport transport = TransportFactory.getTransport(getUri().getProtocol());
+		if (transport == null) {
+			mAction = URL_ACTION_UNDETERMINED;
+			return;
+		}
 		transport.setUri(getUri());
 		
 		try {
@@ -87,7 +96,7 @@ public class DetermineActionTask extends AsyncTask<Void, Void, Void> {
 			}
 		} catch (ProtocolException ex) {
 			// Ugly workaround to avoid HttpURLConnection issues in KitKat
-			if (ex.getMessage().equals("Unexpected status line: ICY 200 OK")) {
+			if ("Unexpected status line: ICY 200 OK".equals(ex.getMessage())) {
 				mAction = URL_ACTION_PLAY;
 				mList = MusicUtils.storeFile(mContext, getUri().getScrubbedUri().toString());
 			} else {

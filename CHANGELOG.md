@@ -18,6 +18,7 @@
 - https: Android 5~6에서 Let's Encrypt 인증서를 쓰는 서버(재생목록·방송 API·로고)에 연결되지 않던 문제 수정 (인증서 확인은 그대로)
 - Android 5~6: 지우거나 바꾼 알람이 상태 표시줄·시계에 예전 시각으로 남던 문제 수정
 - 아랍어·페르시아어 등에서 서버 주소의 포트 번호가 그 나라 숫자로 바뀌어 보이던 것 수정
+- 알람: 알람에 고른 방송을 지웠거나 백업에 그 방송이 없으면, 알람이 울릴 때 앱이 튕기던 문제 수정. 이제 휴대폰의 알람 소리(없으면 앱의 소리)로 울림
 
 ### 자세한 변경 내역
 - 알람 다시 예약: 새 수신기 AlarmInitReceiver (BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, MY_PACKAGE_REPLACED, 권한 RECEIVE_BOOT_COMPLETED). 다음 알람을 예약만 하고 재생은 시작하지 않음 (Android 15는 부팅 신호에서 미디어 재생 서비스 시작을 막음)
@@ -34,8 +35,11 @@
 - 오디오: AudioTrack에 4~48 kHz만 넘기고 FFmpeg 리샘플러가 맞춤 (스트림이 중간에 표본률을 바꿔도 따라감). 최소 버퍼 크기를 기기가 알려 주지 않으면(음수) 0.25초로 계산. 트랙 생성 실패·초기화 실패면 null로 두고 재생 시작 때 오류로 알림. 한 번에 버퍼보다 큰 오디오 프레임은 나눠 씀 (전에는 예외가 남은 채 Java를 불러 앱이 멈출 수 있었음)
 - Let's Encrypt: Android 7.0 미만은 앱의 network_security_config를 읽지 않아 ISRG Root X1/X2가 없었음. 이 버전에서만 https 연결마다 기기 인증서(시스템+사용자) + ISRG 루트 두 개로 확인 (LegacyTrust; 재생목록·방송 API·리다이렉트, 로고, 다운로드 재생, 웹 페이지 읽기). 2026-05부터 기본인 Let's Encrypt "Y" 체인(Root YR/YE의 X1·X2 교차 서명)도 같은 루트로 확인됨
 - UriBean 설명의 String.format 두 곳을 문자열 연결로 (기본 로캘이 아랍어 등이면 숫자가 바뀜)
+- 알람이 울릴 때 방송을 찾지 못하면(UriBean null) DetermineActionTask가 백그라운드에서 NullPointerException으로 앱을 멈추던 것: AlarmKlaxon은 기본 알람 소리 → 앱의 fallbackring 순으로 울리고, DetermineActionTask는 주소가 없거나 모르는 형식이면 "판단 불가"로 끝냄. "ICY 200 OK" 예외 메시지가 없을 때의 NullPointerException도 막음
 - 조선말(ko-KP) 안내 문구는 기존 용어(장치·응용프로그람)로
-- 자동 검사 추가: 기기 테스트 DevicesTest 9개 (알람 복원, 이퀄라이저 앱 보임, 선택기·공유 앱 없음, WebView 없음, Wi-Fi 없음, 기기의 옛 문자 코드, EUC-KR·이모지 태그, 384/96/22.05/3 kHz 재생 속도, Let's Encrypt 사이트와 만료 인증서 거부), JVM 단위 테스트 TextDecoderUnitTest 9개
+- 자동 검사 추가: 기기 테스트 DevicesTest 10개 (알람 복원, 방송이 지워진 알람, 이퀄라이저 앱 보임, 선택기·공유 앱 없음, WebView 없음, Wi-Fi 없음, 기기의 옛 문자 코드, EUC-KR·이모지 태그, 384/96/22.05/3 kHz 재생 속도, Let's Encrypt 사이트와 만료 인증서 거부), JVM 단위 테스트 TextDecoderUnitTest 9개
+- 기기 테스트는 테스트마다 새 프로세스로 실행 (WebView를 끄는 테스트가 다른 테스트에 영향 주지 않게). 실패하면 그 테스트의 로그를 함께 남김. 표본률 테스트는 파일을 경로로 열어 길이를 비교 (파일 설명자는 파이프처럼 읽혀 길이를 알 수 없음)
+- 화면 검사에 글자 크기 130%·200%(작은 휴대폰·가로 포함)와 가장 큰 화면 크기 추가
 - 호환성 검사를 Android 5.0~17 전 버전(18개: API 21~37, 8.1은 기본 이미지, Android 16 16KB 페이지 기기 포함)으로 늘리고 버전마다 DevicesTest도 실행. 돌릴 수 없는 테스트는 통과가 아닌 SKIP(이유 포함)으로 표시
 
 ## 2.14.9 (2026-12-19)
