@@ -995,11 +995,14 @@ net_sourceforge_servestream_media_FFmpegMediaPlayer_release(JNIEnv *env, jobject
     //decVideoSurfaceRef(env, thiz);
     MediaPlayer* mp = setMediaPlayer(env, thiz, 0);
     if (mp != NULL) {
-        // this prevents native callbacks after the object is released
-    	JNIMediaPlayerListener *listener = (JNIMediaPlayerListener *) mp->getListener();
-    	delete listener;
-        mp->setListener(0);
+        // Stop the prepare and decoder threads first: they call into the listener
+        // (audio writes, events) until they end. Deleting the listener first let a
+        // last audio write use its freed JNI references: "JNI ERROR (app bug)" and
+        // an abort when a player was released while it was still decoding.
         mp->disconnect();
+    	JNIMediaPlayerListener *listener = (JNIMediaPlayerListener *) mp->getListener();
+        mp->setListener(0);
+    	delete listener;
         
         delete mp;
         setMediaPlayer(env, thiz, 0);

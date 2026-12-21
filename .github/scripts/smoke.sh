@@ -167,6 +167,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "DevicesTest#oldCodePagesOnThisAndroid Text: old code pages (EUC-KR, CP949, Shift_JIS, GBK, Big5, 1251, 1252) on this Android" \
          "DevicesTest#tagsInOldCodePagesAndEmojiAreRead Text: EUC-KR and emoji tags read by the tag reader and the player" \
          "DevicesTest#unusualSampleRatesPlayAtTheRightSpeed Audio: 384 / 96 / 22.05 / 3 kHz files play at the right speed" \
+         "DevicesTest#releaseWhilePlayingDoesNotCrash Audio: closing or switching the player while it decodes (no crash)" \
          "DevicesTest#letsEncryptSitesOpen HTTPS: Let's Encrypt sites open, expired certificate refused"; do
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac

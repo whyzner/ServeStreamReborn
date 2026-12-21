@@ -570,6 +570,36 @@ public class DevicesTest {
         assertTrue(report.toString(), ok);
     }
 
+    /**
+     * Stopping, switching or closing a station while the player is still
+     * decoding: the player used to free what its audio thread was still using
+     * and the app aborted ("JNI ERROR (app bug)", seen on Android 5.1).
+     */
+    @Test
+    public void releaseWhilePlayingDoesNotCrash() throws Exception {
+        Method byPath = FFmpegMediaPlayer.class.getDeclaredMethod("_setDataSource",
+                String.class, String[].class, String[].class);
+        byPath.setAccessible(true);
+        File f = wav("long.wav", 48000, 2, 8.0);
+        try {
+            for (int i = 0; i < 12; i++) {
+                FFmpegMediaPlayer p = new FFmpegMediaPlayer();
+                byPath.invoke(p, f.getAbsolutePath(), null, null);
+                p.prepare();
+                p.start();
+                SystemClock.sleep(40L * i);
+                if (i % 3 == 1) {
+                    p.pause();
+                } else if (i % 3 == 2) {
+                    p.reset();
+                }
+                p.release();
+            }
+        } finally {
+            f.delete();
+        }
+    }
+
     // ------------------------------------------------------------ Let's Encrypt on old Android
 
     private int responseCode(String address) throws IOException {
