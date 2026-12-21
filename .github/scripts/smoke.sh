@@ -170,6 +170,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac
+  $T adb logcat -c
   out=$(timeout 420 adb shell am instrument -w -r -e class net.sourceforge.servestream.$m \
         $PKG.test/net.sourceforge.servestream.AuditTestRunner 2>&1 | tr -d '\r')
   echo "$out" | grep -vE "^INSTRUMENTATION_STATUS: (class|current|id|numtests)=" | tail -n 30
@@ -182,6 +183,9 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   case "$m" in LeakTest*) bash .github/scripts/leak_trace.sh || res="FAIL" ;; esac
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
+  if [ "$res" = FAIL ]; then
+    $T adb logcat -d -v brief | grep -E "DevicesTest|AndroidRuntime|FATAL|Fatal signal|ActivityManager: (Killing|Force|Process .* has died)|WebView|FFmpeg|TAG  " | tail -60
+  fi
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
 done
 
@@ -222,6 +226,25 @@ $T adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -30
 res="FAIL"; [ "$crash" = 0 ] && res="PASS"
 echo "CHECK late media button: crashes=$crash -> $res"
 RESULTS="$RESULTS\n$res  media button after service shutdown: no crash"
+$T adb shell input keyevent KEYCODE_MEDIA_PAUSE
+
+# --- media button while the app is idle (player stopped, app in the background long
+# enough for Android's background limits): does the button still start the player?
+$T adb shell am start -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n $PKG/.activity.MainActivity
+sleep 20
+$T adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 3
+$T adb shell input keyevent KEYCODE_HOME; sleep 3
+$T adb shell am stopservice -n $PKG/.service.MediaPlaybackService; sleep 6
+$T adb shell am make-uid-idle $PKG; sleep 2
+$T adb logcat -c
+$T adb shell input keyevent KEYCODE_MEDIA_PLAY
+sleep 20
+idle_play=$(audio_playing)
+refused=$($T adb logcat -d | grep -c "Service start not allowed\|Not allowed to start service\|Unable to send startService\|ForegroundServiceStartNotAllowed")
+svc=$($T adb shell dumpsys activity services $PKG | grep -c "MediaPlaybackService")
+$T adb logcat -d | grep -iE "ServiceStarter|not allowed|MediaButton|startForeground" | head -20
+echo "CHECK media button while idle: audio_started=$idle_play service_records=$svc refused=$refused"
+RESULTS="$RESULTS\nINFO  media button while the app is idle: playing=$idle_play, service records=$svc, refused starts in log=$refused"
 $T adb shell input keyevent KEYCODE_MEDIA_PAUSE
 
 $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null

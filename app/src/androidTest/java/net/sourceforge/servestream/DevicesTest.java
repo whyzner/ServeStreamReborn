@@ -269,19 +269,17 @@ public class DevicesTest {
         String out = shell("pm disable-user --user 0 " + pkg);
         Log.i(TAG, "disable " + pkg + ": " + out.trim());
         try {
-            SystemClock.sleep(3000);
-            final boolean[] works = {false};
-            inst.runOnMainSync(new Runnable() {
-                public void run() {
-                    try {
-                        new WebView(ctx).destroy();
-                        works[0] = true;
-                    } catch (Throwable t) {
-                        Log.i(TAG, "WebView unavailable as intended: " + t);
-                    }
-                }
-            });
-            assumeFalse("WebView still works (another one took over)", works[0]);
+            // wait until Android has no WebView any more; nothing here loads WebView
+            // into this process (Android stops processes using a WebView that goes away)
+            PackageInfo now = WebView.getCurrentWebViewPackage();
+            long end = SystemClock.elapsedRealtime() + 20000;
+            while (now != null && pkg.equals(now.packageName) && SystemClock.elapsedRealtime() < end) {
+                SystemClock.sleep(500);
+                now = WebView.getCurrentWebViewPackage();
+            }
+            Log.i(TAG, "WebView package now: " + (now == null ? "none" : now.packageName));
+            assumeTrue("WebView could not be turned off here", now == null || !pkg.equals(now.packageName));
+            assumeTrue("another WebView took over: " + (now == null ? "" : now.packageName), now == null);
 
             final Activity a = open(AboutActivity.class);
             try {
@@ -485,9 +483,16 @@ public class DevicesTest {
      * Rates Android's audio track refuses (above 48 kHz on some devices and
      * Android 5, anything above 192 kHz or below 4 kHz everywhere) play at the
      * right speed instead of failing or playing too fast or slow.
+     * The files are opened by path (FFmpeg's seekable file access): a file
+     * descriptor is read as a pipe, which has no duration to compare with.
      */
     @Test
     public void unusualSampleRatesPlayAtTheRightSpeed() throws Exception {
+        Method byPath = FFmpegMediaPlayer.class.getDeclaredMethod("_setDataSource",
+                String.class, String[].class, String[].class);
+        byPath.setAccessible(true);
+        StringBuilder report = new StringBuilder();
+        boolean ok = true;
         for (int rate : new int[] {384000, 96000, 22050, 3000}) {
             File f = wav("rate" + rate + ".wav", rate, 2, 3.0);
             final CountDownLatch done = new CountDownLatch(1);
@@ -500,22 +505,28 @@ public class DevicesTest {
                     done.countDown();
                     return true;
                 });
-                p.setDataSource(f.getAbsolutePath());
+                byPath.invoke(p, f.getAbsolutePath(), null, null);
                 p.prepare();
                 int duration = p.getDuration();
                 long start = SystemClock.elapsedRealtime();
                 p.start();
-                assertTrue(rate + " Hz: did not finish", done.await(40, TimeUnit.SECONDS));
+                boolean finished = done.await(40, TimeUnit.SECONDS);
                 long took = SystemClock.elapsedRealtime() - start;
-                Log.i(TAG, rate + " Hz: duration " + duration + " ms, played in " + took + " ms");
-                assertEquals(rate + " Hz: player error", 0, error.get());
-                assertTrue(rate + " Hz: duration " + duration + " ms", Math.abs(duration - 3000) <= 150);
-                assertTrue(rate + " Hz: played in " + took + " ms instead of about 3000", took >= 1500 && took <= 6500);
+                boolean good = finished && error.get() == 0
+                        && Math.abs(duration - 3000) <= 150
+                        && took >= 1500 && took <= 6500;
+                ok &= good;
+                String line = rate + " Hz: duration " + duration + " ms, played in " + took + " ms"
+                        + (finished ? "" : " (did not finish)") + (error.get() != 0 ? " (error " + error.get() + ")" : "")
+                        + (good ? "" : "  <-- wrong");
+                Log.i(TAG, line);
+                report.append(line).append("; ");
             } finally {
                 p.release();
                 f.delete();
             }
         }
+        assertTrue(report.toString(), ok);
     }
 
     // ------------------------------------------------------------ Let's Encrypt on old Android

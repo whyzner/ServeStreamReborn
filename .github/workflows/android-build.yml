@@ -231,7 +231,8 @@ jobs:
           - api: 36
             target: google_apis_ps16k
             note: ' (16 KB pages)'
-          - api: 37
+          # Android 17's SDK packages are named android-37.0
+          - api: '37.0'
     steps:
       - name: Checkout source
         uses: actions/checkout@v4

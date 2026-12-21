@@ -53,7 +53,7 @@ shot() {
   echo "=====SHOT $1 BEGIN====="; base64 -w 3000 "$out"; echo "=====SHOT $1 END====="
 }
 
-echo "Android API level: $SDK, model: $($T adb shell getprop ro.product.model | tr -d '\r')"
+echo "Android API level: $SDK, model: $($T adb shell getprop ro.product.model | tr -d '\r'), memory page size: $($T adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r')"
 $T adb logcat -G 8M >/dev/null 2>&1
 
 # Lets the system settle before the app is installed: the system_server process
@@ -145,36 +145,25 @@ run_checks() {
 
 # The app's own device tests for what differs between Android versions (alarms
 # after a restart or force stop, missing apps, text in old code pages, unusual
-# sample rates, Let's Encrypt on old Android). One line per test: PASS, FAIL,
-# or SKIP when the test cannot run on this version (it says why).
+# sample rates, Let's Encrypt on old Android), one test per process. One line
+# per test: PASS, FAIL, or SKIP when the test cannot run on this version (it
+# says why).
 device_tests() {
-  local tapk out
+  local tapk lines l
   tapk=$(find testapk -name '*.apk' 2>/dev/null | head -1)
   if [ -z "$tapk" ]; then RESULTS="$RESULTS\nINFO  API $SDK device tests not run (no test APK)"; return; fi
   if ! { $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1 || { sleep 10; $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1; }; }; then
     fail "device tests: install the test APK" "$(tail -1 /tmp/install-test.log)"; return
   fi
-  out=$(timeout 900 adb shell am instrument -w -r -e class net.sourceforge.servestream.DevicesTest \
-        "$PKG.test/net.sourceforge.servestream.AuditTestRunner" 2>&1 | tr -d '\r')
-  echo "$out" | grep -E "^INSTRUMENTATION_STATUS: (test|stack)=|^INSTRUMENTATION_STATUS_CODE|^INSTRUMENTATION_RESULT|^INSTRUMENTATION_CODE|^OK \(|^FAILURES|^Tests run|^(java|junit|org\.junit)[.a-zA-Z]*(Error|Exception)" | head -120
-  local seen=0 name code why
-  while IFS='|' read -r name code why; do
-    [ -z "$name" ] && continue
-    seen=1
-    case "$code" in
-      0) pass "device test $name" ;;
-      -4) echo "CHECK API $SDK device test $name: SKIP $why"; RESULTS="$RESULTS\nSKIP  API $SDK device test $name ($why)" ;;
-      *) fail "device test $name" "$why" ;;
+  lines=$(bash .github/scripts/device_tests.sh "$PKG" 2>&1)
+  echo "$lines"
+  while IFS= read -r l; do
+    case "$l" in
+      "PASS  device test "*) pass "${l#PASS  }" ;;
+      "SKIP  device test "*) echo "CHECK API $SDK ${l#SKIP  }: SKIP"; RESULTS="$RESULTS\nSKIP  API $SDK ${l#SKIP  }" ;;
+      "FAIL  device test"*) fail "${l#FAIL  }" ;;
     esac
-  done < <(awk '
-      /^INSTRUMENTATION_STATUS: test=/ { name = substr($0, index($0, "=") + 1) }
-      /^INSTRUMENTATION_STATUS: stack=/ { why = substr($0, index($0, "=") + 1) }
-      /^INSTRUMENTATION_STATUS_CODE: / { if ($2 != 1) { gsub(/\|/, "/", why); print name "|" $2 "|" substr(why, 1, 200) }; why = "" }' <<< "$out")
-  if grep -q "Process crashed\|shortMsg=" <<< "$out"; then
-    fail "device tests" "(the app process stopped: $(grep -m1 'shortMsg=' <<< "$out"))"
-  elif [ "$seen" = 0 ]; then
-    fail "device tests" "(no results: $(tail -2 <<< "$out" | tr '\n' ' '))"
-  fi
+  done <<< "$lines"
 }
 
 dump_logs() {

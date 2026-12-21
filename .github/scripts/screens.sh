@@ -31,7 +31,9 @@ emit() {
 $T adb install -r -g "$APK" >/dev/null
 $T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 $T adb shell settings put system accelerometer_rotation 0
-# name size density
+# name size density [font scale]: the last rows are the accessibility settings
+# many people use (large and largest text up to 200 % on Android 14+, largest
+# display size), which other makers' phones ship with by default too
 SIZES="small_phone 720x1280 320
 phone 1080x2400 420
 large_phone 1440x3200 560
@@ -43,11 +45,17 @@ small_tablet 1200x1920 240
 fold_inner 2208x1840 420
 fold_inner_port 1840x2208 420
 fold_cover 904x2316 420
-fold_cover_land 2316x904 420"
+fold_cover_land 2316x904 420
+phone_font130 1080x2400 420 1.3
+phone_font200 1080x2400 420 2.0
+small_phone_font200 720x1280 320 2.0
+phone_display_largest 1080x2400 546
+small_phone_land_font200 1280x720 320 2.0"
 first=1
 # read the list on its own descriptor: adb shell would swallow standard input
-while read -r name size dens <&3; do
-  $T adb shell wm size "$size"; $T adb shell wm density "$dens"; sleep 3
+while read -r name size dens font <&3; do
+  $T adb shell wm size "$size"; $T adb shell wm density "$dens"
+  $T adb shell settings put system font_scale "${font:-1.0}"; sleep 3
   $T adb logcat -c
   $T adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 5
   ok=1
@@ -65,11 +73,11 @@ while read -r name size dens <&3; do
   crash=$(app_crashes)
   [ "$crash" = 0 ] || { ok=0; $T adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -20; }
   if [ $ok = 1 ]; then res=PASS; else res=FAIL; fi
-  echo "CHECK screen $name ($size @ $dens dpi): $res"
-  RESULTS="$RESULTS\n$res  screen $name $size @ ${dens}dpi"
+  echo "CHECK screen $name ($size @ $dens dpi, text ${font:-1.0}x): $res"
+  RESULTS="$RESULTS\n$res  screen $name $size @ ${dens}dpi, text ${font:-1.0}x"
   $T adb shell input keyevent KEYCODE_BACK; sleep 1
 done 3<<< "$SIZES"
-$T adb shell wm size reset; $T adb shell wm density reset
+$T adb shell wm size reset; $T adb shell wm density reset; $T adb shell settings put system font_scale 1.0
 summary=$(printf '%b' "$RESULTS")
 echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="
 grep -q '^FAIL' <<< "$summary" && exit 1
