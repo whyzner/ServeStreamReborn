@@ -21,6 +21,8 @@ for n in $names; do
   out=$(timeout 600 adb shell am instrument -w -r -e class "$CLASS#$n" "$RUNNER" 2>&1 | tr -d '\r')
   code=$(sed -n 's/^INSTRUMENTATION_STATUS_CODE: //p' <<< "$out" | grep -v '^1$' | tail -1)
   why=$(sed -n 's/^INSTRUMENTATION_STATUS: stack=//p' <<< "$out" | head -1 | cut -c1-240)
+  # what the test noted (timings, packages, charsets), passed or not
+  adb logcat -d -v brief -s DevicesTest:I 2>/dev/null | grep "DevicesTest" | sed 's/^/      note: /' | cut -c1-260 | tail -8
   case "$code" in
     0) echo "PASS  device test $n" ;;
     -4) echo "SKIP  device test $n (${why#org.junit.AssumptionViolatedException: })" ;;
