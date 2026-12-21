@@ -251,5 +251,6 @@
     <string name="restore_done">Restored %d new stations.</string>
     <string name="restore_failed">Restore failed.</string>
     <string name="menu_volume">Volume</string>
+    <string name="no_app_for_action">No app on this device can do this.</string>
 </resources>
 

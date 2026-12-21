@@ -73,6 +73,7 @@ public class MainActivity extends AppCompatActivity implements
 	protected void onCreate(Bundle savedInstanceState) {
 		//setTheme(UserPreferences.getTheme());
 		super.onCreate(savedInstanceState);
+		net.sourceforge.servestream.alarm.Alarms.restoreOnce(this);
 		setContentView(R.layout.activity_main);
 		// Back handling through the dispatcher so it keeps working when
 		// Android delivers back only as a gesture (predictive back). Same

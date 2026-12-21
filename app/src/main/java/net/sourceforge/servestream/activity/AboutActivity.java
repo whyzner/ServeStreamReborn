@@ -31,25 +31,64 @@ public class AboutActivity extends ActionBarActivity {
 	public void onCreate(Bundle savedInstanceState) {
         setTheme(UserPreferences.getTheme());
 		super.onCreate(savedInstanceState);
-		setContentView(R.layout.activity_about);	
-		
-		ActionBar actionBar = getSupportActionBar();
-		actionBar.setDisplayHomeAsUpEnabled(true);
-		
-		WebView webview = (WebView) findViewById(R.id.about_webview);
-		// the page comes from the app's assets (still allowed); no other local files or providers
-		webview.getSettings().setAllowFileAccess(false);
-		webview.getSettings().setAllowContentAccess(false);
-		webview.setWebViewClient(new WebViewClient() {
+		try {
+			setContentView(R.layout.activity_about);
 
-			@Override
-			public boolean shouldOverrideUrlLoading(WebView view, String url) {
-				view.loadUrl(url);
-				return false;
+			WebView webview = (WebView) findViewById(R.id.about_webview);
+			// the page comes from the app's assets (still allowed); no other local files or providers
+			webview.getSettings().setAllowFileAccess(false);
+			webview.getSettings().setAllowContentAccess(false);
+			webview.setWebViewClient(new WebViewClient() {
+
+				@Override
+				public boolean shouldOverrideUrlLoading(WebView view, String url) {
+					view.loadUrl(url);
+					return false;
+				}
+
+			});
+			webview.loadUrl("file:///android_asset/about.html");
+		} catch (RuntimeException | LinkageError e) {
+			String html;
+			try {
+				java.io.InputStream in = getAssets().open("about.html");
+				java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+				byte[] buf = new byte[4096];
+				int n;
+				while ((n = in.read(buf)) > 0) {
+					out.write(buf, 0, n);
+				}
+				in.close();
+				html = out.toString("UTF-8");
+			} catch (java.io.IOException io) {
+				html = "ServeStream " + net.sourceforge.servestream.BuildConfig.VERSION_NAME;
 			}
-			
-		});
-		webview.loadUrl("file:///android_asset/about.html");
+			showAsText(html, e);
+		}
+
+		ActionBar actionBar = getSupportActionBar();
+		if (actionBar != null) {
+			actionBar.setDisplayHomeAsUpEnabled(true);
+		}
+	}
+
+	/**
+	 * No usable WebView on this device (none installed, turned off or being
+	 * updated: TV boxes, stripped-down systems, app containers). Inflating the
+	 * page crashed the app there; it now shows the same page as plain text.
+	 */
+	private void showAsText(String html, Throwable why) {
+		android.util.Log.w("AboutActivity", "No WebView, showing the page as text: " + why);
+		String body = html.replaceAll("(?is)<head.*?</head>|<style.*?</style>|<script.*?</script>", "");
+		android.widget.TextView text = new android.widget.TextView(this);
+		int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+		text.setPadding(pad, pad, pad, pad);
+		// selectable text, links not clickable: a device without WebView often has no browser either
+		text.setTextIsSelectable(true);
+		text.setText(androidx.core.text.HtmlCompat.fromHtml(body, androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT));
+		android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+		scroll.addView(text);
+		setContentView(scroll);
 	}
 	
 	@Override

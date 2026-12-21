@@ -290,7 +290,8 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
         		if (url.getProtocol().equalsIgnoreCase("http")) {
         			conn = (HttpURLConnection) url.openConnection();
         		} else if (url.getProtocol().equalsIgnoreCase("https")) {
-        			conn = (HttpsURLConnection) url.openConnection();        		
+        			conn = (HttpsURLConnection) url.openConnection();
+        			net.sourceforge.servestream.transport.LegacyTrust.apply(conn);        		
         		}
     	
         		if (conn == null) {

@@ -2,6 +2,38 @@
 
 화면과 사용 방식(UX)은 Material 3 개편 직전 그대로, 버그만 고칩니다.
 
+## 다음 버전 (작업 중, 2026-12-21)
+브랜치 `compat/classic-devices-20261221`: 제조사·기기 종류·Android 버전·호환 계층(HarmonyOS 등)에 따라 달라지는 부분을 깊게 점검 (사용자 요청 2026-12-21). 화면과 사용 방식은 그대로, 버그만 고침.
+
+### 주요 개선사항
+- 알람: 휴대폰을 다시 켜거나(재부팅·밤사이 업데이트), 시간·시간대가 바뀌거나, 앱을 업데이트한 뒤에도 알람이 울림 (전에는 재부팅하면 알람이 사라졌음)
+- 알람: 샤오미·화웨이·아너·오포·비보 등의 메모리 정리·절전 기능이나 "강제 종료"로 지워진 알람을 앱을 열 때 되살림
+- 이퀄라이저: Android 11 이상에서 이퀄라이저 메뉴가 나오지 않던 문제 수정 (삼성 SoundAlive, MusicFX 등)
+- 튕김 수정: 파일 선택기·공유·브라우저·이퀄라이저·WebView·Wi-Fi가 없는 기기(TV 박스, Android Go 폰, 일부 태블릿, HarmonyOS 등의 앱 컨테이너)에서 백업·복원·공유·정보 화면·재생 시작 때 튕기던 문제. 이제 "이 기기에는 이 작업을 할 수 있는 앱이 없습니다" 안내를 보여 주거나 없는 대로 동작
+- 방송 제목·태그: 한국어(EUC-KR/CP949)·일본어·중국어·러시아어 등 옛 문자 코드로 보내는 방송의 제목이 깨지던 문제와, 그런 제목이나 이모지 때문에 일부 기기·에뮬레이터에서 앱이 강제 종료될 수 있던 문제 수정 (기기 언어에 맞는 문자 코드로 읽음)
+- 소리: 96 kHz 이상 고음질 파일·방송이나 4 kHz 미만의 드문 파일이 기기(특히 Android 5)에 따라 재생되지 않던 문제 → 48 kHz로 바꿔 제 속도로 재생. 기기가 오디오 출력을 내주지 않으면 소리 없는 "재생 중" 대신 다른 재생기로 다시 시도
+- https: Android 5~6에서 Let's Encrypt 인증서를 쓰는 서버(재생목록·방송 API·로고)에 연결되지 않던 문제 수정 (인증서 확인은 그대로)
+- Android 5~6: 지우거나 바꾼 알람이 상태 표시줄·시계에 예전 시각으로 남던 문제 수정
+- 아랍어·페르시아어 등에서 서버 주소의 포트 번호가 그 나라 숫자로 바뀌어 보이던 것 수정
+
+### 자세한 변경 내역
+- 알람 다시 예약: 새 수신기 AlarmInitReceiver (BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, MY_PACKAGE_REPLACED, 권한 RECEIVE_BOOT_COMPLETED). 다음 알람을 예약만 하고 재생은 시작하지 않음 (Android 15는 부팅 신호에서 미디어 재생 서비스 시작을 막음)
+- 강제 종료 대비: 앱을 열 때(프로세스마다 한 번) 다음 알람을 백그라운드 스레드에서 다시 예약 (Alarms.restoreOnce). 30분 넘게 지난 다시 울림은 지금처럼 무시
+- Android 5~6: 알람을 바꾸거나 지울 때, 예약에 쓴 PendingIntent를 찾아(FLAG_NO_CREATE) 취소. 새 PendingIntent로 취소하던 기존 방식은 Android 7 미만에서 예약이 남았음
+- 정확한 알람 권한 화면(Alarms & reminders)이 없는 기기는 앱 정보 화면을 열고, 그것도 없으면 안내
+- 이퀄라이저: 매니페스트에 `<queries>`(DISPLAY_AUDIO_EFFECT_CONTROL_PANEL) 추가. 메뉴를 만든 뒤 이퀄라이저 앱이 꺼진 경우도 안내
+- 없는 앱 대비: SafeIntents 도우미. 백업은 파일 선택기가 없으면 안내, 복원은 시스템 선택기 → 다른 파일 앱(GET_CONTENT) → 안내 순. 공유 3곳
+- 정보 화면: WebView가 없거나 꺼졌거나 업데이트 중이면 같은 내용을 글자로 보여 줌 (전에는 화면을 여는 순간 튕김). 링크는 누를 수 없게(브라우저도 없을 수 있음)
+- Wi-Fi 없는 기기: WifiManager가 없으면 Wi-Fi 잠금 없이 재생 (전에는 재생 서비스 시작 때 NullPointerException). WifiManager는 애플리케이션 컨텍스트에서 가져옴 (Android 7 미만 메모리 누수)
+- 블루투스 없는 기기도 설치되게 `uses-feature android.hardware.bluetooth required=false`
+- 문자 코드: 새 TextDecoder. 올바른 UTF-8(BOM 제외)이면 UTF-8, 아니면 기기 언어의 옛 코드(한국어 CP949→EUC-KR, 일본어 Windows-31J/Shift_JIS/EUC-JP, 중국어 간체 GB18030/GBK, 번체 Big5-HKSCS/Big5, 키릴 windows-1251/KOI8-R, 중·동유럽 1250, 그리스어 1253, 터키어 1254, 히브리어 1255, 아랍어 1256, 발트 1257, 베트남어 1258, 태국어 874), 그다음 windows-1252, 마지막 ISO-8859-1
+- JNI: FFmpeg 태그·ICY 제목을 NewStringUTF에 바이트째 넘기던 것을 TextDecoder로 바꿈. CheckJNI가 켜진 기기·에뮬레이터에서 잘못된 UTF-8이나 4바이트 문자(이모지)가 앱을 멈추던 원인 (태그 읽기·재생기 메타데이터 모두)
+- 오디오: AudioTrack에 4~48 kHz만 넘기고 FFmpeg 리샘플러가 맞춤 (스트림이 중간에 표본률을 바꿔도 따라감). 최소 버퍼 크기를 기기가 알려 주지 않으면(음수) 0.25초로 계산. 트랙 생성 실패·초기화 실패면 null로 두고 재생 시작 때 오류로 알림. 한 번에 버퍼보다 큰 오디오 프레임은 나눠 씀 (전에는 예외가 남은 채 Java를 불러 앱이 멈출 수 있었음)
+- Let's Encrypt: Android 7.0 미만은 앱의 network_security_config를 읽지 않아 ISRG Root X1/X2가 없었음. 이 버전에서만 https 연결마다 기기 인증서(시스템+사용자) + ISRG 루트 두 개로 확인 (LegacyTrust; 재생목록·방송 API·리다이렉트, 로고, 다운로드 재생, 웹 페이지 읽기). 2026-05부터 기본인 Let's Encrypt "Y" 체인(Root YR/YE의 X1·X2 교차 서명)도 같은 루트로 확인됨
+- UriBean 설명의 String.format 두 곳을 문자열 연결로 (기본 로캘이 아랍어 등이면 숫자가 바뀜)
+- 자동 검사 추가: 기기 테스트 DevicesTest 9개 (알람 복원, 이퀄라이저 앱 보임, 선택기·공유 앱 없음, WebView 없음, Wi-Fi 없음, 기기의 옛 문자 코드, EUC-KR·이모지 태그, 384/96/22.05/3 kHz 재생 속도, Let's Encrypt 사이트와 만료 인증서 거부), JVM 단위 테스트 TextDecoderUnitTest 9개
+- 호환성 검사를 Android 5.0~17 전 버전(18개: API 21~37, 8.1은 기본 이미지, Android 16 16KB 페이지 기기 포함)으로 늘리고 버전마다 DevicesTest도 실행. 돌릴 수 없는 테스트는 통과가 아닌 SKIP(이유 포함)으로 표시
+
 ## 1.0.9 (2026-12-15)
 감사 브랜치 `audit/classic-20261215`(작업 브랜치 `codex/classic-live-radio`와 상용 배포 감사)를 정식 발행 (사용자 요청).
 

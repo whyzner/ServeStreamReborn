@@ -69,7 +69,8 @@ public class WebpageParser {
     		if (mURL.getProtocol().equalsIgnoreCase("http")) {
     			conn = (HttpURLConnection) mURL.openConnection();
     		} else if (mURL.getProtocol().equalsIgnoreCase("https")) {
-    			conn = (HttpsURLConnection) mURL.openConnection();        		
+    			conn = (HttpsURLConnection) mURL.openConnection();
+    			net.sourceforge.servestream.transport.LegacyTrust.apply(conn);        		
     		}
     	
     		conn.setRequestProperty("User-Agent", "ServeStream");

@@ -55,6 +55,7 @@ static void close_audio(State *state)
 	state->swr_in_fmt = -1;
 	state->swr_in_rate = 0;
 	state->swr_in_channels = 0;
+	state->swr_out_rate = 0;
 }
 
 int decode_interrupt_cb(void *opaque) {
@@ -311,7 +312,8 @@ static int ensure_swr(State *state, AVFrame *frame)
 
 	av_channel_layout_default(&out_layout, state->swr_out_channels > 0 ? state->swr_out_channels : (in_ch > 2 ? 2 : in_ch));
 
-	int ret = swr_alloc_set_opts2(&state->swr_ctx, &out_layout, AV_SAMPLE_FMT_S16, frame->sample_rate,
+	int out_rate = state->swr_out_rate > 0 ? state->swr_out_rate : frame->sample_rate;
+	int ret = swr_alloc_set_opts2(&state->swr_ctx, &out_layout, AV_SAMPLE_FMT_S16, out_rate,
 			&in_layout, (enum AVSampleFormat) frame->format, frame->sample_rate, 0, NULL);
 	av_channel_layout_uninit(&in_layout);
 	av_channel_layout_uninit(&out_layout);
@@ -356,7 +358,10 @@ int decode_frame_from_packet(State *state, AVPacket *pkt, int *frame_size_ptr, i
 		int data_size = 0;
 		int out_ch = state->swr_out_channels > 0 ? state->swr_out_channels : frame->ch_layout.nb_channels;
 
-		if (frame->format == AV_SAMPLE_FMT_S16 && frame->ch_layout.nb_channels == out_ch) {
+		int out_rate = state->swr_out_rate > 0 ? state->swr_out_rate : frame->sample_rate;
+
+		if (frame->format == AV_SAMPLE_FMT_S16 && frame->ch_layout.nb_channels == out_ch
+				&& frame->sample_rate == out_rate) {
 			data_size = av_samples_get_buffer_size(NULL, out_ch, frame->nb_samples, AV_SAMPLE_FMT_S16, 1);
 			if (data_size > 0) {
 				samples = av_malloc(data_size);
@@ -381,7 +386,7 @@ int decode_frame_from_packet(State *state, AVPacket *pkt, int *frame_size_ptr, i
 		if (samples && data_size > 0) {
 			total += data_size;
 
-			state->audio_clock += (double) data_size / (double) (2 * out_ch * frame->sample_rate);
+			state->audio_clock += (double) data_size / (double) (2 * out_ch * out_rate);
 			if (pkt->pts != AV_NOPTS_VALUE) {
 				state->audio_clock = av_q2d(state->audio_st->time_base) * pkt->pts;
 			}
@@ -530,10 +535,28 @@ int stream_component_open(State *s, int stream_index, int from_thread)
 	}
 	s->swr_out_channels = channels > 2 ? 2 : channels;
 
+	// The audio track plays 4-48 kHz on every device; more only on some devices
+	// and Android versions (Android 5 stops at 96 kHz, some phones at 48 kHz).
+	// Hi-res streams and files are resampled to 48 kHz, a stream that did not
+	// say its rate starts at 44.1 kHz, and the resampler follows a stream that
+	// changes its rate later (adaptive HLS) instead of playing at the wrong speed.
+	int out_rate = codecCtx->sample_rate;
+	if (out_rate <= 0) {
+		out_rate = 44100;
+	} else if (out_rate > 48000) {
+		out_rate = 48000;
+	} else if (out_rate < 4000) {
+		out_rate = 8000;
+	}
+	s->swr_out_rate = out_rate;
+	if (s->swr_ctx) {
+		swr_free(&s->swr_ctx);
+	}
+
 	s->audio_codec_ctx = codecCtx;
 	s->audio_stream = stream_index;
     s->audio_st = stream;
-    s->buffer_size = (s->init_audio_track_callback(s->clazz, codecCtx->sample_rate, s->swr_out_channels, from_thread));
+    s->buffer_size = (s->init_audio_track_callback(s->clazz, out_rate, s->swr_out_channels, from_thread));
 
 	return SUCCESS;
 }

@@ -151,10 +151,10 @@ public class UriBean implements Parcelable {
 	}
 	
 	public String getDescription() {
-		String description = String.format("%s@%s", username, hostname);
+		String description = username + "@" + hostname;
 
 		if (port != 22)
-			description += String.format(":%d", port);
+			description += ":" + port; // ASCII digits in every language (String.format used Arabic-Indic ones)
 
 		return description;
 	}

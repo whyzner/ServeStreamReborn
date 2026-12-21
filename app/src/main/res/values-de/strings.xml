@@ -217,5 +217,6 @@
   <!-- Donation amounts -->
 
     <string name="menu_volume">Lautstärke</string>
+    <string name="no_app_for_action">Keine App auf diesem Gerät kann das ausführen.</string>
 </resources>
 

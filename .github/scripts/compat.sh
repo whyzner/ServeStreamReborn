@@ -143,6 +143,40 @@ run_checks() {
   $T adb logcat -d | grep -A15 "FATAL EXCEPTION\|ANR in \|Fatal signal" | head -40
 }
 
+# The app's own device tests for what differs between Android versions (alarms
+# after a restart or force stop, missing apps, text in old code pages, unusual
+# sample rates, Let's Encrypt on old Android). One line per test: PASS, FAIL,
+# or SKIP when the test cannot run on this version (it says why).
+device_tests() {
+  local tapk out
+  tapk=$(find testapk -name '*.apk' 2>/dev/null | head -1)
+  if [ -z "$tapk" ]; then RESULTS="$RESULTS\nINFO  API $SDK device tests not run (no test APK)"; return; fi
+  if ! { $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1 || { sleep 10; $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1; }; }; then
+    fail "device tests: install the test APK" "$(tail -1 /tmp/install-test.log)"; return
+  fi
+  out=$(timeout 900 adb shell am instrument -w -r -e class net.sourceforge.servestream.DevicesTest \
+        "$PKG.test/net.sourceforge.servestream.AuditTestRunner" 2>&1 | tr -d '\r')
+  echo "$out" | grep -E "^INSTRUMENTATION_STATUS: (test|stack)=|^INSTRUMENTATION_STATUS_CODE|^INSTRUMENTATION_RESULT|^INSTRUMENTATION_CODE|^OK \(|^FAILURES|^Tests run|^(java|junit|org\.junit)[.a-zA-Z]*(Error|Exception)" | head -120
+  local seen=0 name code why
+  while IFS='|' read -r name code why; do
+    [ -z "$name" ] && continue
+    seen=1
+    case "$code" in
+      0) pass "device test $name" ;;
+      -4) echo "CHECK API $SDK device test $name: SKIP $why"; RESULTS="$RESULTS\nSKIP  API $SDK device test $name ($why)" ;;
+      *) fail "device test $name" "$why" ;;
+    esac
+  done < <(awk '
+      /^INSTRUMENTATION_STATUS: test=/ { name = substr($0, index($0, "=") + 1) }
+      /^INSTRUMENTATION_STATUS: stack=/ { why = substr($0, index($0, "=") + 1) }
+      /^INSTRUMENTATION_STATUS_CODE: / { if ($2 != 1) { gsub(/\|/, "/", why); print name "|" $2 "|" substr(why, 1, 200) }; why = "" }' <<< "$out")
+  if grep -q "Process crashed\|shortMsg=" <<< "$out"; then
+    fail "device tests" "(the app process stopped: $(grep -m1 'shortMsg=' <<< "$out"))"
+  elif [ "$seen" = 0 ]; then
+    fail "device tests" "(no results: $(tail -2 <<< "$out" | tr '\n' ' '))"
+  fi
+}
+
 dump_logs() {
   echo "=====LOGCAT BEGIN====="
   $T adb logcat -d -v time | grep -E "servestream|MediaPlaybackService|MultiPlayer|FFmpeg|HTTPRequestTask|StreamPointer|AndroidRuntime|libc|DEBUG|ActivityManager: (START|Process|Killing|Start proc.*servestream)|ActivityTaskManager: START|lowmemorykiller|System now ready|Watchdog|WATCHDOG|Zygote|zygote|SystemServer|died|netd|init:" | grep -v "writeAudio\|MediaPlayerList\|Exported Denial" | tail -400
@@ -177,6 +211,12 @@ if grep -q '^FAIL' <<< "$summary"; then
 INFO  API $SDK first run (before the framework restart and the second run):
 $(sed 's/^/        /' <<< "$first")"
   fi
+fi
+RESULTS=""
+device_tests
+if [ -n "$RESULTS" ]; then
+  summary="$summary
+$(printf '%b' "$RESULTS" | sed '/^$/d')"
 fi
 echo "=====RESULTS BEGIN====="; printf '%s\n' "$summary"; echo "=====RESULTS END====="
 grep -q '^FAIL' <<< "$summary" && exit 1

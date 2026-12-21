@@ -981,6 +981,11 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
         stayAwake(true);
         if (mAudioTrack != null) {
         	mAudioTrack.play();
+        } else if (mEventHandler != null) {
+        	// the device gave no audio track: report it so that the other player is
+        	// tried, instead of "playing" in silence
+        	mEventHandler.sendMessage(mEventHandler.obtainMessage(MEDIA_ERROR, MEDIA_ERROR_UNKNOWN, 0));
+        	return;
         }
         _start();
     }
@@ -2156,24 +2161,47 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
         channelConfig = (channelConfig == 1) ? AudioFormat.CHANNEL_OUT_MONO :
         AudioFormat.CHANNEL_OUT_STEREO;
         
-        int minBufferSize = AudioTrack.getMinBufferSize(sampleRateInHz, channelConfig, AudioFormat.ENCODING_PCM_16BIT) * 4;
+        int minBufferSize = AudioTrack.getMinBufferSize(sampleRateInHz, channelConfig, AudioFormat.ENCODING_PCM_16BIT);
+        if (minBufferSize <= 0) {
+            // the device would not say (ERROR / ERROR_BAD_VALUE on some OEM audio HALs):
+            // a quarter of a second instead of a negative size that throws
+            int frameBytes = (channelConfig == AudioFormat.CHANNEL_OUT_MONO ? 1 : 2) * 2;
+            minBufferSize = Math.max(4096, sampleRateInHz * frameBytes / 4);
+        }
+        minBufferSize *= 4;
         
         Log.i(TAG, "Minimum buffer size set to: " + minBufferSize);
         
-        if (sessionId != 0) {
-        	mAudioTrack = setAudioSessionIdCompat(streamType, sampleRateInHz, channelConfig,
-        			AudioFormat.ENCODING_PCM_16BIT, minBufferSize, AudioTrack.MODE_STREAM, sessionId);
-        } else {
-        	mAudioTrack = new AudioTrack(streamType, sampleRateInHz, channelConfig,
-        			AudioFormat.ENCODING_PCM_16BIT, minBufferSize, AudioTrack.MODE_STREAM);
+        if (mAudioTrack != null) {
+            // a new stream on the same player: the old track would keep its audio device
+            mAudioTrack.release();
+            mAudioTrack = null;
+        }
+        try {
+            if (sessionId != 0) {
+            	mAudioTrack = setAudioSessionIdCompat(streamType, sampleRateInHz, channelConfig,
+            			AudioFormat.ENCODING_PCM_16BIT, minBufferSize, AudioTrack.MODE_STREAM, sessionId);
+            } else {
+            	mAudioTrack = new AudioTrack(streamType, sampleRateInHz, channelConfig,
+            			AudioFormat.ENCODING_PCM_16BIT, minBufferSize, AudioTrack.MODE_STREAM);
+            }
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Could not create the audio track", e);
+            mAudioTrack = null;
+        }
+        if (mAudioTrack != null && mAudioTrack.getState() != AudioTrack.STATE_INITIALIZED) {
+            // the audio system refused it (out of tracks, a busy or odd audio HAL)
+            Log.e(TAG, "Audio track not initialized");
+            mAudioTrack.release();
+            mAudioTrack = null;
         }
         
         return minBufferSize;
     }
     
     private void writeAudio(int frame_size_ptr) {
-    	if (mBuffer != null && mBuffer.length > 0) {
-    		mAudioTrack.write(mBuffer, 0, frame_size_ptr);
+    	if (mBuffer != null && mBuffer.length > 0 && mAudioTrack != null) {
+    		mAudioTrack.write(mBuffer, 0, Math.min(frame_size_ptr, mBuffer.length));
     	}
     }
     

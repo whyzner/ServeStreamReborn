@@ -48,33 +48,57 @@ static JavaVM *m_vm;
 // video sink for the player
 static ANativeWindow* theNativeWindow;
 
-static jstring NewStringUTF(JNIEnv* env, const char * data) {
+// Text from tags and streams arrives as raw bytes: valid UTF-8, or an old code
+// page (EUC-KR, windows-1251, ...). It is decoded in Java (TextDecoder): JNI
+// NewStringUTF showed broken text for the old code pages, and aborted the app on
+// emoji or stray bytes wherever Android checks JNI (emulators, debug builds).
+static jstring newStringFromBytes(JNIEnv* env, const char* data) {
+    if (!data) {
+        return NULL;
+    }
+    jsize size = (jsize) strlen(data);
+    jbyteArray array = env->NewByteArray(size);
+    if (!array) {
+        env->ExceptionClear();
+        return NULL;
+    }
+    env->SetByteArrayRegion(array, 0, size, (const jbyte*) data);
     jstring str = NULL;
-
-    int size = strlen(data);
-
-    jbyteArray array = NULL;
-    array = env->NewByteArray(size);
-    if (!array) {  // OutOfMemoryError exception has already been thrown.
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "convertString: OutOfMemoryError is thrown.");
-    } else {
-        jbyte* bytes = env->GetByteArrayElements(array, NULL);
-        if (bytes != NULL) {
-            memcpy(bytes, data, size);
-            env->ReleaseByteArrayElements(array, bytes, 0);
-
-            jclass string_Clazz = env->FindClass("java/lang/String");
-            jmethodID string_initMethodID = env->GetMethodID(string_Clazz, "<init>", "([BLjava/lang/String;)V");
+    jclass decoder = env->FindClass("net/sourceforge/servestream/utils/TextDecoder");
+    if (decoder) {
+        jmethodID decode = env->GetStaticMethodID(decoder, "decode", "([B)Ljava/lang/String;");
+        if (decode) {
+            str = (jstring) env->CallStaticObjectMethod(decoder, decode, array);
+        }
+        env->DeleteLocalRef(decoder);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        str = NULL;
+    }
+    if (!str) {
+        // Java's own UTF-8 decoding: invalid bytes become U+FFFD
+        jclass stringClass = env->FindClass("java/lang/String");
+        jmethodID init = stringClass ? env->GetMethodID(stringClass, "<init>", "([BLjava/lang/String;)V") : NULL;
+        if (init) {
             jstring utf = env->NewStringUTF("UTF-8");
-            str = (jstring) env->NewObject(string_Clazz, string_initMethodID, array, utf);
-
+            str = (jstring) env->NewObject(stringClass, init, array, utf);
             env->DeleteLocalRef(utf);
-            //env->DeleteLocalRef(str);
+        }
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            str = NULL;
+        }
+        if (stringClass) {
+            env->DeleteLocalRef(stringClass);
         }
     }
     env->DeleteLocalRef(array);
-
     return str;
+}
+
+static jstring NewStringUTF(JNIEnv* env, const char * data) {
+    return newStringFromBytes(env, data);
 }
 
 void jniThrowException(JNIEnv* env, const char* className,
@@ -403,7 +427,7 @@ static jobject wseemann_media_FFmpegMediaMetadataRetriever_extractMetadataFromCh
     }
     //__android_log_print(ANDROID_LOG_INFO, LOG_TAG, "extractMetadata: value (%s) for keyCode(%s)", value, key);
     env->ReleaseStringUTFChars(jkey, key);
-    return env->NewStringUTF(value);
+    return NewStringUTF(env, value);
 }
 
 static jobject

@@ -45,7 +45,8 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 		mContext = context;
 		
 		final ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-		final WifiManager wm = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
+		// the application's: before Android 7 a WifiManager kept the context it came from (a leak)
+		final WifiManager wm = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
 		
 		// prevent WIFI throttling when the screen is off
 	    int lockType = WifiManager.WIFI_MODE_FULL;
@@ -55,7 +56,17 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 	    } catch (Exception ex) {
 	    }
 	    
-		mWifiLock = wm.createWifiLock(lockType, TAG);
+		// devices without Wi-Fi (TV boxes on Ethernet, cars, some app containers) have no
+		// WifiManager: play without the lock instead of failing to start the player
+		WifiLock lock = null;
+		if (wm != null) {
+			try {
+				lock = wm.createWifiLock(lockType, TAG);
+			} catch (RuntimeException e) {
+				android.util.Log.w(TAG, "No Wi-Fi lock on this device: " + e);
+			}
+		}
+		mWifiLock = lock;
 
 		final NetworkInfo info = cm.getActiveNetworkInfo();
 		if (info != null) {
@@ -101,7 +112,7 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 	 *
 	 */
 	public void cleanup() {
-		if (mWifiLock.isHeld()) {
+		if (mWifiLock != null && mWifiLock.isHeld()) {
 			mWifiLock.release();
 		}
 		
@@ -148,13 +159,13 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 	}
 
 	private void acquireWifiLockIfNecessaryLocked() {
-		if (mLockingWifi && mNetworkRef > 0 && !mWifiLock.isHeld()) {
+		if (mWifiLock != null && mLockingWifi && mNetworkRef > 0 && !mWifiLock.isHeld()) {
 			mWifiLock.acquire();
 		}
 	}
 
 	private void releaseWifiLockIfNecessaryLocked() {
-		if (mNetworkRef == 0 && mWifiLock.isHeld()) {
+		if (mWifiLock != null && mNetworkRef == 0 && mWifiLock.isHeld()) {
 			mWifiLock.release();
 		}
 	}

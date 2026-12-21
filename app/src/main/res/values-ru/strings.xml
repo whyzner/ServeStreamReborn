@@ -204,5 +204,6 @@
     </plurals>
     
     <string name="menu_volume">Громкость</string>
+    <string name="no_app_for_action">На этом устройстве нет приложения для этого действия.</string>
 </resources>
 

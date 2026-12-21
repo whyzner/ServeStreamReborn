@@ -160,7 +160,7 @@ jobs:
             adb install -r -g -t "$(find testapk -type f -name '*.apk' -print -quit)"
             adb logcat -G 16M || true
             adb logcat -c || true
-            bash -o pipefail -c 'timeout 900 adb shell am instrument -w net.sourceforge.servestream.classic.test/net.sourceforge.servestream.AuditTestRunner | tee /tmp/servestream-classic-test.log; adb logcat -d -v brief -s StrictMode:D > /tmp/strictmode.txt; python3 .github/scripts/strictmode_summary.py /tmp/strictmode.txt; bash .github/scripts/leak_trace.sh && grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
+            bash -o pipefail -c 'timeout 900 adb shell am instrument -w -r net.sourceforge.servestream.classic.test/net.sourceforge.servestream.AuditTestRunner | tr -d "\r" | tee /tmp/servestream-classic-test.log | grep -vE "^INSTRUMENTATION_STATUS: (class|current|id|numtests|stream)="; echo "=====DEVICE TESTS BEGIN====="; bash .github/scripts/instrument_summary.sh /tmp/servestream-classic-test.log; echo "=====DEVICE TESTS END====="; adb logcat -d -v brief -s StrictMode:D > /tmp/strictmode.txt; python3 .github/scripts/strictmode_summary.py /tmp/strictmode.txt; bash .github/scripts/leak_trace.sh && grep -Eq "^OK \([1-9][0-9]* tests?\)" /tmp/servestream-classic-test.log'
 
   live-radio:
     name: Classic live radio (${{ matrix.station }})
@@ -201,7 +201,7 @@ jobs:
           script: bash .github/scripts/live-radio-smoke.sh "${{ matrix.station }}"
 
   compat:
-    name: Android API ${{ matrix.api }} compatibility
+    name: Android API ${{ matrix.api }}${{ matrix.note }} compatibility
     if: ${{ inputs.audit }}
     needs: build
     runs-on: ubuntu-latest
@@ -209,7 +209,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [21, 23, 24, 26, 28, 29, 30, 31, 33, 34, 35]
+        # every Android version from 5.0 to 17; 8.1 has only the plain image;
+        # one more Android 16 with 16 KB memory pages (newer phones)
+        include:
+          - api: 21
+          - api: 22
+          - api: 23
+          - api: 24
+          - api: 25
+          - api: 26
+          - api: 27
+            target: default
+          - api: 28
+          - api: 29
+          - api: 30
+          - api: 31
+          - api: 32
+          - api: 33
+          - api: 34
+          - api: 35
+          - api: 36
+          - api: 36
+            target: google_apis_ps16k
+            note: ' (16 KB pages)'
+          - api: 37
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -219,6 +242,12 @@ jobs:
         with:
           name: ServeStreamClassic
           path: apk
+
+      - name: Download test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ServeStreamClassic-test
+          path: testapk
 
       - name: Enable KVM
         run: |
@@ -231,7 +260,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target || 'google_apis' }}
           disable-animations: true
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim

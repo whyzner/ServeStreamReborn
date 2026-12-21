@@ -68,6 +68,7 @@ typedef struct State {
 	int swr_in_rate;
 	int swr_in_channels;
 	int swr_out_channels;
+	int swr_out_rate;
 	int decoder_started;
 	pthread_t prepare_thread;
 	int prepare_started;

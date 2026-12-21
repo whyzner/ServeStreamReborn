@@ -237,15 +237,27 @@ void JNIMediaPlayerListener::writeAudio(int16_t *samples, int frameSizePtr, int 
 		isAttached = 1;
 	}
 	
-	// ART may hand out a copy from GetByteArrayElements, so write into the Java array directly
-	env->SetByteArrayRegion(mAudioFrameRef, 0, frameSizePtr, (const jbyte *) samples);
-	env->CallVoidMethod(mThiz, fields.write_audio, frameSizePtr);
-	
-    if (env->ExceptionCheck()) {
-    	__android_log_print(ANDROID_LOG_WARN, LOG_TAG, "An exception occurred while notifying an event.");
-        //LOGW_EX(env);
-        env->ExceptionClear();
-    }
+	// ART may hand out a copy from GetByteArrayElements, so write into the Java array directly.
+	// A frame larger than the array (big FLAC blocks) goes in pieces: one call with too
+	// many bytes threw, and calling Java with that exception pending aborts the app.
+	jsize capacity = env->GetArrayLength(mAudioFrameRef);
+	int offset = 0;
+	while (capacity > 0 && offset < frameSizePtr) {
+		int chunk = frameSizePtr - offset;
+		if (chunk > capacity) {
+			chunk = capacity;
+		}
+		env->SetByteArrayRegion(mAudioFrameRef, 0, chunk, ((const jbyte *) samples) + offset);
+		if (!env->ExceptionCheck()) {
+			env->CallVoidMethod(mThiz, fields.write_audio, chunk);
+		}
+		if (env->ExceptionCheck()) {
+			__android_log_print(ANDROID_LOG_WARN, LOG_TAG, "An exception occurred while writing audio.");
+			env->ExceptionClear();
+			break;
+		}
+		offset += chunk;
+	}
     
     if (fromThread && isAttached) {
     	m_vm->DetachCurrentThread();
@@ -779,6 +791,56 @@ net_sourceforge_servestream_media_FFmpegMediaPlayer_setMetadataFilter(JNIEnv *en
     return 0;
 }
 
+
+// Text from tags and streams arrives as raw bytes: valid UTF-8, or an old code
+// page (EUC-KR, windows-1251, ...). It is decoded in Java (TextDecoder): JNI
+// NewStringUTF showed broken text for the old code pages, and aborted the app on
+// emoji or stray bytes wherever Android checks JNI (emulators, debug builds).
+static jstring newStringFromBytes(JNIEnv* env, const char* data) {
+    if (!data) {
+        return NULL;
+    }
+    jsize size = (jsize) strlen(data);
+    jbyteArray array = env->NewByteArray(size);
+    if (!array) {
+        env->ExceptionClear();
+        return NULL;
+    }
+    env->SetByteArrayRegion(array, 0, size, (const jbyte*) data);
+    jstring str = NULL;
+    jclass decoder = env->FindClass("net/sourceforge/servestream/utils/TextDecoder");
+    if (decoder) {
+        jmethodID decode = env->GetStaticMethodID(decoder, "decode", "([B)Ljava/lang/String;");
+        if (decode) {
+            str = (jstring) env->CallStaticObjectMethod(decoder, decode, array);
+        }
+        env->DeleteLocalRef(decoder);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        str = NULL;
+    }
+    if (!str) {
+        // Java's own UTF-8 decoding: invalid bytes become U+FFFD
+        jclass stringClass = env->FindClass("java/lang/String");
+        jmethodID init = stringClass ? env->GetMethodID(stringClass, "<init>", "([BLjava/lang/String;)V") : NULL;
+        if (init) {
+            jstring utf = env->NewStringUTF("UTF-8");
+            str = (jstring) env->NewObject(stringClass, init, array, utf);
+            env->DeleteLocalRef(utf);
+        }
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            str = NULL;
+        }
+        if (stringClass) {
+            env->DeleteLocalRef(stringClass);
+        }
+    }
+    env->DeleteLocalRef(array);
+    return str;
+}
+
 static jobject
 net_sourceforge_servestream_media_FFmpegMediaPlayer_getMetadata(JNIEnv *env, jobject thiz)
 {
@@ -828,8 +890,11 @@ net_sourceforge_servestream_media_FFmpegMediaPlayer_getMetadata(JNIEnv *env, job
     	media_player->getMetadata(metadata_keys[i], &value);
 
     	if (value) {
+    		jstring jValue = newStringFromBytes(env, value);
+    		if (!jValue) {
+    			continue;
+    		}
     		jstring jKey = env->NewStringUTF(metadata_keys[i]);
-    		jstring jValue = env->NewStringUTF(value);
 
     		(jobject) env->CallObjectMethod(hashmap, gHashMap_putMethodID, jKey, jValue);
     		

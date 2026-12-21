@@ -199,5 +199,6 @@
     </plurals>
     
     <string name="menu_volume">Volume</string>
+    <string name="no_app_for_action">Aucune application de cet appareil ne peut le faire.</string>
 </resources>
 

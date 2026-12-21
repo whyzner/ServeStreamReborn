@@ -241,5 +241,6 @@
     <!-- Failures -->
     
     <string name="menu_volume">Głośność</string>
+    <string name="no_app_for_action">Żadna aplikacja na tym urządzeniu nie może tego zrobić.</string>
 </resources>
 

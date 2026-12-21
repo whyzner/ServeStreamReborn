@@ -28,6 +28,19 @@
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.VIBRATE"/>
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
+	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+	<!-- Bluetooth only starts a stream when a device connects: devices without
+	     Bluetooth (some tablets, TV boxes, Chromebooks) can still install the app -->
+	<uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
+	<!-- Android 11+ hides other apps unless declared: without this the player never
+	     found the phone's equalizer (Samsung SoundAlive, MusicFX, Dolby, ...) -->
+	<queries>
+	    <intent>
+	        <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
+	    </intent>
+	</queries>
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -311,6 +324,18 @@
             android:launchMode="singleInstance"
             android:taskAffinity=""
             android:configChanges="orientation|keyboardHidden|keyboard|navigation" />
+
+        <!-- Android drops alarms on reboot, and a repeating alarm's time moves with the clock
+             and time zone: schedule the next alarm again (no playback is started here). -->
+        <receiver android:name=".alarm.AlarmInitReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".alarm.AlarmReceiver"
