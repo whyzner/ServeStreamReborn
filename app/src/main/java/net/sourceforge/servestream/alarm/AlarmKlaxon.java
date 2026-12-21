@@ -251,7 +251,15 @@ public class AlarmKlaxon extends Service implements ServiceConnection,
                     setDataSourceFromResource(getResources(), mMediaPlayer,
                             R.raw.in_call_alarm);
                     startAlarm(mMediaPlayer);
-                } else {                	
+                } else if (uri == null) {
+                    // The station chosen for this alarm is gone (deleted, or not in a
+                    // restored backup): ring with the phone's alarm sound, or the app's
+                    // own sound if the phone has none. This used to crash the app
+                    // at the moment the alarm should ring.
+                    Log.v(TAG, "Alarm station not found, using the alarm sound " + alert);
+                    mMediaPlayer.setDataSource(this, alert);
+                    startAlarm(mMediaPlayer);
+                } else {
                 	new DetermineActionTask(this, uri, this).execute();
                 }
             } catch (Exception ex) {
