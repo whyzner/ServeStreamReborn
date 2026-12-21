@@ -523,7 +523,8 @@ public class DevicesTest {
     /**
      * Rates Android's audio track refuses (above 48 kHz on some devices and
      * Android 5, anything above 192 kHz or below 4 kHz everywhere) play at the
-     * right speed instead of failing or playing too fast or slow.
+     * right speed instead of failing or playing too fast or slow; the common
+     * 44.1 and 48 kHz too.
      * The files are opened by path (FFmpeg's seekable file access): a file
      * descriptor is read as a pipe, which has no duration to compare with.
      */
@@ -534,7 +535,7 @@ public class DevicesTest {
         byPath.setAccessible(true);
         StringBuilder report = new StringBuilder();
         boolean ok = true;
-        for (int rate : new int[] {384000, 96000, 22050, 3000}) {
+        for (int rate : new int[] {384000, 96000, 48000, 44100, 22050, 3000}) {
             File f = wav("rate" + rate + ".wav", rate, 2, 3.0);
             final CountDownLatch done = new CountDownLatch(1);
             final AtomicInteger error = new AtomicInteger();

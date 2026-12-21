@@ -355,6 +355,14 @@ static void queue_audio(State *state, const uint8_t *samples, int size, int out_
 	if (target < 4096) {
 		target = 4096;
 	}
+	// never more than a quarter of the audio track's buffer, so that a write
+	// never waits for the track to run empty
+	if (state->buffer_size > 0 && target > state->buffer_size / 4) {
+		target = state->buffer_size / 4;
+	}
+	if (target < 512) {
+		target = 512;
+	}
 	if (!state->batch_audio || size >= target) {
 		write_out(state, from_thread);
 		state->write_audio_callback(state->clazz, (int16_t *) samples, size, from_thread);
