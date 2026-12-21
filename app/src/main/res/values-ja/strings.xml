@@ -177,4 +177,5 @@
     <string name="metro_set_social_sub">Last.fm スクロブル</string>
     <string name="metro_set_backup_sub">JSON バックアップと復元</string>
     <string name="metro_set_about_sub">バージョンとライセンス</string>
+    <string name="no_app_for_action">この端末にはこの操作ができるアプリがありません。</string>
 </resources>

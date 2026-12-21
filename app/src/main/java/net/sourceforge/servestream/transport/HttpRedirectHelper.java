@@ -41,6 +41,7 @@ final class HttpRedirectHelper {
                 throw new IOException("Redirect to an unsupported address type: " + current.getProtocol());
             }
             URLConnection opened = current.openConnection();
+            LegacyTrust.apply(opened);
             if (!(opened instanceof HttpURLConnection)) {
                 throw new IOException("Not an HTTP connection: " + current.getProtocol());
             }

@@ -303,5 +303,6 @@
     <string name="metro_set_social_sub">Last.fm-Scrobbling</string>
     <string name="metro_set_backup_sub">JSON-Sicherung und -Wiederherstellung</string>
     <string name="metro_set_about_sub">Version und Lizenzen</string>
+    <string name="no_app_for_action">Keine App auf diesem Gerät kann das ausführen.</string>
 </resources>
 

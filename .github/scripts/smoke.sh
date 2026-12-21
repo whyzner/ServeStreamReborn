@@ -157,14 +157,27 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "SecurityTest#stationPasswordIsNotSentToAnotherServer Security: station password not sent to another server" \
          "SecurityTest#redirectToNonWebAddressFailsCleanly Security: redirect to a file address refused without a crash" \
          "SecurityTest#trustedHttpsStationStillConnects Security: normal https station still connects" \
-         "SecurityTest#xmlPlaylistCannotReadLocalFiles Security: XML playlist with an external entity refused before parsing"; do
+         "SecurityTest#xmlPlaylistCannotReadLocalFiles Security: XML playlist with an external entity refused before parsing" \
+         "DevicesTest#alarmsComeBackAfterRestartAndForceStop Devices: alarm back after restart, time zone change and force stop (app opened)" \
+         "DevicesTest#equalizerAppIsFound Devices: equalizer app visible to the app (Android 11+ package visibility)" \
+         "DevicesTest#missingPickerOrShareAppDoesNotCrash Devices: no file picker / share app: message instead of a crash" \
+         "DevicesTest#aboutPageWithoutWebView Devices: About page without WebView shown as text" \
+         "DevicesTest#playerStartsOnDevicesWithoutWifi Devices: player starts on a device without Wi-Fi" \
+         "DevicesTest#oldCodePagesOnThisAndroid Text: old code pages (EUC-KR, CP949, Shift_JIS, GBK, Big5, 1251, 1252) on this Android" \
+         "DevicesTest#tagsInOldCodePagesAndEmojiAreRead Text: EUC-KR and emoji tags read by the tag reader and the player" \
+         "DevicesTest#unusualSampleRatesPlayAtTheRightSpeed Audio: 384 / 96 / 22.05 / 3 kHz files play at the right speed" \
+         "DevicesTest#letsEncryptSitesOpen HTTPS: Let's Encrypt sites open, expired certificate refused"; do
   set -- $t; m=$1; shift
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac
-  out=$(timeout 420 adb shell am instrument -w -e class net.sourceforge.servestream.$m \
-        $PKG.test/net.sourceforge.servestream.AuditTestRunner 2>&1)
-  echo "$out" | tail -n 30
+  out=$(timeout 420 adb shell am instrument -w -r -e class net.sourceforge.servestream.$m \
+        $PKG.test/net.sourceforge.servestream.AuditTestRunner 2>&1 | tr -d '\r')
+  echo "$out" | grep -vE "^INSTRUMENTATION_STATUS: (class|current|id|numtests)=" | tail -n 30
   res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
+  # a test that could not run here (JUnit assumption) is reported as such, not as passed
+  echo "$out" | grep -q "^INSTRUMENTATION_STATUS_CODE: -4" && res="SKIP"
+  # the WebView test turns WebView off for a moment; make sure it is back
+  case "$m" in *WebView*) $T adb shell pm enable com.google.android.webview >/dev/null 2>&1; $T adb shell pm enable com.android.webview >/dev/null 2>&1 ;; esac
   # the leak verdict comes from the heap dump the test leaves behind
   case "$m" in LeakTest*) bash .github/scripts/leak_trace.sh || res="FAIL" ;; esac
   echo "CHECK $*: -> $res"

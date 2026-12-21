@@ -336,6 +336,32 @@ public class Alarms {
         cur.close();
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean sRestored =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * Once per app start, when the app is opened: puts the next alarm back in
+     * Android's alarm list. "Force stop" deletes an app's alarms without telling
+     * it, and many makers' memory cleaners and battery savers use it (Xiaomi,
+     * Huawei, Honor, Oppo, Vivo, Realme and others); the alarm then stayed silent
+     * until an alarm was changed. Runs off the main thread (database).
+     */
+    public static void restoreOnce(Context context) {
+        if (!sRestored.compareAndSet(false, true)) {
+            return;
+        }
+        final Context app = context.getApplicationContext();
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    setNextAlert(app);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Could not restore the next alarm", e);
+                }
+            }
+        }, "alarm-restore").start();
+    }
+
     /**
      * Called at system startup, on time/timezone change, and whenever
      * the user changes alarm settings.  Activates snooze if set,
@@ -390,7 +416,12 @@ public class Alarms {
                                     activity.startActivity(new Intent(
                                             android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                             android.net.Uri.parse("package:" + activity.getPackageName())));
-                                } catch (android.content.ActivityNotFoundException ignored) {
+                                } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                                    // some makers leave this screen out: the app's own settings page
+                                    // has "Alarms & reminders" too
+                                    net.sourceforge.servestream.utils.SafeIntents.start(activity, new Intent(
+                                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            android.net.Uri.parse("package:" + activity.getPackageName())));
                                 }
                             }
                         })
@@ -422,6 +453,15 @@ public class Alarms {
         out.setDataPosition(0);
         intent.putExtra(ALARM_RAW_DATA, out.marshall());
 
+        // Android 5 and 6 keep an alarm whose PendingIntent was replaced: it then
+        // does nothing, but stays as the "next alarm" in the status bar and clock
+        // until its time. Remove the current one first.
+        PendingIntent previous = net.sourceforge.servestream.utils.Compat.broadcast(
+                context, 0, new Intent(ALARM_ALERT_ACTION).setClass(context, AlarmReceiver.class),
+                PendingIntent.FLAG_NO_CREATE);
+        if (previous != null) {
+            am.cancel(previous);
+        }
         PendingIntent sender = net.sourceforge.servestream.utils.Compat.broadcast(
                 context, 0, intent, PendingIntent.FLAG_CANCEL_CURRENT);
 
@@ -457,10 +497,15 @@ public class Alarms {
     static void disableAlert(Context context) {
         AlarmManager am = (AlarmManager)
                 context.getSystemService(Context.ALARM_SERVICE);
+        // the PendingIntent the alarm was set with: a new one (as before) did not
+        // match it on Android 5 and 6, so the deleted alarm stayed shown there
         PendingIntent sender = net.sourceforge.servestream.utils.Compat.broadcast(
                 context, 0, new Intent(ALARM_ALERT_ACTION).setClass(context, AlarmReceiver.class),
-                PendingIntent.FLAG_CANCEL_CURRENT);
-        am.cancel(sender);
+                PendingIntent.FLAG_NO_CREATE);
+        if (sender != null) {
+            am.cancel(sender);
+            sender.cancel();
+        }
         setStatusBarIcon(context, false);
         //saveNextAlarm(context, "");
     }

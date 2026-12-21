@@ -328,5 +328,6 @@
     <string name="metro_pivot_explore" translatable="false">explore</string>
     <string name="metro_pivot_alarms" translatable="false">alarms</string>
     <string name="metro_pivot_settings" translatable="false">settings</string>
+    <string name="no_app_for_action">No app on this device can do this.</string>
 </resources>
 

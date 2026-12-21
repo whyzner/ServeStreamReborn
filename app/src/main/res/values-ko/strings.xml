@@ -273,4 +273,5 @@
     <string name="metro_set_social_sub">Last.fm 스크로블링</string>
     <string name="metro_set_backup_sub">JSON 백업과 복원</string>
     <string name="metro_set_about_sub">버전과 라이선스</string>
+    <string name="no_app_for_action">이 기기에는 이 작업을 할 수 있는 앱이 없습니다.</string>
 </resources>

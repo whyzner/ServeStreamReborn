@@ -79,6 +79,7 @@ public class MainActivity extends AppCompatActivity implements
 	protected void onCreate(Bundle savedInstanceState) {
 		//setTheme(UserPreferences.getTheme());
 		super.onCreate(savedInstanceState);
+		net.sourceforge.servestream.alarm.Alarms.restoreOnce(this);
 		if (isMetro()) {
 			// Metro Dark / Metro Light: Windows Phone panorama
 			setContentView(R.layout.activity_main_metro);

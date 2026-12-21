@@ -151,6 +151,25 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 		super.onActivityResult(requestCode, resultCode, data);
 	}
 
+	/** Opens the file picker; some devices have none (TV boxes, Android Go, some tablets). */
+	private void startPicker(Intent intent, int request, Intent fallback) {
+		try {
+			startActivityForResult(intent, request);
+			return;
+		} catch (android.content.ActivityNotFoundException | SecurityException e) {
+			// try the fallback below
+		}
+		if (fallback != null) {
+			try {
+				startActivityForResult(fallback, request);
+				return;
+			} catch (android.content.ActivityNotFoundException | SecurityException e) {
+				// tell the user below
+			}
+		}
+		net.sourceforge.servestream.utils.SafeIntents.noApp(getActivity());
+	}
+
 	@Override
 	public boolean onPreferenceTreeClick (PreferenceScreen preferenceScreen, Preference preference) {
 		if (preference.getKey() != null) {
@@ -159,12 +178,14 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 						.addCategory(Intent.CATEGORY_OPENABLE)
 						.setType("application/json")
 						.putExtra(Intent.EXTRA_TITLE, BackupUtils.SUGGESTED_NAME);
-				startActivityForResult(intent, REQUEST_BACKUP);
+				startPicker(intent, REQUEST_BACKUP, null);
 			} else if (preference.getKey().equals(PREF_RESTORE)) {
 				Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
 						.addCategory(Intent.CATEGORY_OPENABLE)
 						.setType("*/*");
-				startActivityForResult(intent, REQUEST_RESTORE);
+				// without the system file picker, any app that hands out a file
+				startPicker(intent, REQUEST_RESTORE, new Intent(Intent.ACTION_GET_CONTENT)
+						.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"));
 			} 
 		}
 		

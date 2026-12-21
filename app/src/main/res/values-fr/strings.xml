@@ -298,5 +298,6 @@
     <string name="metro_set_social_sub">Scrobbling Last.fm</string>
     <string name="metro_set_backup_sub">Sauvegarde et restauration JSON</string>
     <string name="metro_set_about_sub">Version et licences</string>
+    <string name="no_app_for_action">Aucune application de cet appareil ne peut le faire.</string>
 </resources>
 

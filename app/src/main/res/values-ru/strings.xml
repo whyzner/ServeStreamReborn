@@ -301,5 +301,6 @@
     <string name="metro_set_social_sub">Скробблинг Last.fm</string>
     <string name="metro_set_backup_sub">Резервная копия JSON</string>
     <string name="metro_set_about_sub">Версия и лицензии</string>
+    <string name="no_app_for_action">На этом устройстве нет приложения для этого действия.</string>
 </resources>
 

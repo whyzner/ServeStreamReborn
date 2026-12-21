@@ -274,4 +274,5 @@
     <string name="metro_set_social_sub">Last.fm 스크로블링</string>
     <string name="metro_set_backup_sub">JSON 보관과 복원</string>
     <string name="metro_set_about_sub">판본과 허가</string>
+    <string name="no_app_for_action">이 장치에는 이 일을 할수 있는 응용프로그람이 없습니다.</string>
 </resources>

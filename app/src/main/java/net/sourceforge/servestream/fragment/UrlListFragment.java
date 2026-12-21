@@ -156,8 +156,13 @@ public class UrlListFragment extends ListFragment implements
         try {
             startActivityForResult(intent, REQUEST_STATION_IMAGE);
         } catch (android.content.ActivityNotFoundException e) {
-            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE), REQUEST_STATION_IMAGE);
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE), REQUEST_STATION_IMAGE);
+            } catch (android.content.ActivityNotFoundException | SecurityException e2) {
+                // no picture picker at all (TV boxes, some tablets)
+                net.sourceforge.servestream.utils.SafeIntents.noApp(getActivity());
+            }
         }
     }
 
@@ -607,7 +612,7 @@ public class UrlListFragment extends ListFragment implements
 					intent = new Intent(Intent.ACTION_SEND);
 					intent.setType("text/plain");
 					intent.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_signature, url, appName));
-					startActivity(Intent.createChooser(intent, getString(R.string.share_label)));
+					net.sourceforge.servestream.utils.SafeIntents.start(getActivity(), Intent.createChooser(intent, getString(R.string.share_label)));
 					return true;
 				case R.id.menu_item_set_image:
 					mImageTarget = mSelectedMenuItem.getId();

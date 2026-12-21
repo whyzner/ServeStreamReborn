@@ -177,4 +177,5 @@
     <string name="metro_set_social_sub">Last.fm 記錄</string>
     <string name="metro_set_backup_sub">JSON 備份與還原</string>
     <string name="metro_set_about_sub">版本與授權</string>
+    <string name="no_app_for_action">此裝置上沒有可執行此操作的應用程式。</string>
 </resources>

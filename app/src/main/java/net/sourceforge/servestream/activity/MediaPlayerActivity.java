@@ -449,6 +449,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 	                return true;
 				} catch (RemoteException e) {
 					e.printStackTrace();
+				} catch (android.content.ActivityNotFoundException | SecurityException e) {
+					// the equalizer app was turned off or removed after the menu was built
+					net.sourceforge.servestream.utils.SafeIntents.noApp(this);
+					return true;
 				}
              }
         }

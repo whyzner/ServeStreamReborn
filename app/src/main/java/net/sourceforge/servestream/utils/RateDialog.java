@@ -53,7 +53,8 @@ public class RateDialog extends DialogFragment {
     	        		   // lets take the user to the project's webpage instead.
     	        		   Intent intent = new Intent(Intent.ACTION_VIEW);
     	        		   intent.setData(Uri.parse(Constants.SERVESTREAM_PROJECT_PAGE));
-    	        		   startActivity(intent);
+    	        		   // no browser either (TV boxes, kiosks): a message instead of a crash
+    	        		   SafeIntents.start(getActivity(), intent);
     	        	   }
     	           }
     	       })
