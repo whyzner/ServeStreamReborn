@@ -2174,17 +2174,20 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
         AudioFormat.CHANNEL_OUT_STEREO;
         
         int frameBytes = (channelConfig == AudioFormat.CHANNEL_OUT_MONO ? 1 : 2) * 2;
+        // a quarter of a second in whole frames: the track refuses a size that is not
+        // a multiple of the frame size (22050 Hz: 22050 bytes would be refused)
+        int quarterSecond = (sampleRateInHz / 4) * frameBytes;
         int minBufferSize = AudioTrack.getMinBufferSize(sampleRateInHz, channelConfig, AudioFormat.ENCODING_PCM_16BIT);
         if (minBufferSize <= 0) {
             // the device would not say (ERROR / ERROR_BAD_VALUE on some OEM audio HALs):
             // a quarter of a second instead of a negative size that throws
-            minBufferSize = Math.max(4096, sampleRateInHz * frameBytes / 4);
+            minBufferSize = Math.max(4096, quarterSecond);
         }
         minBufferSize *= 4;
         // At least a quarter of a second of sound. With less, a slow or busy device
         // (or emulator: seen on the Android 5.1 emulator at 48 kHz) ran the track dry
         // between writes and the stream played far slower than real time.
-        minBufferSize = Math.max(minBufferSize, sampleRateInHz * frameBytes / 4);
+        minBufferSize = Math.max(minBufferSize, quarterSecond);
         
         Log.i(TAG, "Minimum buffer size set to: " + minBufferSize);
         
