@@ -69,6 +69,11 @@ typedef struct State {
 	int swr_in_channels;
 	int swr_out_channels;
 	int swr_out_rate;
+	/* audio waiting to be handed to the audio track in one larger write */
+	uint8_t *out_buf;
+	int out_len;
+	int out_cap;
+	int batch_audio;
 	int decoder_started;
 	pthread_t prepare_thread;
 	int prepare_started;

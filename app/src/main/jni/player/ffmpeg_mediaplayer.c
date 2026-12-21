@@ -56,6 +56,9 @@ static void close_audio(State *state)
 	state->swr_in_rate = 0;
 	state->swr_in_channels = 0;
 	state->swr_out_rate = 0;
+	av_freep(&state->out_buf);
+	state->out_len = 0;
+	state->out_cap = 0;
 }
 
 int decode_interrupt_cb(void *opaque) {
@@ -330,6 +333,55 @@ static int ensure_swr(State *state, AVFrame *frame)
 	return 0;
 }
 
+/*
+ * While playing, decoded audio goes to the audio track in pieces of about 40 ms
+ * instead of one decoded frame at a time. Every write crosses JNI and waits on
+ * the audio track; with small frames (high sample rates resampled down, raw PCM)
+ * that overhead kept some devices (seen on Android 5.1) from keeping up, and the
+ * stream played slower than real time. Fewer writes also use less CPU.
+ */
+static void write_out(State *state, int from_thread)
+{
+	if (state->out_len > 0) {
+		int len = state->out_len;
+		state->out_len = 0;
+		state->write_audio_callback(state->clazz, (int16_t *) state->out_buf, len, from_thread);
+	}
+}
+
+static void queue_audio(State *state, const uint8_t *samples, int size, int out_ch, int out_rate, int from_thread)
+{
+	int target = out_rate * out_ch * 2 / 25;
+	if (target < 4096) {
+		target = 4096;
+	}
+	if (!state->batch_audio || size >= target) {
+		write_out(state, from_thread);
+		state->write_audio_callback(state->clazz, (int16_t *) samples, size, from_thread);
+		return;
+	}
+	if (state->out_len + size > state->out_cap) {
+		int cap = target * 2;
+		if (cap < state->out_len + size) {
+			cap = state->out_len + size;
+		}
+		uint8_t *bigger = av_realloc(state->out_buf, cap);
+		if (!bigger) {
+			// no memory for the batch: write what there is, then this frame on its own
+			write_out(state, from_thread);
+			state->write_audio_callback(state->clazz, (int16_t *) samples, size, from_thread);
+			return;
+		}
+		state->out_buf = bigger;
+		state->out_cap = cap;
+	}
+	memcpy(state->out_buf + state->out_len, samples, size);
+	state->out_len += size;
+	if (state->out_len >= target) {
+		write_out(state, from_thread);
+	}
+}
+
 int decode_frame_from_packet(State *state, AVPacket *pkt, int *frame_size_ptr, int from_thread)
 {
 	int total = 0;
@@ -391,7 +443,7 @@ int decode_frame_from_packet(State *state, AVPacket *pkt, int *frame_size_ptr, i
 				state->audio_clock = av_q2d(state->audio_st->time_base) * pkt->pts;
 			}
 
-			state->write_audio_callback(state->clazz, (int16_t *) samples, data_size, from_thread);
+			queue_audio(state, samples, data_size, out_ch, out_rate, from_thread);
 		}
 
 		av_freep(&samples);
@@ -415,6 +467,9 @@ void *player_decode(void *data)
 	if (!packet) {
 		return NULL;
 	}
+
+	state->out_len = 0;
+	state->batch_audio = 1;
 
 	for (;;) {
 
@@ -443,6 +498,8 @@ void *player_decode(void *data)
                 if (state->audio_codec_ctx) {
                 	avcodec_flush_buffers(state->audio_codec_ctx);
                 }
+                // audio from before the seek is not played
+                state->out_len = 0;
                 state->notify_callback(state->clazz, MEDIA_SEEK_COMPLETE, 0, 0, FROM_THREAD);
             }
             state->seek_req = 0;
@@ -474,6 +531,13 @@ void *player_decode(void *data)
 	}
 
 	av_packet_free(&packet);
+
+	if (eof && !state->abort_request) {
+		// the end of the stream: the last piece too
+		write_out(state, FROM_THREAD);
+	}
+	state->out_len = 0;
+	state->batch_audio = 0;
 
 	if (eof && !state->abort_request) {
 		state->notify_callback(state->clazz, MEDIA_PLAYBACK_COMPLETE, 0, 0, FROM_THREAD);
