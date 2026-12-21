@@ -502,7 +502,8 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
     private final byte[] mAudioFrameBuffer = new byte[AVCODEC_MAX_AUDIO_FRAME_SIZE];
     private final int[] mAudioFrameBufferDataLength = new int[1];
     private List<byte []> mAudioBuffer = null;
-    private AudioTrack mAudioTrack = null;
+    // read by the decoder thread (audio writes) while the app thread replaces it
+    private volatile AudioTrack mAudioTrack = null;
     private byte [] mBuffer = null;
 	
     /**
@@ -979,8 +980,9 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
      */
     public  void start() throws IllegalStateException {
         stayAwake(true);
-        if (mAudioTrack != null) {
-        	mAudioTrack.play();
+        AudioTrack track = mAudioTrack;
+        if (track != null) {
+        	track.play();
         } else if (mEventHandler != null) {
         	// the device gave no audio track: report it so that the other player is
         	// tried, instead of "playing" in silence
@@ -1000,8 +1002,9 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
      */
     public void stop() throws IllegalStateException {
         stayAwake(false);
-        if (mAudioTrack != null) {
-            mAudioTrack.stop();
+        AudioTrack track = mAudioTrack;
+        if (track != null) {
+            track.stop();
         }
         _stop();
     }
@@ -1016,8 +1019,9 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
      */
     public void pause() throws IllegalStateException {
         stayAwake(false);
-        if (mAudioTrack != null) {
-        	mAudioTrack.pause();
+        AudioTrack track = mAudioTrack;
+        if (track != null) {
+        	track.pause();
         } 
         _pause();
     }
@@ -1244,10 +1248,8 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
      * same codec is supported on a device.
      */
     public void release() {
-        if (mAudioTrack != null) {
-        	mAudioTrack.release();
-        	mAudioTrack = null;
-        } 
+        // the audio track goes first: a decoder thread still writing returns at once
+        releaseAudioTrack();
     	
         stayAwake(false);
         updateSurfaceScreenOn();
@@ -1260,6 +1262,16 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
         mOnVideoSizeChangedListener = null;
         mOnTimedTextListener = null;
         _release();
+        // a prepare that was still running may have made a new track meanwhile
+        releaseAudioTrack();
+    }
+
+    private void releaseAudioTrack() {
+        AudioTrack track = mAudioTrack;
+        mAudioTrack = null;
+        if (track != null) {
+            track.release();
+        }
     }
 
     private native void _release();
@@ -1271,12 +1283,12 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
      */
     public void reset() {
         stayAwake(false);
+        // the audio track goes first: a decoder thread blocked writing to it (a paused
+        // track with a full buffer) would otherwise keep the reset waiting for ever
+        releaseAudioTrack();
         _reset();
-        
-        if (mAudioTrack != null) {
-        	mAudioTrack.release();
-        	mAudioTrack = null;
-        } 
+        // a prepare that was still running may have made a new track meanwhile
+        releaseAudioTrack();
         
         // make sure none of the listeners get called anymore
         mEventHandler.removeCallbacksAndMessages(null);
@@ -2200,8 +2212,9 @@ public class FFmpegMediaPlayer extends AbstractMediaPlayer
     }
     
     private void writeAudio(int frame_size_ptr) {
-    	if (mBuffer != null && mBuffer.length > 0 && mAudioTrack != null) {
-    		mAudioTrack.write(mBuffer, 0, Math.min(frame_size_ptr, mBuffer.length));
+    	AudioTrack track = mAudioTrack;
+    	if (mBuffer != null && mBuffer.length > 0 && track != null) {
+    		track.write(mBuffer, 0, Math.min(frame_size_ptr, mBuffer.length));
     	}
     }
     

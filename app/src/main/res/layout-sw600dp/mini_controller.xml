@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The second line sits below the first (it was pinned to the bottom of the
+     picture): with large text (130 % and up) the two lines drew over each other.
+     Same place as before at normal text size. -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/bigContainer"
     android:layout_width="fill_parent"
@@ -66,7 +69,8 @@
         android:id="@+id/subTitleView"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:layout_alignBottom="@+id/iconView"
+        android:layout_below="@+id/titleView"
+        android:layout_marginTop="20dp"
         android:layout_alignLeft="@+id/titleView"
         android:layout_alignRight="@+id/titleView"
         android:layout_marginBottom="7dp"
