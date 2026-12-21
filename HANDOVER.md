@@ -321,3 +321,48 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 - 릴리스 게시 조건: 12-09에 넣은 '비공개 저장소에서만 게시'를 바꿔, 공개 저장소에서는 수동 실행에서 `publish_release`를 켠 경우에만 게시한다. push만으로는 공개 릴리스를 만들지 않는다.
 - 릴리스 노트는 CHANGELOG의 해당 버전 절이다(맨 위에 사용자용 '주요 개선사항' 요약). 게시 실행과 APK SHA-256은 GitHub 릴리스 페이지에 있다.
 - 시험판 `apk-test-20261215`, 감사·백업 브랜치는 남아 있다(이 세션에서는 GitHub 삭제가 막힘).
+
+## 2026-12-21 Claude: 제조사·기기·Android 버전 호환 점검과 정식 발행 (일반판 2.15.8, Classic 1.0.10)
+
+사용자 요청(2026-12-21 18:13): 삼성·LG·구글·모토로라·오포·비보·샤오미·아너·화웨이 등 모든 제조사, 휴대폰·태블릿 구분 없이, HarmonyOS 같은 호환 계층에서도 제대로 돌게 깊게 점검. 결과를 보고 정식 릴리스를 요청했다(20:40). 모든 수정과 검사 결과는 두 앱 CHANGELOG의 2.15.8 / 1.0.10 절에 있다.
+
+### 브랜치와 발행
+
+| 앱 | 시작 커밋 | 작업 브랜치 | 검사한 앱 코드 | 발행 |
+| --- | --- | --- | --- | --- |
+| 일반판 | `734efb2` (`master`, 2.14.9) | `compat/devices-20261221` | `647b8fc` | `v2.15.8` (버전 이름은 커밋 수) |
+| Classic | `a97f413` (`classic`, 1.0.9) | `compat/classic-devices-20261221` | `cd499eb` | `classic-v1.0.10` (코드 11) |
+
+- 검사한 커밋 뒤에는 CHANGELOG·HANDOVER와 Classic 버전 숫자만 바꿨다. `master`·`classic`은 작업 브랜치로 빨리 감기(fast-forward)했고, 게시 실행은 다시 빌드·기기 검사를 통과해야 게시된다.
+
+### 고친 것 (요약, 두 앱 같음)
+
+- 알람: `AlarmInitReceiver`(부팅·시간·시간대·업데이트 뒤 다음 알람 다시 예약), 앱을 열 때 한 번 다시 예약(`Alarms.restoreOnce`, 강제 종료로 지워진 알람), Android 5~6에서 알람을 바꾸거나 지울 때 예약에 쓴 PendingIntent로 취소, 방송이 지워진 알람은 기본 알람 소리로(전에는 `DetermineActionTask` NullPointerException으로 튕김).
+- 없는 앱·기능: 파일 선택기·공유·브라우저·정확한 알람 설정 화면(`SafeIntents`), WebView 없는 정보 화면(글자로 표시), WifiManager 없는 기기, 블루투스 없는 기기 설치(`uses-feature required=false`), Android 11+ 이퀄라이저 앱 찾기(`<queries>`).
+- 글자: FFmpeg 태그·ICY 제목을 `TextDecoder`로(UTF-8, 아니면 기기 언어의 옛 코드). JNI `NewStringUTF`에 잘못된 UTF-8·이모지를 넘겨 CheckJNI 기기에서 멈추던 것.
+- 재생기: 네이티브 release가 JNI 리스너를 먼저 지우고 디코더 스레드를 나중에 멈춰 마지막 오디오 쓰기가 지워진 참조를 쓰던 것(Android 5.1 검사에서 "JNI ERROR (app bug)"로 발견) → 스레드를 먼저 멈춤. AudioTrack 4~48 kHz만(그 밖은 리샘플), 생성 실패는 오류로 알림, 버퍼 최소 0.25초(프레임 배수), 소리를 약 40 ms씩 모아 씀.
+- Android 5~6의 Java https 연결에 ISRG Root X1/X2(`LegacyTrust`). 2026-05부터 기본인 Let's Encrypt "Y" 체인도 X1·X2 교차 서명으로 확인된다.
+- Classic만: 글자 130% 이상에서 미니 플레이어 두 줄이 겹치던 것(둘째 줄을 첫째 줄 아래로).
+
+### 검사 (GitHub Actions)
+
+| 검사 | 일반판 | Classic |
+| --- | --- | --- |
+| Android 5.0~17 (API 21~37, 18개: 8.1은 기본 이미지, Android 16 16KB 페이지) × 11항목 | 모두 통과 | 모두 통과 |
+| 기기 테스트 DevicesTest 11개 × 18개 버전 | 실패 0 (건너뜀은 아래) | 실패 0 |
+| smoke / 기기 시험 (Android 16) | 63 통과, 건너뜀 1 | 기존 11 + DevicesTest 10 통과, 건너뜀 1 |
+| 화면 17가지 (글자 130%·200%, 가장 큰 화면 크기 포함) | 17/17 | 17/17 |
+| 실방송 7개 | 7/7 | 7/7 |
+| 실행 | [전체 #50787894282](https://github.com/whyzner/ServeStreamReborn/actions/runs/50787894282), [실방송 #50787903558](https://github.com/whyzner/ServeStreamReborn/actions/runs/50787903558) | [전체 #50787915309](https://github.com/whyzner/ServeStreamReborn/actions/runs/50787915309), [실방송 #50787925440](https://github.com/whyzner/ServeStreamReborn/actions/runs/50787925440) |
+
+- 건너뜀(에뮬레이터 한계): WebView 끄기는 Android 8.1, 10~14에서만 가능(5.0~7.1은 방법 없음, 8.0·9는 다른 WebView가 켜짐, 15~17은 시스템이 막음). 이퀄라이저 앱(MusicFX)은 Android 9~17 이미지에만 있음.
+- 일시 실패 후 재실행 통과: 일반판 Android 7.0 설치 시간 초과, Classic MBC FM4U 90초 안에 시작 안 됨(같은 실행의 일반판은 통과).
+- Android 5.1 에뮬레이터는 96·384 kHz 리샘플 재생이 다른 버전보다 느리다(3초 파일 4.6~5.2초, 기준 안). 다른 17개 버전과 Android 5.0은 2.6~2.9초.
+- 새 검사 도구: `.github/scripts/device_tests.sh`(DevicesTest를 테스트마다 새 프로세스로, PASS/FAIL/SKIP과 메모), 호환성 행렬 18개, `screens.sh`의 글자 크기 행, Classic `instrument_summary.sh`(테스트별 결과). smoke의 "media button while idle"은 정보용이다.
+
+### 남은 일
+
+1. 실기기: 제조사별 실제 기기, HarmonyOS의 Android 호환 앱(卓易通 등), Android TV(홈 화면 아이콘 없음, D-패드 미확인).
+2. 확인만 하고 고치지 않음: 재생 서비스가 꺼진 뒤 이어폰 재생 버튼으로 다시 켜지지 않음(Android 16 에뮬레이터에서 버튼이 앱에 전달되지 않음), 홈 화면 위젯 버튼이 Android 8+에서 앱이 오래 쉰 뒤 동작하는지(`PendingIntent.getService`), 일반판 재생 화면은 작은 휴대폰 가로 + 글자 200%에서 제목 줄이 잘림(디자인 변경 필요).
+3. 앱에서 못 하는 것: 샤오미 등에서 '자동 시작'이 꺼져 있으면 재부팅 뒤 알람 예약이 앱을 열 때까지 미뤄질 수 있음. 잠금 해제 전 알람(direct boot) 미지원.
+4. FFmpeg 재생기는 로컬 파일을 파일 설명자(pipe)로 열어 길이·탐색이 없다(다운로드 재생용 기존 설계, 바꾸지 않음).
