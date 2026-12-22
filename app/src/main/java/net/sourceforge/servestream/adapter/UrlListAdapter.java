@@ -175,7 +175,7 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 			mContext.getTheme().resolveAttribute(R.attr.metroSelectedRow, tv, true);
 			convertView.setBackgroundColor(tv.data);
 		} else {
-			convertView.setBackground(null);
+			net.sourceforge.servestream.utils.Glass.rowBackground(convertView);
 		}
 		if (holder.overflowMenuButton != null) {
 			holder.overflowMenuButton.setOnClickListener(new View.OnClickListener() {

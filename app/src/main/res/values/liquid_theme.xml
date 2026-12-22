@@ -21,12 +21,20 @@
     <color name="liquid_on_accent_container">#00478F</color>
     <color name="liquid_green">#34C759</color>
     <color name="liquid_red">#FF3B30</color>
-    <color name="liquid_fill">#1F767680</color>
-    <color name="liquid_rim">#14000000</color>
+    <color name="liquid_fill">#80FFFFFF</color>
+    <color name="liquid_rim">#E6FFFFFF</color>
     <color name="liquid_switch_off">#E9E9EA</color>
     <!-- glass panels: tint over the blurred content, nearly solid tint where there is no blur,
          rim from the top edge to the bottom edge -->
-    <color name="liquid_glass_tint">#B3FFFFFF</color>
+    <color name="liquid_glass_tint">#59FFFFFF</color>
+    <color name="liquid_glass_sheen">#73FFFFFF</color>
+    <!-- coloured light behind everything, so the glass has something to show -->
+    <color name="liquid_glow1">#B38EC5FF</color>
+    <color name="liquid_glow2">#99FFB3DE</color>
+    <color name="liquid_glow3">#998FF0D8</color>
+    <color name="liquid_glow4">#99C9B0FF</color>
+    <color name="liquid_row">#8CFFFFFF</color>
+    <color name="liquid_row_rim">#CCFFFFFF</color>
     <color name="liquid_glass_solid">#F7FFFFFF</color>
     <color name="liquid_glass_rim_top">#F2FFFFFF</color>
     <color name="liquid_glass_rim_bottom">#1F000000</color>
@@ -79,7 +87,7 @@
         <item name="colorOutline">@color/liquid_label2</item>
         <item name="colorOutlineVariant">@color/liquid_separator</item>
         <item name="android:colorBackground">@color/liquid_bg</item>
-        <item name="android:windowBackground">@color/liquid_bg</item>
+        <item name="android:windowBackground">@drawable/liquid_backdrop</item>
         <item name="android:textColorPrimary">@color/liquid_label</item>
         <item name="android:textColorSecondary">@color/liquid_label2</item>
         <item name="colorControlActivated">@color/liquid_accent</item>
@@ -140,7 +148,7 @@
     </style>
 
     <style name="Widget.ServeStream.Liquid.ActionBar" parent="Widget.Material3.ActionBar.Solid">
-        <item name="background">?attr/colorSurface</item>
+        <item name="background">@android:color/transparent</item>
         <item name="elevation">0dp</item>
         <item name="titleTextStyle">@style/TextAppearance.ServeStream.Liquid.Title</item>
     </style>

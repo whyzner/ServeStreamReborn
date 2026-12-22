@@ -309,7 +309,7 @@ public class UrlListFragment extends ListFragment implements
 				} else {
 					for (int i = 0; i < mChecked.size(); i++) {
 			            if (mChecked.keyAt(i) == position && mChecked.valueAt(i)) {
-			            	view.setBackgroundResource(0);
+			            	net.sourceforge.servestream.utils.Glass.rowBackground(view);
 			            	getListView().setItemChecked(position, false);
 			            	mAdapter.notifyDataSetChanged();
 			            }
@@ -871,7 +871,7 @@ public class UrlListFragment extends ListFragment implements
 	        for (int i = 0; i < getListView().getCount(); i++) {
 	        	View view = getListView().getChildAt(i);
 	        	if (view != null) {
-	        		view.setBackgroundResource(0);
+	        		net.sourceforge.servestream.utils.Glass.rowBackground(view);
 	        		getListView().setItemChecked(i, false);
 	        	}
 	        }

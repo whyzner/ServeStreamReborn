@@ -183,6 +183,18 @@ public final class Glass {
         }
     }
 
+    /** Background of a station row that is not selected: a glass card in the Liquid themes, none otherwise. */
+    public static void rowBackground(View row) {
+        if (row == null) {
+            return;
+        }
+        if (AppearanceSettings.isLiquid()) {
+            row.setBackgroundResource(R.drawable.liquid_row);
+        } else {
+            row.setBackground(null);
+        }
+    }
+
     /** Rounds the corners of a picture (mini player cover). */
     public static void round(View v, final float radiusDp) {
         if (v == null) {
@@ -252,6 +264,13 @@ public final class Glass {
             if (list.getClipToPadding()) {
                 list.setClipToPadding(false);
             }
+            if (list instanceof com.mobeta.android.dslv.DragSortListView && list.getTag(R.id.glass_main) == null) {
+                // station rows are separate glass cards
+                list.setTag(R.id.glass_main, Boolean.TRUE);
+                android.widget.ListView rows = (android.widget.ListView) list;
+                rows.setDivider(ContextCompat.getDrawable(list.getContext(), R.drawable.liquid_gap));
+                rows.setDividerHeight(dp(list.getContext(), 8));
+            }
             if (!list.isVerticalFadingEdgeEnabled()) {
                 list.setVerticalFadingEdgeEnabled(true);
                 list.setFadingEdgeLength(fade);
@@ -318,7 +337,7 @@ public final class Glass {
 
     /** Luminance 0..1 a backdrop may have at most for white text (dark theme: darker). */
     private static float backdropLimit(boolean night) {
-        return night ? 0.16f : 0.26f;
+        return night ? 0.20f : 0.30f;
     }
 
     private static Drawable blurred(Context c, Bitmap picture, boolean night) {
@@ -338,7 +357,7 @@ public final class Glass {
         int n = 24 * 24;
         int[] px = new int[n];
         small.getPixels(px, 0, 24, 0, 0, 24, 24);
-        px = soften(soften(px, 24), 24);
+        px = soften(soften(colourful(px), 24), 24);
         long sum = 0;
         for (int p : px) {
             sum += Color.red(p) * 54 + Color.green(p) * 183 + Color.blue(p) * 19;
@@ -350,12 +369,45 @@ public final class Glass {
             small.recycle();
         }
         float limit = backdropLimit(night);
-        float dim = Math.max(night ? 0.45f : 0.22f, luminance > limit ? 1f - limit / luminance : 0f);
+        float dim = Math.max(night ? 0.30f : 0.12f, luminance > limit ? 1f - limit / luminance : 0f);
         dim = Math.min(dim, 0.88f);
         BitmapDrawable picturePart = new BitmapDrawable(c.getResources(), smooth);
         picturePart.setFilterBitmap(true);
         return new LayerDrawable(new Drawable[] {
                 picturePart, new ColorDrawable(Color.argb(Math.round(dim * 255), 0, 0, 0))});
+    }
+
+    /**
+     * White, grey and black parts of a picture (a logo on a white card) would make a grey
+     * backdrop: they take the picture's own colours instead - the nearest strongly coloured
+     * pixel in reading order, or blue when the picture has no colour at all.
+     */
+    private static int[] colourful(int[] px) {
+        float[] hsv = new float[3];
+        int[] out = new int[px.length];
+        int last = 0;
+        boolean found = false;
+        for (int p : px) {
+            Color.colorToHSV(p, hsv);
+            if (hsv[1] > 0.35f && hsv[2] > 0.25f) {
+                last = p;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            last = 0xFF0A84FF;
+        }
+        for (int i = 0; i < px.length; i++) {
+            Color.colorToHSV(px[i], hsv);
+            if (hsv[1] > 0.35f && hsv[2] > 0.25f) {
+                last = px[i];
+                out[i] = px[i];
+            } else {
+                out[i] = last;
+            }
+        }
+        return out;
     }
 
     /** One pass of a 3x3 box blur on a square picture (edges repeat). */
@@ -398,6 +450,8 @@ public final class Glass {
         private final float mRimWidth;
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int mSheenColor;
         private final RectF mRect = new RectF();
         final int[] mHostAt = new int[2];
         final int[] mTargetAt = new int[2];
@@ -417,7 +471,8 @@ public final class Glass {
             mSolid = ContextCompat.getColor(c, R.color.liquid_glass_solid);
             mRimTop = ContextCompat.getColor(c, R.color.liquid_glass_rim_top);
             mRimBottom = ContextCompat.getColor(c, R.color.liquid_glass_rim_bottom);
-            mRimWidth = Math.max(1f, c.getResources().getDisplayMetrics().density);
+            mSheenColor = ContextCompat.getColor(c, R.color.liquid_glass_sheen);
+            mRimWidth = Math.max(1f, c.getResources().getDisplayMetrics().density * 1.25f);
             mRim.setStyle(Paint.Style.STROKE);
             mRim.setStrokeWidth(mRimWidth);
         }
@@ -442,6 +497,8 @@ public final class Glass {
             }
             mFill.setColor(blurred ? mTint : mSolid);
             canvas.drawRoundRect(mArea, mRadius, mRadius, mFill);
+            // light falling on the upper part of the glass
+            canvas.drawRoundRect(mArea, mRadius, mRadius, mSheen);
             float half = mRimWidth / 2f;
             mRect.set(mArea);
             mRect.inset(half, half);
@@ -465,6 +522,9 @@ public final class Glass {
         protected void onBoundsChange(Rect bounds) {
             // rim: bright where the light falls (top), faint at the bottom
             mRim.setShader(new LinearGradient(0, bounds.top, 0, bounds.bottom, mRimTop, mRimBottom,
+                    Shader.TileMode.CLAMP));
+            float sheenEnd = bounds.top + Math.min(bounds.height() * 0.55f, mBlur * 4f);
+            mSheen.setShader(new LinearGradient(0, bounds.top, 0, sheenEnd, mSheenColor, mSheenColor & 0x00FFFFFF,
                     Shader.TileMode.CLAMP));
         }
 
@@ -544,6 +604,14 @@ public final class Glass {
             android.graphics.RecordingCanvas recorder = node.beginRecording(w, h);
             try {
                 recorder.drawColor(p.mBackdrop);
+                // the window's own background (the coloured backdrop), where it lies behind the panel
+                Drawable window = p.mHost.getRootView().getBackground();
+                if (window != null) {
+                    recorder.save();
+                    recorder.translate(-p.mHostAt[0] - left, -p.mHostAt[1] - top);
+                    window.draw(recorder);
+                    recorder.restore();
+                }
                 recorder.translate(p.mTargetAt[0] - p.mHostAt[0] - left, p.mTargetAt[1] - p.mHostAt[1] - top);
                 recorder.drawRenderNode((android.graphics.RenderNode) recording);
             } finally {
