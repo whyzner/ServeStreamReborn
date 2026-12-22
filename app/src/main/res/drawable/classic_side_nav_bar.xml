@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Classic theme drawer header background, as in ServeStream Classic (side_nav_bar) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="135"
+        android:centerColor="#FF202020"
+        android:endColor="#FF000000"
+        android:startColor="#FF484848"
+        android:type="linear" />
+</shape>

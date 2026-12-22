@@ -33,7 +33,7 @@
         <ImageView
         	android:layout_width="wrap_content"
         	android:layout_height="match_parent"
-        	android:src="@drawable/ic_reorder"
+        	android:src="?attr/ic_reorder_handle"
 			android:background="@null"
 			android:scaleType="center" />
         

@@ -38,12 +38,12 @@
     
     <attr name="nav_drawer_background" format="color"/>
 
-    <!-- theme-dependent shapes (square in the classic theme) -->
+    <!-- theme-dependent shapes (nearly square in the classic theme) -->
     <attr name="stationImageShape" format="reference" />
     <attr name="playerArtCorner" format="dimension" />
     <attr name="appLogo" format="reference" />
 
-    <!-- player screen look (the platinum theme dresses it like a late-90s desktop player) -->
+    <!-- player screen look (Metro and classic themes) -->
     <attr name="playerBackground" format="reference" />
     <attr name="playerTimeStripBackground" format="reference" />
     <attr name="playerTimeStripPadding" format="dimension" />
@@ -58,14 +58,30 @@
     <attr name="playerArtCardStyle" format="reference" />
     <attr name="playerArtAreaBackground" format="reference" />
     <attr name="playerInfoBackground" format="reference" />
-    <!-- visibility values: 0 = visible, 2 = gone -->
-    <attr name="playerInfoVisibility" format="integer" />
-    <attr name="playerFieldsVisibility" format="integer" />
-    <attr name="playerTimeRowVisibility" format="integer" />
-    <attr name="playerLcdVisibility" format="integer" />
     <!-- Metro: panel colour (boxes, inactive tiles) and the selected list row -->
     <attr name="metroPanel" format="color" />
     <attr name="metroSelectedRow" format="color" />
     <!-- settings screen: box behind the theme / language choice -->
     <attr name="settingsDropdownBackground" format="reference" />
+    <!-- repeat / shuffle buttons when on, list drag handle, play queue icon (ServeStream
+         Classic's own icons in the classic theme) -->
+    <attr name="ic_av_repeat_all" format="reference" />
+    <attr name="ic_av_repeat_one" format="reference" />
+    <attr name="ic_av_shuffle_on" format="reference" />
+    <attr name="ic_reorder_handle" format="reference" />
+    <attr name="ic_play_queue" format="reference" />
+    <!-- player and list row text (larger, as in ServeStream Classic, in the classic theme) -->
+    <attr name="playerTitleTextAppearance" format="reference" />
+    <attr name="playerCounterTextAppearance" format="reference" />
+    <attr name="playerArtistTextAppearance" format="reference" />
+    <attr name="listTitleTextAppearance" format="reference" />
+    <attr name="listSubtitleTextAppearance" format="reference" />
+    <!-- navigation drawer header, mini player background -->
+    <attr name="navHeaderStyle" format="reference" />
+    <attr name="navHeaderTextColor" format="color" />
+    <attr name="navHeaderLogoSize" format="dimension" />
+    <attr name="miniControllerBackground" format="reference|color" />
+    <!-- buttons at the bottom of forms (add station): square-cornered in the classic theme -->
+    <attr name="formButtonStyle" format="reference" />
+    <attr name="formTextButtonStyle" format="reference" />
 </resources>

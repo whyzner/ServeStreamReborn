@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Small raised rectangular slider knob -->
+<!-- Classic theme seek bar thumb, as in ServeStream Classic (player_progress_thumb):
+     a see-through cyan ring around a small cyan dot -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:width="12dp" android:height="22dp" android:drawable="@drawable/classic_raised" />
+    <item
+        android:bottom="3dp"
+        android:left="3dp"
+        android:right="3dp"
+        android:top="3dp">
+        <shape android:shape="oval">
+            <size
+                android:width="10dp"
+                android:height="10dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#3300C8FF" />
+            <solid android:color="#8800C8FF" />
+        </shape>
+    </item>
+    <item
+        android:bottom="10dp"
+        android:left="10dp"
+        android:right="10dp"
+        android:top="10dp">
+        <shape android:shape="oval">
+            <size
+                android:width="6dp"
+                android:height="6dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#FF00C8FF" />
+            <solid android:color="@color/classic_seek" />
+        </shape>
+    </item>
 </layer-list>

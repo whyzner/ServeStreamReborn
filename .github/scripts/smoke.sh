@@ -126,10 +126,12 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "BackupImageTest#imageComesBackWhenALeftoverFileExists Backup: image restored over a leftover file" \
          "BackupImageTest#leftoverPicturesAreCleanedUp Backup: leftover pictures cleaned up" \
          "BackupImageTest#tenStationsAllImagesComeBack Backup: ten stations, all images restored" \
-         "ClassicThemeTest#classicThemeIsApplied Theme: classic look applied" \
+         "ClassicThemeTest#classicThemeIsApplied Theme: classic look applied (ServeStream Classic bars, button, drawer header, player)" \
          "ClassicThemeTest#switchingBackRestoresTheNormalLook Theme: switching back from classic" \
-         "ClassicThemeTest#platinumThemeIsApplied Theme: platinum look applied" \
          "ClassicThemeTest#homeScreenIconFollowsTheTheme Theme: home screen icon follows the theme" \
+         "ClassicThemeTest#iconOfARemovedThemeStaysUntilAnotherThemeIsChosen Theme: home screen icon of a removed theme (platinum, real) kept after the update" \
+         "ClassicThemeTest#oldThemeValuesAreReplaced Theme: removed themes (system, platinum, real) replaced and saved, five in the list" \
+         "ClassicThemeTest#oldSystemChoiceTakesThePhoneSetting Theme: old system default becomes dark or light as the phone is set" \
          "ClassicThemeTest#metroDarkThemeIsApplied Theme: metro dark look applied (colours, switches, drop-downs)" \
          "ClassicThemeTest#metroLightThemeIsApplied Theme: metro light look applied (colours, switches, drop-downs)" \
          "ClassicThemeTest#metroPanorama Metro: panorama (title, 5 sections, back to stations then close)" \
@@ -139,8 +141,6 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "ClassicThemeTest#metroNowPlayingAfterStateSaved Metro: a station finishing to open while the app is in the background (no crash, now playing on return)" \
          "ClassicThemeTest#settingsWidgetsInEveryTheme Settings: switches and drop-down boxes in every theme" \
          "ClassicThemeTest#metroStationTabsAndFavorites Metro: all / favourites / recent tabs, star, backup keeps it" \
-         "ClassicThemeTest#realThemeIsApplied Theme: real look applied (status display, fields)" \
-         "ClassicThemeTest#realPlayerOnUnfoldedScreen Theme: real player on unfolded screen (picture above fields)" \
          "FixesTest#themeChangeDoesNotCloseTheApp Theme change keeps the app open (icon switched after leaving)" \
          "FixesTest#bluetoothOptionsWithoutPermission Bluetooth options without permission: no crash" \
          "FixesTest#openingUrlFinishesInTheBackground Opening URL that finishes after leaving the app does not crash" \
@@ -192,10 +192,20 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
-for n in classic_main classic_settings classic_player platinum_main platinum_settings platinum_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now real_main real_settings real_player real_player_unfolded metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_platinum settings_real; do
+for n in classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done
+# home screen icon of the classic theme as the launcher draws it (list of all apps)
+$T adb shell pm enable $PKG/$PKG.LauncherClassic >/dev/null 2>&1
+for a in Default Dark Metro Platinum Real; do $T adb shell pm disable $PKG/$PKG.Launcher$a >/dev/null 2>&1; done
+$T adb shell input keyevent KEYCODE_HOME; sleep 3
+size=$($T adb shell wm size | tr -d '\r' | awk '{print $NF}' | tail -1); w=${size%x*}; h=${size#*x}
+$T adb shell input swipe $((w/2)) $((h*85/100)) $((w/2)) $((h*20/100)) 300
+shot launcher_classic_icon 4
+$T adb shell input keyevent KEYCODE_HOME
+$T adb shell pm enable $PKG/$PKG.LauncherDefault >/dev/null 2>&1
+$T adb shell pm disable $PKG/$PKG.LauncherClassic >/dev/null 2>&1
 
 # --- app language: 조선말 (ko-KP) shows its own wording ("차림표 열기" = open menu)
 $T adb shell cmd locale set-app-locales $PKG --locales ko-KP

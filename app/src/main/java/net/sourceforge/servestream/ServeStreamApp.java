@@ -28,7 +28,7 @@ public class ServeStreamApp extends Application {
 		super.onCreate();
 		net.sourceforge.servestream.utils.CrashReporter.install(this);
 		net.sourceforge.servestream.utils.EdgeToEdge.install(this);
-		// wallpaper colours, except in the classic look which has fixed colours
+		// wallpaper colours, except in the classic and Metro looks which have fixed colours
 		com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this,
 				new com.google.android.material.color.DynamicColorsOptions.Builder()
 						.setPrecondition(new com.google.android.material.color.DynamicColors.Precondition() {
@@ -39,8 +39,8 @@ public class ServeStreamApp extends Application {
 						}).build());
 		net.sourceforge.servestream.utils.AppearanceSettings.install(this);
 		UserPreferences.createInstance(this);
-		final String theme = android.preference.PreferenceManager.getDefaultSharedPreferences(this).getString(
-				net.sourceforge.servestream.utils.AppearanceSettings.KEY_THEME, "system");
+		// a theme offered up to 2.15.8 only (system, platinum, real) is replaced and saved here
+		final String theme = net.sourceforge.servestream.utils.AppearanceSettings.storedTheme(this);
 		net.sourceforge.servestream.utils.AppearanceSettings.applyTheme(theme);
 		// keep the home screen icon in step with the theme (e.g. after an update);
 		// applied once no screen of the app is showing

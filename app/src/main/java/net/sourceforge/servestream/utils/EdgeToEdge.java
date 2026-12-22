@@ -50,7 +50,7 @@ public final class EdgeToEdge implements Application.ActivityLifecycleCallbacks 
         boolean night = (activity.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(activity.getWindow(), decor);
-        // dark icons on a light window; themes with a dark window in light mode (real) get light icons
+        // dark icons on a light window, light icons on a dark one
         boolean light = !night;
         android.util.TypedValue tv = new android.util.TypedValue();
         if (activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurface, tv, true)

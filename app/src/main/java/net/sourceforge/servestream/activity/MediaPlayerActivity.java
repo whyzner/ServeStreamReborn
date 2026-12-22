@@ -137,9 +137,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     	setTheme(UserPreferences.getTheme());
         super.onCreate(icicle);
         int layout = R.layout.activity_media_player;
-        if (net.sourceforge.servestream.utils.AppearanceSettings.isRealTheme()) {
-            layout = R.layout.activity_media_player_real;
-        } else if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
+        if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
             // Windows Phone music app look
             layout = R.layout.activity_media_player_metro;
         }
@@ -197,11 +195,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         
         mCurrentTime = (TextView) findViewById(R.id.position_text);
         mTotalTime = (TextView) findViewById(R.id.duration_text);
-        mLcdPanel = findViewById(R.id.lcd_panel);
-        mLcdKind = (TextView) findViewById(R.id.lcd_kind);
-        mLcdTime = (TextView) findViewById(R.id.lcd_time);
-        mLcdState = (TextView) findViewById(R.id.lcd_state);
-        mLcdDot = findViewById(R.id.lcd_dot);
         mProgress = (SeekBar) findViewById(R.id.seek_bar);
 
         mPrevButton = (RepeatingImageButton) findViewById(R.id.previous_button);
@@ -217,24 +210,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         mDeviceHasDpad = (getResources().getConfiguration().navigation ==
             Configuration.NAVIGATION_DPAD);
         
-        // stop button of the "real" theme's player: pauses and shows "Stopped"
-        // (a full stop would close this screen)
-        View stop = findViewById(R.id.stop_button);
-        if (stop != null) {
-            stop.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    try {
-                        if (mService != null && mService.isPlaying()) {
-                            mService.pause();
-                        }
-                    } catch (RemoteException ignored) {
-                    }
-                    mStoppedByUser = true;
-                    refreshNow();
-                }
-            });
-        }
-
         mShuffleButton = (ImageButton) findViewById(R.id.shuffle_button);
         mShuffleButton.setOnClickListener(mShuffleListener);        
         mRepeatButton = (ImageButton) findViewById(R.id.repeat_button);
@@ -950,10 +925,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         try {
             switch (mService.getRepeatMode()) {
                 case MediaPlaybackService.REPEAT_ALL:
-                    mRepeatButton.setImageResource(R.drawable.ic_av_repeat_selected);
+                    mRepeatButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_repeat_all));
                     break;
                 case MediaPlaybackService.REPEAT_CURRENT:
-                    mRepeatButton.setImageResource(R.drawable.ic_av_repeat_one_selected);
+                    mRepeatButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_repeat_one));
                     break;
                 default:
                     mRepeatButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_repeat));
@@ -971,7 +946,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
                     mShuffleButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_shuffle));
                     break;
                 default:
-                    mShuffleButton.setImageResource(R.drawable.ic_av_shuffle_selected);
+                    mShuffleButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_shuffle_on));
                     break;
             }
         } catch (RemoteException ex) {
@@ -1081,41 +1056,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     private TextView mCurrentTime;
     private TextView mTotalTime;
 
-    // green-on-black status display, shown only by the "real" theme
-    private View mLcdPanel;
-    private TextView mLcdKind;
-    private TextView mLcdTime;
-    private TextView mLcdState;
-    private View mLcdDot;
-
-    private boolean mStoppedByUser;
-
-    private boolean lcdShown() {
-        return mLcdPanel != null && mLcdPanel.getVisibility() == View.VISIBLE;
-    }
-
-    /** mm:ss.t like the old streaming players */
-    private static String lcdClock(long ms) {
-        if (ms < 0) ms = 0;
-        long tenths = (ms / 100) % 10;
-        long secs = ms / 1000;
-        return String.format(java.util.Locale.ROOT, "%02d:%02d.%d", secs / 60, secs % 60, tenths);
-    }
-
-    private void updateLcd(long pos, boolean playing) {
-        if (!lcdShown()) {
-            return;
-        }
-        boolean live = mDuration <= 0;
-        mLcdKind.setText(live ? R.string.real_lcd_live : R.string.real_lcd_clip);
-        mLcdTime.setText(live ? lcdClock(pos) : lcdClock(pos) + " / " + lcdClock(mDuration));
-        if (playing) {
-            mStoppedByUser = false;
-        }
-        mLcdState.setText(mService == null || mStoppedByUser ? R.string.real_lcd_stopped
-                : playing ? R.string.real_lcd_playing : R.string.real_lcd_paused);
-        mLcdDot.setVisibility(playing ? View.VISIBLE : View.INVISIBLE);
-    }
     private SeekBar mProgress;
     private SeekBar mVolume;
     private long mPosOverride = -1;
@@ -1138,13 +1078,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     private long refreshNow() {
         setPauseButtonImage();
         if(mService == null) {
-            updateLcd(0, false);
             return 500;
         }
         try {
             long pos = mPosOverride < 0 ? mService.position() : mPosOverride;
-            boolean playingNow = mService.isPlaying();
-            updateLcd(pos, playingNow);
             if ((pos >= 0)) {
                 mCurrentTime.setText(MusicUtils.makeTimeString(this, pos / 1000));
                 if (mDuration > 0) {
@@ -1175,10 +1112,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             if (width == 0) width = 320;
             long smoothrefreshtime = mDuration / width;
 
-            if (lcdShown() && playingNow) {
-                // tenths of a second on the status display
-                return Math.max(20, Math.min(100, remaining));
-            }
             if (smoothrefreshtime > remaining) return remaining;
             if (smoothrefreshtime < 20) return 20;
             return smoothrefreshtime;

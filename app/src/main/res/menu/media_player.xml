@@ -29,7 +29,7 @@
     <item
         android:id="@+id/menu_play_queue"
         android:title="@string/now_playing_label"
-        android:icon="@drawable/icn_play_queue"
+        android:icon="?attr/ic_play_queue"
         yourapp:showAsAction="always" />
     <item
         android:id="@+id/menu_item_stop"

@@ -84,11 +84,8 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container,
 			Bundle savedInstanceState) {
-		// the "real" theme keeps the picture above the fields on wide screens too
 		int layout = R.layout.fragment_media_player;
-		if (net.sourceforge.servestream.utils.AppearanceSettings.isRealTheme()) {
-			layout = R.layout.fragment_media_player_real;
-		} else if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
+		if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
 			// Metro: picture with level bars at both sides, then the station name
 			layout = R.layout.fragment_media_player_metro;
 		}
@@ -101,10 +98,6 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
         mArtistAndAlbumName = (TextView) view.findViewById(R.id.artist_and_album);
         mArtistAndAlbumName.setSelected(true);
         mTrackNumber = (TextView) view.findViewById(R.id.track_number_text);
-        // labelled fields used by the "real" theme instead of the centred text
-        mFieldTitle = (TextView) view.findViewById(R.id.field_title);
-        mFieldArtist = (TextView) view.findViewById(R.id.field_artist);
-        mFieldClip = (TextView) view.findViewById(R.id.field_clip);
 		
 		return view;
 	}
@@ -192,9 +185,6 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
     private CoverView mAlbum;
     private TextView mArtistAndAlbumName;
     private TextView mTrackName;
-    private TextView mFieldTitle;
-    private TextView mFieldArtist;
-    private TextView mFieldClip;
 
     private static final int GET_ALBUM_ART = 3;
 
@@ -232,7 +222,6 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
             }
             
             mTrackNumber.setText(mService.getTrackNumber());
-            if (mFieldClip != null) mFieldClip.setText(mService.getTrackNumber());
             
             String trackName = mService.getTrackName();
             if (trackName == null || trackName.equals(Media.UNKNOWN_STRING)) {
@@ -240,7 +229,6 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
             }
             
             mTrackName.setText(trackName);
-            if (mFieldTitle != null) mFieldTitle.setText(trackName);
             
             String artistName = mService.getArtistName();
             String albumName = mService.getAlbumName();
@@ -259,7 +247,6 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
             }
             
             mArtistAndAlbumName.setText(artistAndAlbumName);
-            if (mFieldArtist != null) mFieldArtist.setText(artistAndAlbumName);
 
             mAlbumArtHandler.removeMessages(GET_ALBUM_ART);
        		Message message  = mAlbumArtHandler.obtainMessage(GET_ALBUM_ART);

@@ -9,8 +9,9 @@
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:liftOnScroll="true">
+        android:layout_height="wrap_content">
+        <!-- lifts on scroll by the theme's appBarLayoutStyle (Material 3); the classic
+             theme keeps a fixed shadow under it like ServeStream Classic -->
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"

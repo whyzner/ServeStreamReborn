@@ -172,10 +172,12 @@
 			</intent-filter>
 		</activity-alias>
 
+		<!-- icon of a look offered up to 2.15.8 only: kept with the normal icon so phones that
+		     had it on keep the app on the home screen (AppearanceSettings.OLD_LAUNCHERS) -->
 		<activity-alias
 		    android:name=".LauncherPlatinum"
 		    android:targetActivity=".activity.MainActivity"
-		    android:icon="@drawable/ic_launcher_platinum"
+		    android:icon="@drawable/ic_launcher"
 		    android:enabled="false"
 		    android:exported="true">
 			<intent-filter>
@@ -196,10 +198,12 @@
 			</intent-filter>
 		</activity-alias>
 
+		<!-- icon of a look offered up to 2.15.8 only: kept with the normal icon so phones that
+		     had it on keep the app on the home screen (AppearanceSettings.OLD_LAUNCHERS) -->
 		<activity-alias
 		    android:name=".LauncherReal"
 		    android:targetActivity=".activity.MainActivity"
-		    android:icon="@drawable/ic_launcher_real"
+		    android:icon="@drawable/ic_launcher"
 		    android:enabled="false"
 		    android:exported="true">
 			<intent-filter>

@@ -3,18 +3,21 @@ package net.sourceforge.servestream.utils;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
-/** Theme (light/dark/system) and in-app language settings. */
+/** Theme (light, dark, classic, Metro dark, Metro light) and in-app language settings. */
 public final class AppearanceSettings {
     public static final String KEY_THEME = "ui_theme";
     public static final String KEY_LANGUAGE = "ui_language";
 
+    /** The themes on offer, in the order of the settings list (arrays.xml ui_theme_values). */
+    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light"};
+
     private AppearanceSettings() {
     }
 
-    /** Overlay style of the selected retro look, or 0 for the normal Material look. */
+    /** Overlay style of the selected look (classic or Metro), or 0 for the normal Material look. */
     private static volatile int sRetroStyle;
 
-    /** True while a retro look ("classic" 90s PC or "platinum" 90s Mac) is selected. */
+    /** True while the classic or a Metro look is selected: fixed colours, no wallpaper colours. */
     public static boolean isRetro() {
         return sRetroStyle != 0;
     }
@@ -25,30 +28,68 @@ public final class AppearanceSettings {
                 || sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroLight;
     }
 
+    /** The classic look (the look of ServeStream Classic). */
+    public static boolean isClassic() {
+        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Classic;
+    }
+
     public static int retroStyle() {
         return sRetroStyle;
     }
 
-    /** The "real" theme has its own player screen layout. */
-    public static boolean isRealTheme() {
-        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Real;
+    /**
+     * The theme to use for a stored value. Up to 2.15.8 the list also had "system" (follow the
+     * phone), "platinum" and "real": "system" becomes light or dark as the phone is set right now,
+     * the two removed 90s looks (both light) become light.
+     */
+    public static String normalize(String value) {
+        for (String t : THEMES) {
+            if (t.equals(value)) {
+                return t;
+            }
+        }
+        if (value == null || "system".equals(value)) {
+            return systemIsDark() ? "dark" : "light";
+        }
+        return "light";
+    }
+
+    private static boolean systemIsDark() {
+        // the phone's own setting: the app's resources may already carry the app's choice
+        int night = android.content.res.Resources.getSystem().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /**
+     * The stored theme. A value that is no longer offered (or none, on the first start) is
+     * replaced by {@link #normalize} and saved, so the settings list shows what is in use.
+     */
+    public static String storedTheme(android.content.Context c) {
+        android.content.SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(c);
+        String stored = null;
+        try {
+            stored = prefs.getString(KEY_THEME, null);
+        } catch (ClassCastException ignored) {
+            // not a string (should not happen): start again from the default
+        }
+        String theme = normalize(stored);
+        if (!theme.equals(stored)) {
+            prefs.edit().putString(KEY_THEME, theme).apply();
+        }
+        return theme;
     }
 
     private static int retroStyleFor(String value) {
         if ("classic".equals(value)) {
             return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Classic;
         }
-        if ("platinum".equals(value)) {
-            return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Platinum;
-        }
         if ("metro_dark".equals(value)) {
             return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroDark;
         }
         if ("metro_light".equals(value)) {
             return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroLight;
-        }
-        if ("real".equals(value)) {
-            return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Real;
         }
         return 0;
     }
@@ -58,15 +99,10 @@ public final class AppearanceSettings {
      * in which case AppCompat recreates the open screens by itself.
      */
     public static boolean applyTheme(String value) {
-        sRetroStyle = retroStyleFor(value);
-        int mode;
-        if ("dark".equals(value) || "metro_dark".equals(value)) {
-            mode = AppCompatDelegate.MODE_NIGHT_YES;
-        } else if ("light".equals(value) || sRetroStyle != 0) {
-            mode = AppCompatDelegate.MODE_NIGHT_NO;
-        } else {
-            mode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-        }
+        String theme = normalize(value);
+        sRetroStyle = retroStyleFor(theme);
+        int mode = "dark".equals(theme) || "metro_dark".equals(theme)
+                ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO;
         if (AppCompatDelegate.getDefaultNightMode() != mode) {
             AppCompatDelegate.setDefaultNightMode(mode);
             return true;
@@ -74,7 +110,13 @@ public final class AppearanceSettings {
         return false;
     }
 
-    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Platinum", "Metro", "Real"};
+    /** Home screen icons, one per look (activity-alias .Launcher<name> in the manifest). */
+    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro"};
+    /**
+     * Icons of looks offered up to 2.15.8 only. They stay in the manifest with the normal icon, so a phone
+     * that had one of them on does not lose the app from the home screen with the update.
+     */
+    private static final String[] OLD_LAUNCHERS = {"Platinum", "Real"};
 
     private static volatile String sPendingIcon;
     private static int sStartedScreens;
@@ -125,39 +167,57 @@ public final class AppearanceSettings {
         return sPendingIcon != null;
     }
 
+    private static android.content.ComponentName launcher(android.content.Context c, String name) {
+        return new android.content.ComponentName(c.getPackageName(), c.getPackageName() + ".Launcher" + name);
+    }
+
+    private static boolean launcherOn(android.content.pm.PackageManager pm, android.content.Context c, String name) {
+        int now = pm.getComponentEnabledSetting(launcher(c, name));
+        return now == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                || (now == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && "Default".equals(name));
+    }
+
     /**
-     * Shows the home screen icon that goes with the theme: dark, classic (90s PC),
-     * platinum (90s Mac), or the normal one for light and system.
+     * Shows the home screen icon that goes with the theme: dark, classic, Metro,
+     * or the normal one for light.
      */
     public static void applyIcon(android.content.Context c, String value) {
+        String theme = normalize(value);
         String wanted = "Default";
-        if ("dark".equals(value)) wanted = "Dark";
-        else if ("classic".equals(value)) wanted = "Classic";
-        else if ("platinum".equals(value)) wanted = "Platinum";
-        else if ("metro_dark".equals(value) || "metro_light".equals(value)) wanted = "Metro";
-        else if ("real".equals(value)) wanted = "Real";
+        if ("dark".equals(theme)) wanted = "Dark";
+        else if ("classic".equals(theme)) wanted = "Classic";
+        else if ("metro_dark".equals(theme) || "metro_light".equals(theme)) wanted = "Metro";
         android.content.pm.PackageManager pm = c.getPackageManager();
+        if ("Default".equals(wanted)) {
+            // the icon of a removed look already shows the normal icon: keep it, so the
+            // home screen shortcut made from it stays
+            for (String old : OLD_LAUNCHERS) {
+                if (launcherOn(pm, c, old)) {
+                    wanted = old;
+                    break;
+                }
+            }
+        }
+        String[] all = new String[LAUNCHERS.length + OLD_LAUNCHERS.length];
+        System.arraycopy(LAUNCHERS, 0, all, 0, LAUNCHERS.length);
+        System.arraycopy(OLD_LAUNCHERS, 0, all, LAUNCHERS.length, OLD_LAUNCHERS.length);
         // enable the new icon first so the app never has no launcher entry
         for (int pass = 0; pass < 2; pass++) {
-            for (String name : LAUNCHERS) {
+            for (String name : all) {
                 boolean on = name.equals(wanted);
                 if ((pass == 0) != on) continue;
-                android.content.ComponentName cn = new android.content.ComponentName(
-                        c.getPackageName(), c.getPackageName() + ".Launcher" + name);
-                int want = on ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                        : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                int now = pm.getComponentEnabledSetting(cn);
-                boolean isOn = now == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                        || (now == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && "Default".equals(name));
-                if (isOn != on) {
-                    pm.setComponentEnabledSetting(cn, want, android.content.pm.PackageManager.DONT_KILL_APP);
+                if (launcherOn(pm, c, name) != on) {
+                    pm.setComponentEnabledSetting(launcher(c, name),
+                            on ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                    : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP);
                 }
             }
         }
     }
 
     /**
-     * Puts the classic look on every screen as it is created, and recreates a
+     * Puts the classic or Metro look on every screen as it is created, and recreates a
      * screen that comes back to the front after the look was switched.
      */
     public static void install(final android.app.Application app) {

@@ -14,7 +14,7 @@
 
         <Button
             android:id="@+id/cancel_button"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="?attr/formTextButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
@@ -22,7 +22,7 @@
 
         <Button
             android:id="@+id/confirm_button"
-            style="@style/Widget.Material3.Button"
+            style="?attr/formButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/confirm_label" />

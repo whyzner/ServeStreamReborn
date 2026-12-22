@@ -18,7 +18,7 @@
         android:layout_centerVertical="true"
         android:contentDescription="@null"
         android:scaleType="center"
-        android:src="@drawable/ic_reorder" />
+        android:src="?attr/ic_reorder_handle" />
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/station_image"
@@ -73,7 +73,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textAppearance="@style/TextAppearance.ServeStream.ListTitle" />
+            android:textAppearance="?attr/listTitleTextAppearance" />
 
         <TextView
             android:id="@android:id/text2"
@@ -81,7 +81,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textAppearance="@style/TextAppearance.ServeStream.ListSubtitle" />
+            android:textAppearance="?attr/listSubtitleTextAppearance" />
     </LinearLayout>
 
 </RelativeLayout>

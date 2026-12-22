@@ -76,10 +76,6 @@
         <item name="playerPlayButtonPadding">15dp</item>
         <item name="ic_av_play_over_video_large">@drawable/metro_play_line</item>
         <item name="ic_av_pause_over_video_large">@drawable/metro_pause_line</item>
-        <item name="playerInfoVisibility">0</item>
-        <item name="playerFieldsVisibility">2</item>
-        <item name="playerTimeRowVisibility">0</item>
-        <item name="playerLcdVisibility">2</item>
     </style>
 
     <style name="Widget.ServeStream.Metro.SeekBar" parent="Widget.AppCompat.SeekBar">

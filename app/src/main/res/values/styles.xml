@@ -70,10 +70,23 @@
         <item name="playerArtCardStyle">@style/Widget.Material3.CardView.Filled</item>
         <item name="playerArtAreaBackground">@null</item>
         <item name="playerInfoBackground">@null</item>
-        <item name="playerInfoVisibility">0</item>
-        <item name="playerFieldsVisibility">2</item>
-        <item name="playerTimeRowVisibility">0</item>
-        <item name="playerLcdVisibility">2</item>
+        <item name="playerTitleTextAppearance">?attr/textAppearanceTitleLarge</item>
+        <item name="playerCounterTextAppearance">?attr/textAppearanceLabelMedium</item>
+        <item name="playerArtistTextAppearance">?attr/textAppearanceBodyLarge</item>
+
+        <item name="ic_av_repeat_all">@drawable/ic_av_repeat_selected</item>
+        <item name="ic_av_repeat_one">@drawable/ic_av_repeat_one_selected</item>
+        <item name="ic_av_shuffle_on">@drawable/ic_av_shuffle_selected</item>
+        <item name="ic_reorder_handle">@drawable/ic_reorder</item>
+        <item name="ic_play_queue">@drawable/icn_play_queue</item>
+        <item name="listTitleTextAppearance">@style/TextAppearance.ServeStream.ListTitle</item>
+        <item name="listSubtitleTextAppearance">@style/TextAppearance.ServeStream.ListSubtitle</item>
+        <item name="navHeaderStyle">@style/Widget.ServeStream.NavHeader</item>
+        <item name="navHeaderTextColor">?attr/colorOnSurface</item>
+        <item name="navHeaderLogoSize">40dp</item>
+        <item name="miniControllerBackground">?attr/colorSurfaceContainer</item>
+        <item name="formButtonStyle">@style/Widget.Material3.Button</item>
+        <item name="formTextButtonStyle">@style/Widget.Material3.Button.TextButton</item>
     </style>
 
     <!-- Names kept from the original app so the manifest and code still resolve. -->
@@ -119,6 +132,21 @@
     <!-- Framework dialogs (e.g. settings lists) can't use Material3 overlays -->
     <!-- Android 5.0 has no DeviceDefault alert theme (added in 5.1, see values-v22) -->
     <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
+    <!-- square corners (Metro) -->
+    <style name="ShapeAppearance.ServeStream.Square" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">0dp</item>
+    </style>
+
+    <!-- navigation drawer header: logo and name in a row -->
+    <style name="Widget.ServeStream.NavHeader" parent="">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">28dp</item>
+        <item name="android:paddingTop">24dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+    </style>
+
     <style name="ShapeAppearance.ServeStream.StationImage" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>

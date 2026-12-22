@@ -25,7 +25,10 @@ import org.junit.runner.RunWith;
 
 import java.io.FileInputStream;
 
-/** The classic (late-90s desktop) theme really changes the screens, and switching back works. */
+/**
+ * The classic theme (the look of ServeStream Classic) and the Metro themes really change the
+ * screens, switching back works, and themes that are no longer offered are replaced.
+ */
 @RunWith(AndroidJUnit4.class)
 public class ClassicThemeTest {
     private final Instrumentation inst = InstrumentationRegistry.getInstrumentation();
@@ -59,7 +62,17 @@ public class ClassicThemeTest {
 
     @After
     public void tearDown() {
-        setTheme("system");
+        setTheme("light");
+    }
+
+    /** Colour of a pixel of the view as drawn (left edge, middle). */
+    private static int pixel(View v, int x) {
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(
+                Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), android.graphics.Bitmap.Config.ARGB_8888);
+        v.draw(new android.graphics.Canvas(b));
+        int c = b.getPixel(Math.min(x, b.getWidth() - 1), b.getHeight() / 2);
+        b.recycle();
+        return c;
     }
 
     private Activity start(Class<?> cls) {
@@ -104,32 +117,27 @@ public class ClassicThemeTest {
         assertTrue("player screen did not open", found != null);
         SystemClock.sleep(6000);
         final Activity player = found;
-        final boolean[] dressed = new boolean[2];
+        final String[] problem = new String[1];
         inst.runOnMainSync(new Runnable() {
             public void run() {
-                View strip = player.findViewById(R.id.time_strip);
-                View info = player.findViewById(R.id.player_info);
-                View lcd = player.findViewById(R.id.lcd_panel);
-                // platinum dresses the time strip, classic the information pane,
-                // real shows its status display (with the time) and labelled fields
-                boolean realOk = lcd != null && lcd.getVisibility() == View.VISIBLE
-                        && player.findViewById(R.id.stop_button) != null
-                        && ((android.widget.TextView) player.findViewById(R.id.lcd_time)).getText().length() > 0
-                        && ((android.widget.TextView) player.findViewById(R.id.lcd_state)).getText().length() > 0
-                        && player.findViewById(R.id.player_fields) != null
-                        && player.findViewById(R.id.player_fields).getVisibility() == View.VISIBLE
-                        && ((android.widget.TextView) player.findViewById(R.id.field_title)).getText().length() > 0;
-                dressed[0] = (strip != null && strip.getBackground() != null)
-                        || (info != null && info.getBackground() != null)
-                        || realOk;
-                View play = player.findViewById(R.id.play_pause_button);
-                dressed[1] = play != null && play.getBackground() instanceof android.graphics.drawable.StateListDrawable;
+                // ServeStream Classic's player: its own (bitmap) buttons, cyan seek bar, bold title
+                android.widget.ImageView play = (android.widget.ImageView) player.findViewById(R.id.play_pause_button);
+                android.widget.SeekBar seek = (android.widget.SeekBar) player.findViewById(R.id.seek_bar);
+                android.widget.TextView title = (android.widget.TextView) player.findViewById(R.id.trackname);
+                if (!(play.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)) {
+                    problem[0] = "play button is not the Classic icon: " + play.getDrawable();
+                } else if (!(seek.getThumb() instanceof android.graphics.drawable.LayerDrawable)) {
+                    problem[0] = "seek bar thumb is not the Classic one: " + seek.getThumb();
+                } else if (title.getTypeface() == null || !title.getTypeface().isBold()) {
+                    problem[0] = "title is not bold";
+                } else if (Math.abs(title.getTextSize() / player.getResources().getDisplayMetrics().scaledDensity - 17f) > 0.5f) {
+                    problem[0] = "title is not 17sp: " + title.getTextSize();
+                }
             }
         });
         screenshot(shot);
         finish(player);
-        assertTrue("player look missing (" + shot + ")", dressed[0]);
-        assertTrue("player buttons not themed (" + shot + ")", dressed[1]);
+        assertTrue(String.valueOf(problem[0]), problem[0] == null);
     }
 
     @Test
@@ -137,20 +145,42 @@ public class ClassicThemeTest {
         setTheme("classic");
         final Activity main = start(MainActivity.class);
         inst.waitForIdleSync();
-        final int[] colour = new int[1];
-        final boolean[] gradientBar = new boolean[1];
+        SystemClock.sleep(1000);
+        final int[] colour = new int[4];
+        final boolean[] header = new boolean[1];
         inst.runOnMainSync(new Runnable() {
             public void run() {
                 colour[0] = surface(main);
-                View bar = main.findViewById(R.id.toolbar);
-                gradientBar[0] = bar != null
-                        && bar.getBackground() instanceof android.graphics.drawable.GradientDrawable;
+                colour[1] = pixel(main.findViewById(R.id.toolbar), 2);
+                View fab = main.findViewById(R.id.fab);
+                colour[2] = fab instanceof com.google.android.material.floatingactionbutton.FloatingActionButton
+                        ? ((com.google.android.material.floatingactionbutton.FloatingActionButton) fab)
+                                .getBackgroundTintList().getDefaultColor() : 0;
+                colour[3] = AppearanceSettings.isClassic() ? 1 : 0;
+                com.google.android.material.navigation.NavigationView nav =
+                        (com.google.android.material.navigation.NavigationView) main.findViewById(R.id.nav_view);
+                header[0] = nav != null && nav.getHeaderCount() > 0
+                        && nav.getHeaderView(0).getBackground() instanceof android.graphics.drawable.GradientDrawable;
+                androidx.drawerlayout.widget.DrawerLayout drawer =
+                        (androidx.drawerlayout.widget.DrawerLayout) main.findViewById(R.id.drawer_layout);
+                if (drawer != null) drawer.openDrawer(androidx.core.view.GravityCompat.START, false);
+            }
+        });
+        screenshot("classic_drawer");
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                androidx.drawerlayout.widget.DrawerLayout drawer =
+                        (androidx.drawerlayout.widget.DrawerLayout) main.findViewById(R.id.drawer_layout);
+                if (drawer != null) drawer.closeDrawer(androidx.core.view.GravityCompat.START, false);
             }
         });
         screenshot("classic_main");
         finish(main);
-        assertEquals("grey window colour", 0xFFC0C0C0, colour[0]);
-        assertTrue("title bar is not the gradient", gradientBar[0]);
+        assertEquals("classic overlay", 1, colour[3]);
+        assertEquals("light grey window like ServeStream Classic", 0xFFFAFAFA, colour[0]);
+        assertEquals("dark grey title bar", 0xFF212121, colour[1]);
+        assertEquals("dark grey floating button", 0xFF484848, colour[2]);
+        assertTrue("drawer header is not the Classic one", header[0]);
 
         Activity settings = start(SettingsActivity.class);
         inst.waitForIdleSync();
@@ -166,61 +196,133 @@ public class ClassicThemeTest {
         setTheme("light");
         final Activity main = start(MainActivity.class);
         inst.waitForIdleSync();
-        final int[] colour = new int[1];
+        SystemClock.sleep(1000);
+        final int[] colour = new int[2];
         inst.runOnMainSync(new Runnable() {
             public void run() {
-                colour[0] = surface(main);
+                colour[0] = pixel(main.findViewById(R.id.toolbar), 2);
+                colour[1] = AppearanceSettings.isRetro() ? 1 : 0;
             }
         });
         finish(main);
-        assertNotEquals(0xFFC0C0C0, colour[0]);
+        assertEquals("an overlay is still on", 0, colour[1]);
+        assertNotEquals("title bar still dark grey", 0xFF212121, colour[0]);
     }
 
-    @Test
-    public void platinumThemeIsApplied() throws Exception {
-        setTheme("platinum");
-        final Activity main = start(MainActivity.class);
-        inst.waitForIdleSync();
-        final int[] colour = new int[1];
-        final boolean[] stripedBar = new boolean[1];
-        inst.runOnMainSync(new Runnable() {
-            public void run() {
-                colour[0] = surface(main);
-                View bar = main.findViewById(R.id.toolbar);
-                stripedBar[0] = bar != null
-                        && bar.getBackground() instanceof android.graphics.drawable.LayerDrawable;
-            }
-        });
-        screenshot("platinum_main");
-        finish(main);
-        assertEquals("light grey window colour", 0xFFDDDDDD, colour[0]);
-        assertTrue("title bar is not pinstriped", stripedBar[0]);
+    private static boolean systemIsDark() {
+        return (android.content.res.Resources.getSystem().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
 
-        Activity settings = start(SettingsActivity.class);
-        inst.waitForIdleSync();
-        screenshot("platinum_settings");
-        finish(settings);
-
-        openPlayerAndCapture("platinum_player");
+    private static void assertOneLauncher(android.content.Context c, String what, String alias) {
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        android.content.Intent launcher = new android.content.Intent(android.content.Intent.ACTION_MAIN)
+                .addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage(c.getPackageName());
+        java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(launcher, 0);
+        assertEquals("launcher icons for " + what, 1, found.size());
+        assertEquals(what, c.getPackageName() + ".Launcher" + alias, found.get(0).activityInfo.name);
+        assertTrue(found.get(0).loadIcon(pm) != null);
     }
 
     /** The home screen shows exactly one icon, the one for the chosen theme. */
     @Test
     public void homeScreenIconFollowsTheTheme() {
         android.content.Context c = inst.getTargetContext();
-        android.content.pm.PackageManager pm = c.getPackageManager();
-        String[][] cases = {{"dark", "Dark"}, {"classic", "Classic"}, {"platinum", "Platinum"},
-                {"light", "Default"}, {"metro_dark", "Metro"}, {"metro_light", "Metro"}, {"real", "Real"},
-                {"system", "Default"}};
+        String[][] cases = {{"dark", "Dark"}, {"classic", "Classic"}, {"light", "Default"},
+                {"metro_dark", "Metro"}, {"metro_light", "Metro"},
+                // values of themes offered up to 2.15.8 only
+                {"platinum", "Default"}, {"real", "Default"}, {"system", systemIsDark() ? "Dark" : "Default"}};
         for (String[] k : cases) {
             AppearanceSettings.applyIcon(c, k[0]);
-            android.content.Intent launcher = new android.content.Intent(android.content.Intent.ACTION_MAIN)
-                    .addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage(c.getPackageName());
-            java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(launcher, 0);
-            assertEquals("launcher icons for " + k[0], 1, found.size());
-            assertEquals(c.getPackageName() + ".Launcher" + k[1], found.get(0).activityInfo.name);
-            assertTrue(found.get(0).loadIcon(pm) != null);
+            assertOneLauncher(c, k[0], k[1]);
         }
+    }
+
+    /**
+     * A phone that had the platinum or real icon on keeps it (it now shows the normal icon), so
+     * the update does not take the app off the home screen; choosing another theme moves on.
+     */
+    @Test
+    public void iconOfARemovedThemeStaysUntilAnotherThemeIsChosen() {
+        android.content.Context c = inst.getTargetContext();
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        for (String old : new String[] {"Platinum", "Real"}) {
+            // as left by 2.15.8 with that theme chosen
+            pm.setComponentEnabledSetting(new android.content.ComponentName(c, c.getPackageName() + ".Launcher" + old),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(new android.content.ComponentName(c, c.getPackageName() + ".LauncherDefault"),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            assertOneLauncher(c, old + " before the update", old);
+            // first start after the update: the theme becomes light, the icon stays
+            AppearanceSettings.applyIcon(c, old.toLowerCase(java.util.Locale.ROOT));
+            assertOneLauncher(c, old + " after the update", old);
+            AppearanceSettings.applyIcon(c, "light");
+            assertOneLauncher(c, old + " with light chosen", old);
+            AppearanceSettings.applyIcon(c, "dark");
+            assertOneLauncher(c, old + " then dark", "Dark");
+            AppearanceSettings.applyIcon(c, "light");
+            assertOneLauncher(c, old + " then light", "Default");
+        }
+    }
+
+    /** Stored values of themes that are no longer offered are replaced, and saved. */
+    @Test
+    public void oldThemeValuesAreReplaced() {
+        android.content.Context c = inst.getTargetContext();
+        android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        String phone = systemIsDark() ? "dark" : "light";
+        String[][] cases = {{"platinum", "light"}, {"real", "light"}, {"system", phone}, {null, phone},
+                {"something else", "light"}, {"light", "light"}, {"dark", "dark"}, {"classic", "classic"},
+                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"}};
+        for (String[] k : cases) {
+            if (k[0] == null) {
+                prefs.edit().remove(AppearanceSettings.KEY_THEME).commit();
+            } else {
+                prefs.edit().putString(AppearanceSettings.KEY_THEME, k[0]).commit();
+            }
+            assertEquals("stored " + k[0], k[1], AppearanceSettings.storedTheme(c));
+            assertEquals("saved for " + k[0], k[1], prefs.getString(AppearanceSettings.KEY_THEME, null));
+        }
+        // the settings list offers exactly these five
+        String[] values = c.getResources().getStringArray(R.array.ui_theme_values);
+        assertEquals(java.util.Arrays.asList(AppearanceSettings.THEMES), java.util.Arrays.asList(values));
+        assertEquals(values.length, c.getResources().getStringArray(R.array.ui_theme_entries).length);
+    }
+
+    /** "System default" (up to 2.15.8) becomes dark or light as the phone is set when the app starts. */
+    @Test
+    public void oldSystemChoiceTakesThePhoneSetting() throws Exception {
+        org.junit.Assume.assumeTrue("dark mode for the whole phone needs Android 10", android.os.Build.VERSION.SDK_INT >= 29);
+        String before = shell("cmd uimode night");
+        try {
+            for (String mode : new String[] {"yes", "no"}) {
+                shell("cmd uimode night " + mode);
+                long end = SystemClock.elapsedRealtime() + 10000;
+                while (systemIsDark() != "yes".equals(mode) && SystemClock.elapsedRealtime() < end) {
+                    SystemClock.sleep(200);
+                }
+                assertEquals("phone dark mode " + mode, "yes".equals(mode), systemIsDark());
+                assertEquals("system with phone dark mode " + mode, "yes".equals(mode) ? "dark" : "light",
+                        AppearanceSettings.normalize("system"));
+            }
+        } finally {
+            String restore = before.contains("yes") ? "yes" : before.contains("auto") ? "auto" : "no";
+            shell("cmd uimode night " + restore);
+            SystemClock.sleep(1500);
+        }
+    }
+
+    private String shell(String command) throws Exception {
+        ParcelFileDescriptor pfd = inst.getUiAutomation().executeShellCommand(command);
+        java.io.InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(pfd);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toString("UTF-8");
     }
 
     private void checkMetro(String value, int surfaceColour, String shotPrefix) throws Exception {
@@ -277,92 +379,6 @@ public class ClassicThemeTest {
     public void metroLightThemeIsApplied() throws Exception {
         checkMetro("metro_light", 0xFFFAFAFA, "metro_light");
     }
-
-    @Test
-    public void realThemeIsApplied() throws Exception {
-        setTheme("real");
-        final Activity main = start(MainActivity.class);
-        inst.waitForIdleSync();
-        final int[] colour = new int[1];
-        final boolean[] gradientBar = new boolean[1];
-        inst.runOnMainSync(new Runnable() {
-            public void run() {
-                colour[0] = surface(main);
-                View bar = main.findViewById(R.id.toolbar);
-                gradientBar[0] = bar != null
-                        && bar.getBackground() instanceof android.graphics.drawable.GradientDrawable;
-            }
-        });
-        screenshot("real_main");
-        finish(main);
-        assertEquals("darker grey window colour", 0xFFB4B4B4, colour[0]);
-        assertTrue("title bar is not the gradient", gradientBar[0]);
-
-        Activity settings = start(SettingsActivity.class);
-        inst.waitForIdleSync();
-        screenshot("real_settings");
-        finish(settings);
-
-        openPlayerAndCapture("real_player");
-    }
-
-    /** Unfolded foldable / tablet: the real player keeps the picture above the fields. */
-    @Test
-    public void realPlayerOnUnfoldedScreen() throws Exception {
-        setTheme("real");
-        inst.getUiAutomation().executeShellCommand("wm size 1840x1840").close();
-        inst.getUiAutomation().executeShellCommand("wm density 420").close();
-        SystemClock.sleep(3000);
-        try {
-            android.content.Intent view = new android.content.Intent(android.content.Intent.ACTION_VIEW)
-                    .setDataAndType(android.net.Uri.parse("https://stream1.rcast.net/73730"), "audio/mpeg")
-                    .setClass(inst.getTargetContext(), MainActivity.class)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            inst.getTargetContext().startActivity(view);
-            Activity found = null;
-            long end = SystemClock.elapsedRealtime() + 40000;
-            while (SystemClock.elapsedRealtime() < end && found == null) {
-                SystemClock.sleep(1000);
-                final Activity[] r = new Activity[1];
-                inst.runOnMainSync(new Runnable() {
-                    public void run() {
-                        for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
-                            if (a instanceof net.sourceforge.servestream.activity.MediaPlayerActivity) r[0] = a;
-                        }
-                    }
-                });
-                found = r[0];
-            }
-            assertTrue("player screen did not open", found != null);
-            SystemClock.sleep(5000);
-            final Activity player = found;
-            final int[] pos = new int[4];
-            inst.runOnMainSync(new Runnable() {
-                public void run() {
-                    int[] xy = new int[2];
-                    View art = player.findViewById(R.id.album_art);
-                    View field = player.findViewById(R.id.field_title);
-                    art.getLocationOnScreen(xy);
-                    pos[0] = xy[1] + art.getHeight();   // bottom of the picture
-                    field.getLocationOnScreen(xy);
-                    pos[1] = xy[1];                     // top of the title field
-                    pos[2] = player.findViewById(R.id.station_list_pane) != null ? 1 : 0;
-                    pos[3] = surface(player);
-                }
-            });
-            screenshot("real_player_unfolded");
-            finish(player);
-            assertTrue("no station list beside the player", pos[2] == 1);
-            assertEquals("player has the same grey as the other screens", 0xFFB4B4B4, pos[3]);
-            assertTrue("fields are not under the picture (" + pos[0] + " / " + pos[1] + ")", pos[1] >= pos[0]);
-        } finally {
-            inst.getUiAutomation().executeShellCommand("wm size reset").close();
-            inst.getUiAutomation().executeShellCommand("wm density reset").close();
-            SystemClock.sleep(2000);
-        }
-    }
-
 
     /** Metro station list: All / Favourites / Recent tabs, star, backup keeps the star. */
     @Test
@@ -750,7 +766,7 @@ public class ClassicThemeTest {
     /** The settings switches and drop-down boxes are in every theme, not only Metro. */
     @Test
     public void settingsWidgetsInEveryTheme() throws Exception {
-        for (final String theme : new String[] {"light", "dark", "classic", "platinum", "real"}) {
+        for (final String theme : AppearanceSettings.THEMES) {
             setTheme(theme);
             final Activity settings = start(SettingsActivity.class);
             inst.waitForIdleSync();

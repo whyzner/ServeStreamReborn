@@ -1,181 +1,312 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Classic" theme: late-90s desktop look (grey 3D chrome, gradient title bars,
-     square corners). Applied on top of the normal theme as an overlay. -->
+<!-- "Classic" theme: the look of ServeStream Classic, an AppCompat light app with a dark
+     action bar as Android apps looked around 2015. Dark grey title bars with a shadow,
+     light grey window, teal switches and buttons, 2 dp corners, bigger list text, the
+     Classic app's own player, list and title bar icons, cyan seek bar and its drawer header.
+     Applied on top of the light theme as an overlay (AppearanceSettings); the screens
+     themselves are the Modern ones. -->
 <resources>
-    <color name="classic_face">#C0C0C0</color>
-    <color name="classic_light">#DFDFDF</color>
-    <color name="classic_shadow">#808080</color>
-    <color name="classic_white">#FFFFFF</color>
-    <color name="classic_black">#000000</color>
-    <color name="classic_title">#000080</color>
-    <color name="classic_title_end">#1084D0</color>
+    <!-- AppCompat light colours as used by ServeStream Classic -->
+    <color name="classic_bar">#212121</color>
+    <color name="classic_status">#000000</color>
+    <color name="classic_accent">#009688</color>
+    <color name="classic_accent_light">#B2DFDB</color>
+    <color name="classic_window">#FAFAFA</color>
+    <color name="classic_card">#FFFFFF</color>
+    <color name="classic_text">#212121</color>
+    <color name="classic_text_secondary">#757575</color>
+    <color name="classic_line">#E0E0E0</color>
+    <color name="classic_fab">#484848</color>
+    <color name="classic_seek">#00C8FF</color>
 
-    <style name="ShapeAppearance.ServeStream.Square" parent="">
+    <!-- AppCompat shapes: 2 dp corners, round floating button -->
+    <style name="ShapeAppearance.ServeStream.Classic" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">0dp</item>
+        <item name="cornerSize">2dp</item>
+    </style>
+
+    <style name="ShapeAppearance.ServeStream.Classic.Round" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.Classic" parent="">
-        <item name="settingsDropdownBackground">@drawable/settings_dropdown_box_square</item>
-        <!-- colours -->
-        <item name="colorPrimary">@color/classic_title</item>
-        <item name="colorOnPrimary">@color/classic_white</item>
-        <item name="colorPrimaryContainer">@color/classic_title</item>
-        <item name="colorOnPrimaryContainer">@color/classic_white</item>
-        <item name="colorSecondary">@color/classic_title</item>
-        <item name="colorOnSecondary">@color/classic_white</item>
-        <item name="colorSecondaryContainer">@color/classic_face</item>
-        <item name="colorOnSecondaryContainer">@color/classic_black</item>
-        <item name="colorTertiary">@color/classic_title</item>
-        <item name="colorSurface">@color/classic_face</item>
-        <item name="colorOnSurface">@color/classic_black</item>
-        <item name="colorSurfaceVariant">@color/classic_face</item>
-        <item name="colorOnSurfaceVariant">#202020</item>
-        <item name="colorSurfaceContainerLowest">@color/classic_white</item>
-        <item name="colorSurfaceContainerLow">@color/classic_face</item>
-        <item name="colorSurfaceContainer">@color/classic_face</item>
-        <item name="colorSurfaceContainerHigh">@color/classic_face</item>
-        <item name="colorSurfaceContainerHighest">@color/classic_face</item>
-        <item name="colorSurfaceBright">@color/classic_face</item>
-        <item name="colorSurfaceDim">@color/classic_face</item>
-        <item name="colorOutline">@color/classic_shadow</item>
-        <item name="colorOutlineVariant">@color/classic_shadow</item>
-        <item name="android:colorBackground">@color/classic_face</item>
-        <item name="android:windowBackground">@color/classic_face</item>
-        <item name="android:textColorPrimary">@color/classic_black</item>
-        <item name="android:textColorSecondary">#202020</item>
-        <item name="colorControlActivated">@color/classic_title</item>
+        <item name="settingsDropdownBackground">@drawable/settings_dropdown_box_classic</item>
+        <!-- colours: teal controls (AppCompat accent), white cards on a light grey window -->
+        <item name="colorPrimary">@color/classic_accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/classic_accent_light</item>
+        <item name="colorOnPrimaryContainer">#00201C</item>
+        <item name="colorSecondary">@color/classic_accent</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/classic_line</item>
+        <item name="colorOnSecondaryContainer">@color/classic_text</item>
+        <item name="colorTertiary">@color/classic_accent</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorSurface">@color/classic_window</item>
+        <item name="colorOnSurface">@color/classic_text</item>
+        <item name="colorSurfaceVariant">#EEEEEE</item>
+        <item name="colorOnSurfaceVariant">@color/classic_text_secondary</item>
+        <item name="colorSurfaceContainerLowest">@color/classic_card</item>
+        <item name="colorSurfaceContainerLow">@color/classic_card</item>
+        <item name="colorSurfaceContainer">@color/classic_card</item>
+        <item name="colorSurfaceContainerHigh">@color/classic_card</item>
+        <item name="colorSurfaceContainerHighest">#F5F5F5</item>
+        <item name="colorSurfaceBright">@color/classic_card</item>
+        <item name="colorSurfaceDim">@color/classic_line</item>
+        <item name="colorOutline">#9E9E9E</item>
+        <item name="colorOutlineVariant">@color/classic_line</item>
+        <item name="android:colorBackground">@color/classic_window</item>
+        <item name="android:windowBackground">@color/classic_window</item>
+        <item name="android:textColorPrimary">@color/classic_text</item>
+        <item name="android:textColorSecondary">@color/classic_text_secondary</item>
+        <item name="colorControlActivated">@color/classic_accent</item>
+        <item name="colorAccent">@color/classic_accent</item>
+        <item name="android:colorAccent">@color/classic_accent</item>
         <item name="elevationOverlayEnabled">false</item>
+        <!-- black system bars like ServeStream Classic (Android 14 and older; Android 15 and
+             newer draw the window behind them, as they do for the Classic app) -->
+        <item name="android:statusBarColor">@color/classic_status</item>
+        <item name="android:navigationBarColor">@color/classic_status</item>
 
-        <!-- square corners everywhere -->
-        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="stationImageShape">@style/ShapeAppearance.ServeStream.Square</item>
+        <!-- 2 dp corners -->
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="stationImageShape">@style/ShapeAppearance.ServeStream.Classic</item>
         <item name="playerArtCorner">0dp</item>
         <item name="appLogo">@drawable/app_logo_classic</item>
 
-        <!-- player: late-90s desktop media player (grey body, black video area,
-             grooved seek bar, flat toolbar buttons, black info pane) -->
-        <item name="playerBackground">@color/classic_face</item>
-        <item name="playerArtAreaBackground">@color/classic_black</item>
-        <item name="playerArtCardStyle">@style/Widget.ServeStream.Classic.Screen</item>
-        <item name="playerInfoBackground">@drawable/classic_info_panel</item>
-        <item name="media_player_metadata_color_primary">@color/classic_face</item>
-        <item name="media_player_metadata_color_secondary">@color/classic_white</item>
-        <item name="playerTimeStripBackground">@null</item>
-        <item name="playerTimeStripPadding">0dp</item>
-        <item name="playerTimeTextColor">@color/classic_black</item>
-        <item name="playerTimeTextAppearance">?attr/textAppearanceLabelMedium</item>
-        <item name="playerSeekBarStyle">@style/Widget.ServeStream.Classic.SeekBar</item>
-        <item name="playerButtonRowBackground">@null</item>
-        <item name="playerButtonRowPadding">2dp</item>
-        <item name="playerSmallButtonStyle">@style/Widget.ServeStream.Classic.PlayerButton</item>
-        <item name="playerPlayButtonBackground">@drawable/classic_player_button</item>
-        <item name="playerPlayButtonPadding">24dp</item>
-        <item name="ic_av_play_over_video_large">@drawable/classic_play</item>
-        <item name="ic_av_pause_over_video_large">@drawable/classic_pause</item>
+        <!-- ServeStream Classic's own icons -->
+        <item name="ic_action_volume_on">@drawable/classic_volume</item>
+        <item name="ic_action_overflow">@drawable/classic_overflow</item>
+        <item name="ic_play_queue">@drawable/classic_play_queue</item>
+        <item name="ic_reorder_handle">@drawable/classic_reorder</item>
+        <item name="ic_av_repeat">@drawable/classic_av_repeat</item>
+        <item name="ic_av_repeat_all">@drawable/classic_av_repeat_all</item>
+        <item name="ic_av_repeat_one">@drawable/classic_av_repeat_one</item>
+        <item name="ic_av_previous">@drawable/classic_av_previous</item>
+        <item name="ic_av_pause_over_video_large">@drawable/classic_av_pause_large</item>
+        <item name="ic_av_play_over_video_large">@drawable/classic_av_play_large</item>
+        <item name="ic_av_next">@drawable/classic_av_next</item>
+        <item name="ic_av_shuffle">@drawable/classic_av_shuffle</item>
+        <item name="ic_av_shuffle_on">@drawable/classic_av_shuffle_on</item>
+        <item name="ic_av_play">@drawable/classic_av_play</item>
+        <item name="ic_av_pause">@drawable/classic_av_pause</item>
+        <item name="ic_mini_controller_pause">@drawable/classic_av_pause</item>
+        <item name="ic_mini_controller_play">@drawable/classic_av_play</item>
+        <item name="ic_mini_controller_stop">@drawable/classic_av_stop</item>
 
-        <!-- title bars -->
+        <!-- player: picture without a frame, black text, bold title, cyan seek bar -->
+        <item name="media_player_metadata_color_primary">#000000</item>
+        <item name="media_player_metadata_color_secondary">#000000</item>
+        <item name="playerArtCardStyle">@style/Widget.ServeStream.Classic.Art</item>
+        <item name="playerTitleTextAppearance">@style/TextAppearance.ServeStream.Classic.PlayerTitle</item>
+        <item name="playerCounterTextAppearance">@style/TextAppearance.ServeStream.Classic.PlayerSmall</item>
+        <item name="playerArtistTextAppearance">@style/TextAppearance.ServeStream.Classic.PlayerSmall</item>
+        <item name="playerTimeTextColor">@color/classic_text_secondary</item>
+        <item name="playerTimeTextAppearance">@style/TextAppearance.ServeStream.Classic.PlayerTime</item>
+        <item name="playerSeekBarStyle">@style/Widget.ServeStream.Classic.SeekBar</item>
+        <item name="playerSmallButtonStyle">@style/Widget.ServeStream.Classic.PlayerButton</item>
+        <item name="playerPlayButtonPadding">5dp</item>
+        <item name="now_playing_item_color">@color/classic_accent</item>
+
+        <!-- lists: big title, small grey second line, thin light dividers -->
+        <item name="listTitleTextAppearance">@style/TextAppearance.ServeStream.Classic.ListTitle</item>
+        <item name="listSubtitleTextAppearance">@style/TextAppearance.ServeStream.Classic.ListSubtitle</item>
+        <item name="android:listDivider">@android:drawable/divider_horizontal_bright</item>
+        <item name="divider_horizontal">@android:drawable/divider_horizontal_bright</item>
+        <item name="miniControllerBackground">@drawable/classic_mini_shadow</item>
+
+        <!-- title bars: dark grey, white title and icons, 56 dp high, shadow below -->
+        <item name="actionBarSize">56dp</item>
         <item name="toolbarStyle">@style/Widget.ServeStream.Classic.Toolbar</item>
         <item name="actionBarStyle">@style/Widget.ServeStream.Classic.ActionBar</item>
         <item name="actionBarTheme">@style/ThemeOverlay.ServeStream.Classic.TitleBar</item>
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.ServeStream.Classic.Popup</item>
+        <item name="appBarLayoutStyle">@style/Widget.ServeStream.Classic.AppBarLayout</item>
 
-        <!-- 3D controls -->
-        <item name="materialButtonStyle">@style/Widget.ServeStream.Classic.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.ServeStream.Classic.Button</item>
-        <item name="floatingActionButtonStyle">@style/Widget.ServeStream.Classic.Fab</item>
+        <!-- drawer: white, dark header like ServeStream Classic -->
         <item name="navigationViewStyle">@style/Widget.ServeStream.Classic.NavigationView</item>
+        <item name="nav_drawer_background">@color/classic_card</item>
+        <item name="navHeaderStyle">@style/Widget.ServeStream.Classic.NavHeader</item>
+        <item name="navHeaderTextColor">#FFFFFF</item>
+        <item name="navHeaderLogoSize">48dp</item>
+
+        <!-- buttons, floating button and dialogs -->
+        <item name="formButtonStyle">@style/Widget.ServeStream.Classic.Button</item>
+        <item name="formTextButtonStyle">@style/Widget.ServeStream.Classic.TextButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.ServeStream.Classic.Fab</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.Classic.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.Classic.Dialog</item>
-        <item name="android:listDivider">@drawable/classic_divider</item>
-        <item name="divider_horizontal">@drawable/classic_divider</item>
-        <item name="nav_drawer_background">@color/classic_face</item>
-        <item name="now_playing_item_color">@color/classic_title</item>
+        <item name="android:alertDialogTheme">@style/ServeStream.Classic.FrameworkDialog</item>
     </style>
 
+    <!-- title bars -->
     <style name="ThemeOverlay.ServeStream.Classic.TitleBar" parent="ThemeOverlay.Material3.Dark.ActionBar">
-        <item name="colorOnSurface">@color/classic_white</item>
-        <item name="colorOnSurfaceVariant">@color/classic_white</item>
-        <item name="colorControlNormal">@color/classic_white</item>
-        <item name="android:textColorPrimary">@color/classic_white</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFFFFF</item>
+        <item name="colorControlNormal">#FFFFFF</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#B3FFFFFF</item>
     </style>
 
-    <style name="TextAppearance.ServeStream.Classic.Title" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textColor">@color/classic_white</item>
-        <item name="android:textStyle">bold</item>
+    <style name="ThemeOverlay.ServeStream.Classic.Popup" parent="ThemeOverlay.Material3.Light">
+        <item name="colorSurface">@color/classic_card</item>
+        <item name="colorSurfaceContainer">@color/classic_card</item>
+        <item name="colorOnSurface">@color/classic_text</item>
+        <item name="android:textColorPrimary">@color/classic_text</item>
+        <item name="android:textColorSecondary">@color/classic_text_secondary</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.ServeStream.Classic</item>
+    </style>
+
+    <style name="TextAppearance.ServeStream.Classic.Title" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#FFFFFF</item>
     </style>
 
     <style name="Widget.ServeStream.Classic.Toolbar" parent="Widget.Material3.Toolbar">
-        <item name="android:background">@drawable/classic_titlebar</item>
-        <item name="titleTextColor">@color/classic_white</item>
-        <item name="subtitleTextColor">@color/classic_white</item>
-        <item name="navigationIconTint">@color/classic_white</item>
+        <item name="android:background">@color/classic_bar</item>
+        <item name="titleTextColor">#FFFFFF</item>
+        <item name="subtitleTextColor">#B3FFFFFF</item>
+        <item name="navigationIconTint">#FFFFFF</item>
         <item name="titleTextAppearance">@style/TextAppearance.ServeStream.Classic.Title</item>
         <item name="materialThemeOverlay">@style/ThemeOverlay.ServeStream.Classic.TitleBar</item>
+        <item name="popupTheme">@style/ThemeOverlay.ServeStream.Classic.Popup</item>
     </style>
 
     <style name="Widget.ServeStream.Classic.ActionBar" parent="Widget.Material3.ActionBar.Solid">
-        <item name="background">@drawable/classic_titlebar</item>
-        <item name="elevation">0dp</item>
+        <item name="background">@color/classic_bar</item>
+        <item name="elevation">4dp</item>
         <item name="titleTextStyle">@style/TextAppearance.ServeStream.Classic.Title</item>
+        <item name="popupTheme">@style/ThemeOverlay.ServeStream.Classic.Popup</item>
     </style>
 
-    <style name="Widget.ServeStream.Classic.Button" parent="Widget.Material3.Button">
-        <item name="android:background">@drawable/classic_button</item>
-        <item name="backgroundTint">@null</item>
-        <item name="android:textColor">@color/classic_black</item>
-        <item name="iconTint">@color/classic_black</item>
-        <item name="rippleColor">@android:color/transparent</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="android:minHeight">40dp</item>
-        <item name="cornerRadius">0dp</item>
-        <item name="android:elevation">0dp</item>
-        <item name="android:stateListAnimator">@null</item>
+    <!-- fixed shadow under the title bar (no Material 3 lift on scroll) -->
+    <style name="Widget.ServeStream.Classic.AppBarLayout" parent="Widget.MaterialComponents.AppBarLayout.Surface">
+        <item name="liftOnScroll">false</item>
+        <item name="elevation">4dp</item>
     </style>
 
-    <style name="Widget.ServeStream.Classic.Fab" parent="Widget.Material3.FloatingActionButton.Primary">
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="backgroundTint">@color/classic_face</item>
-        <item name="tint">@color/classic_black</item>
-        <item name="rippleColor">@color/classic_shadow</item>
-        <item name="elevation">3dp</item>
-    </style>
-
+    <!-- drawer -->
     <style name="Widget.ServeStream.Classic.NavigationView" parent="Widget.Material3.NavigationView">
-        <item name="android:background">@color/classic_face</item>
+        <item name="android:background">@color/classic_card</item>
         <item name="drawerLayoutCornerSize">0dp</item>
-        <item name="itemShapeAppearanceOverlay">@style/ShapeAppearance.ServeStream.Square</item>
+        <item name="elevation">16dp</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.ServeStream.Square</item>
+        <item name="itemShapeAppearanceOverlay">@null</item>
+        <item name="itemShapeInsetStart">0dp</item>
+        <item name="itemShapeInsetEnd">0dp</item>
+        <item name="itemShapeInsetTop">0dp</item>
+        <item name="itemShapeInsetBottom">0dp</item>
         <item name="itemShapeFillColor">@color/classic_nav_fill</item>
-        <item name="itemTextColor">@color/classic_nav_text</item>
-        <item name="itemIconTint">@color/classic_nav_text</item>
+        <item name="itemTextColor">@color/classic_text</item>
+        <item name="itemIconTint">@color/classic_text_secondary</item>
     </style>
 
+    <style name="Widget.ServeStream.Classic.NavHeader" parent="">
+        <item name="android:background">@drawable/classic_side_nav_bar</item>
+        <item name="android:minHeight">160dp</item>
+        <item name="android:gravity">bottom</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+    </style>
+
+    <!-- buttons: 2 dp corners, capitals -->
+    <style name="Widget.ServeStream.Classic.Button" parent="Widget.Material3.Button">
+        <item name="shapeAppearance">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Widget.ServeStream.Classic.TextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <!-- floating button: dark grey circle with a white plus, as in ServeStream Classic -->
+    <style name="Widget.ServeStream.Classic.Fab" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">@color/classic_fab</item>
+        <item name="tint">#FFFFFF</item>
+        <item name="rippleColor">#33FFFFFF</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ServeStream.Classic.Round</item>
+        <item name="elevation">6dp</item>
+        <item name="pressedTranslationZ">6dp</item>
+        <item name="hoveredFocusedTranslationZ">2dp</item>
+    </style>
+
+    <!-- dialogs: white, 2 dp corners, teal buttons in capitals -->
     <style name="ThemeOverlay.ServeStream.Classic.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/classic_face</item>
-        <item name="colorSurfaceContainerHigh">@color/classic_face</item>
-        <item name="colorOnSurface">@color/classic_black</item>
-        <item name="colorOnSurfaceVariant">@color/classic_black</item>
-        <item name="colorPrimary">@color/classic_title</item>
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ServeStream.Square</item>
-        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.ServeStream.Square</item>
+        <item name="colorSurface">@color/classic_card</item>
+        <item name="colorSurfaceContainerHigh">@color/classic_card</item>
+        <item name="colorOnSurface">@color/classic_text</item>
+        <item name="colorOnSurfaceVariant">@color/classic_text_secondary</item>
+        <item name="colorPrimary">@color/classic_accent</item>
+        <item name="colorSecondaryContainer">@color/classic_line</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.ServeStream.Classic</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/ServeStream.Classic.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/ServeStream.Classic.DialogBody</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Classic.DialogButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Classic.DialogButton</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Classic.DialogButton</item>
     </style>
 
+    <style name="ServeStream.Classic.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.AppCompat.Title</item>
+        <item name="android:textColor">@color/classic_text</item>
+    </style>
+
+    <style name="ServeStream.Classic.DialogBody" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.AppCompat.Subhead</item>
+        <item name="android:textColor">@color/classic_text_secondary</item>
+    </style>
+
+    <style name="Widget.ServeStream.Classic.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/classic_accent</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <!-- settings lists and other framework dialogs -->
+    <style name="ServeStream.Classic.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/classic_accent</item>
+    </style>
+
+    <!-- player -->
+    <style name="Widget.ServeStream.Classic.Art" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@android:color/transparent</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="TextAppearance.ServeStream.Classic.PlayerTitle" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.ServeStream.Classic.PlayerSmall" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="TextAppearance.ServeStream.Classic.PlayerTime" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">12sp</item>
+    </style>
+
     <style name="Widget.ServeStream.Classic.SeekBar" parent="Widget.AppCompat.SeekBar">
-        <item name="android:progressDrawable">@drawable/classic_seek_groove</item>
+        <item name="android:progressDrawable">@drawable/classic_seek_progress</item>
         <item name="android:thumb">@drawable/classic_seek_thumb</item>
+        <item name="android:thumbOffset">9dp</item>
         <item name="android:splitTrack">false</item>
-        <item name="android:minHeight">22dp</item>
-        <item name="android:maxHeight">22dp</item>
+        <item name="android:minHeight">2dp</item>
+        <item name="android:maxHeight">2dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
         <item name="android:thumbTint">@android:color/white</item>
         <item name="android:thumbTintMode">multiply</item>
         <item name="android:progressTint">@android:color/white</item>
@@ -184,19 +315,17 @@
         <item name="android:progressBackgroundTintMode">multiply</item>
     </style>
 
+    <!-- player buttons: the Classic icons as they are, no tint, plain press highlight -->
     <style name="Widget.ServeStream.Classic.PlayerButton" parent="Widget.ServeStream.IconButton">
-        <item name="android:background">@drawable/classic_player_button</item>
-        <item name="android:tint">@color/classic_black</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
     </style>
 
-    <!-- black "video" area holding the picture, no frame -->
-    <style name="Widget.ServeStream.Classic.Screen" parent="Widget.Material3.CardView.Filled">
-        <item name="cardBackgroundColor">@color/classic_black</item>
-        <item name="cardElevation">0dp</item>
+    <!-- list rows -->
+    <style name="TextAppearance.ServeStream.Classic.ListTitle" parent="TextAppearance.AppCompat.Large">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="Widget.ServeStream.Classic.DialogButton" parent="Widget.ServeStream.Classic.Button">
-        <item name="android:minWidth">88dp</item>
-        <item name="android:layout_marginStart">8dp</item>
+    <style name="TextAppearance.ServeStream.Classic.ListSubtitle" parent="TextAppearance.AppCompat.Small">
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 </resources>

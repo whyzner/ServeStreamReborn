@@ -40,7 +40,7 @@
 			android:title="@string/pref_theme_title"
 			android:entries="@array/ui_theme_entries"
 			android:entryValues="@array/ui_theme_values"
-			android:defaultValue="system"
+			android:defaultValue="light"
 			android:summary="%s" />
 
 		<net.sourceforge.servestream.preference.ValueBoxListPreference

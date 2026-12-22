@@ -1,28 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Navigation drawer header. Size, padding and background come from the theme
+     (navHeaderStyle): a plain row normally, the dark ServeStream Classic header
+     with the row at its bottom in the classic theme. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="?attr/navHeaderStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="28dp"
-    android:paddingTop="24dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="16dp">
+    android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/imageView"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:contentDescription="@null"
-        android:src="?attr/appLogo" />
-
-    <TextView
-        android:id="@+id/textView"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:text="@string/app_name"
-        android:textAppearance="?attr/textAppearanceTitleLarge"
-        android:textColor="?attr/colorOnSurface" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/imageView"
+            android:layout_width="?attr/navHeaderLogoSize"
+            android:layout_height="?attr/navHeaderLogoSize"
+            android:contentDescription="@null"
+            android:src="?attr/appLogo" />
+
+        <TextView
+            android:id="@+id/textView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:text="@string/app_name"
+            android:textAppearance="?attr/textAppearanceTitleLarge"
+            android:textColor="?attr/navHeaderTextColor" />
+    </LinearLayout>
 
 </LinearLayout>
