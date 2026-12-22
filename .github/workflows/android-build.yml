@@ -349,9 +349,11 @@ jobs:
             echo "- 파일: $file"
             echo "- SHA-256: $sum"
             echo "- 빌드 커밋: ${GITHUB_SHA::7} (브랜치 ${GITHUB_REF_NAME})"
-            echo "- 상용 배포 감사 시험판. 정식 출시 전 실기기 확인용 (최신 릴리스로 표시하지 않음)"
+            echo "- 시험판: 정식 출시 전 실기기 확인용 (최신 릴리스로 표시하지 않음)"
+            echo "- 기기 검사: ${{ inputs.tests && '이 실행에서 GitHub 에뮬레이터 검사 통과' || '이 실행에서는 하지 않음 (빌드만). 검사하지 않은 기능이 들어 있을 수 있음' }}"
+            echo "- 바뀐 점: https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/CHANGELOG.md 의 \"다음 버전\" 절"
           } > notes.md
-          bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (Modern·Classic 감사)" notes.md "$file" "ServeStream-"
+          bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (실기기 확인용)" notes.md "$file" "ServeStream-"
 
   release:
     needs: [build, smoke-test]
