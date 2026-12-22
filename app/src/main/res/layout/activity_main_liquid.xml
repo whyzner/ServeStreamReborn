@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main screen of the Liquid themes (Liquid Light / Liquid Dark). Same parts and ids as
+     activity_main (app_bar_main, content_main), arranged so that the mini player floats over
+     the lists and the drawer slides over everything: both are glass panels (utils/Glass).
+     A GlassTarget is the content a panel blurs; the panel itself must stay outside of it. -->
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/drawer_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <!-- everything the drawer blurs -->
+    <net.sourceforge.servestream.widgets.GlassTarget
+        android:id="@+id/glass_main"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- everything the mini player blurs -->
+        <net.sourceforge.servestream.widgets.GlassTarget
+            android:id="@+id/glass_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <FrameLayout
+                android:id="@+id/content_frame"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingTop="?attr/actionBarSize" />
+        </net.sourceforge.servestream.widgets.GlassTarget>
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/app_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toolbar"
+                style="?attr/toolbarStyle"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize" />
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <fragment
+            android:id="@+id/mini_controller"
+            android:name="net.sourceforge.servestream.fragment.MiniControllerFragment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_margin="12dp" />
+    </net.sourceforge.servestream.widgets.GlassTarget>
+
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/nav_view"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:fitsSystemWindows="true"
+        app:headerLayout="@layout/nav_header_main"
+        app:menu="@menu/activity_main_drawer" />
+</androidx.drawerlayout.widget.DrawerLayout>

@@ -90,9 +90,8 @@ public class ClassicThemeTest {
         SystemClock.sleep(800);
     }
 
-    /** Plays a real stream, waits for the player screen and checks its themed parts. */
-    private void openPlayerAndCapture(String shot) throws Exception {
-        // player screen dressed as a late-90s desktop player: metal body + LCD strip
+    /** Plays a real stream the way a link does and waits for the player screen. */
+    private Activity openPlayer() throws Exception {
         // open a real stream the way a link does; the app then shows the player
         android.content.Intent view = new android.content.Intent(android.content.Intent.ACTION_VIEW)
                 .setDataAndType(android.net.Uri.parse("https://stream1.rcast.net/73730"), "audio/mpeg")
@@ -116,7 +115,12 @@ public class ClassicThemeTest {
         }
         assertTrue("player screen did not open", found != null);
         SystemClock.sleep(6000);
-        final Activity player = found;
+        return found;
+    }
+
+    /** Classic theme: the player screen has ServeStream Classic's parts. */
+    private void openPlayerAndCapture(String shot) throws Exception {
+        final Activity player = openPlayer();
         final String[] problem = new String[1];
         inst.runOnMainSync(new Runnable() {
             public void run() {
@@ -230,6 +234,7 @@ public class ClassicThemeTest {
         android.content.Context c = inst.getTargetContext();
         String[][] cases = {{"dark", "Dark"}, {"classic", "Classic"}, {"light", "Default"},
                 {"metro_dark", "Metro"}, {"metro_light", "Metro"},
+                {"liquid_light", "LiquidLight"}, {"liquid_dark", "LiquidDark"},
                 // values of themes offered up to 2.15.8 only
                 {"platinum", "Default"}, {"real", "Default"}, {"system", systemIsDark() ? "Dark" : "Default"}};
         for (String[] k : cases) {
@@ -275,7 +280,8 @@ public class ClassicThemeTest {
         String phone = systemIsDark() ? "dark" : "light";
         String[][] cases = {{"platinum", "light"}, {"real", "light"}, {"system", phone}, {null, phone},
                 {"something else", "light"}, {"light", "light"}, {"dark", "dark"}, {"classic", "classic"},
-                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"}};
+                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"},
+                {"liquid_light", "liquid_light"}, {"liquid_dark", "liquid_dark"}};
         for (String[] k : cases) {
             if (k[0] == null) {
                 prefs.edit().remove(AppearanceSettings.KEY_THEME).commit();
@@ -285,7 +291,7 @@ public class ClassicThemeTest {
             assertEquals("stored " + k[0], k[1], AppearanceSettings.storedTheme(c));
             assertEquals("saved for " + k[0], k[1], prefs.getString(AppearanceSettings.KEY_THEME, null));
         }
-        // the settings list offers exactly these five
+        // the settings list offers exactly these
         String[] values = c.getResources().getStringArray(R.array.ui_theme_values);
         assertEquals(java.util.Arrays.asList(AppearanceSettings.THEMES), java.util.Arrays.asList(values));
         assertEquals(values.length, c.getResources().getStringArray(R.array.ui_theme_entries).length);
@@ -378,6 +384,91 @@ public class ClassicThemeTest {
     @Test
     public void metroLightThemeIsApplied() throws Exception {
         checkMetro("metro_light", 0xFFFAFAFA, "metro_light");
+    }
+
+    private static boolean isGlass(View v) {
+        return v != null && v.getBackground() != null
+                && v.getBackground().getClass().getName().contains("Glass");
+    }
+
+    /**
+     * Liquid Light / Liquid Dark: the player has light text over its backdrop and a glass capsule
+     * around the buttons; on the main screen the mini player floats over the list as glass (the
+     * list keeps its last rows clear of it) and the drawer is glass.
+     */
+    private void checkLiquid(final String value, int surfaceColour, String shot) throws Exception {
+        setTheme(value);
+        final Activity player = openPlayer();
+        final String[] problem = new String[1];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                android.widget.TextView title = (android.widget.TextView) player.findViewById(R.id.trackname);
+                View row = (View) player.findViewById(R.id.play_pause_button).getParent();
+                if (!AppearanceSettings.isLiquid()) {
+                    problem[0] = "not the Liquid overlay";
+                } else if (title.getCurrentTextColor() != 0xFFFFFFFF) {
+                    problem[0] = "player title is not white: " + Integer.toHexString(title.getCurrentTextColor());
+                } else if (row.getBackground() == null) {
+                    problem[0] = "no glass capsule around the player buttons";
+                } else if (surface(player) != 0xFF1C1C1E) {
+                    problem[0] = "player surface: " + Integer.toHexString(surface(player));
+                }
+            }
+        });
+        screenshot(shot + "_player");
+        finish(player);
+        assertTrue(String.valueOf(problem[0]), problem[0] == null);
+
+        // the stream is still playing: the main screen shows the mini player
+        final Activity main = start(MainActivity.class);
+        inst.waitForIdleSync();
+        SystemClock.sleep(3000);
+        final int[] v = new int[6];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                v[0] = surface(main);
+                View mini = main.findViewById(R.id.mini_controller);
+                v[1] = mini != null && mini.getVisibility() == View.VISIBLE ? 1 : 0;
+                v[2] = isGlass(mini) ? 1 : 0;
+                View list = main.findViewById(android.R.id.list);
+                v[3] = list != null ? list.getPaddingBottom() : -1;
+                v[4] = mini != null ? mini.getHeight() : 0;
+                v[5] = isGlass(main.findViewById(R.id.nav_view)) ? 1 : 0;
+                // drawing into a bitmap (no blur possible there) must work too
+                pixel(main.getWindow().getDecorView(), 2);
+            }
+        });
+        screenshot(shot + "_main");
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                androidx.drawerlayout.widget.DrawerLayout drawer =
+                        (androidx.drawerlayout.widget.DrawerLayout) main.findViewById(R.id.drawer_layout);
+                drawer.openDrawer(androidx.core.view.GravityCompat.START, false);
+            }
+        });
+        screenshot(shot + "_drawer");
+        finish(main);
+        assertEquals(value + " window colour", surfaceColour, v[0]);
+        assertEquals("mini player shown while playing", 1, v[1]);
+        assertEquals("mini player is glass", 1, v[2]);
+        assertTrue("list rows end under the mini player (padding " + v[3] + ", mini player " + v[4] + ")",
+                v[4] > 0 && v[3] >= v[4]);
+        assertEquals("drawer is glass", 1, v[5]);
+
+        Activity settings = start(SettingsActivity.class);
+        inst.waitForIdleSync();
+        screenshot(shot + "_settings");
+        finish(settings);
+    }
+
+    @Test
+    public void liquidLightThemeIsApplied() throws Exception {
+        checkLiquid("liquid_light", 0xFFFFFFFF, "liquid_light");
+    }
+
+    @Test
+    public void liquidDarkThemeIsApplied() throws Exception {
+        checkLiquid("liquid_dark", 0xFF000000, "liquid_dark");
     }
 
     /** Metro station list: All / Favourites / Recent tabs, star, backup keeps the star. */

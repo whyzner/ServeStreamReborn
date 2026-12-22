@@ -242,6 +242,8 @@
     <string name="theme_classic">Classique</string>
     <string name="theme_metro_dark">Metro Sombre</string>
     <string name="theme_metro_light">Metro Clair</string>
+    <string name="theme_liquid_light">Liquid Clair</string>
+    <string name="theme_liquid_dark">Liquid Sombre</string>
     <string name="theme_light">Clair</string>
     <string name="pref_pauseonfocusloss_title">Pause pour le son d\'autres apps</string>
     <string name="pref_pauseonfocusloss_summary">Met en pause quand une autre app joue du son. Désactivez pour que la radio continue.</string>

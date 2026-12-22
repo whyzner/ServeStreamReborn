@@ -245,6 +245,8 @@
     <string name="theme_classic">Классика</string>
     <string name="theme_metro_dark">Metro Тёмная</string>
     <string name="theme_metro_light">Metro Светлая</string>
+    <string name="theme_liquid_light">Liquid Светлая</string>
+    <string name="theme_liquid_dark">Liquid Тёмная</string>
     <string name="theme_light">Светлая</string>
     <string name="pref_pauseonfocusloss_title">Пауза при звуке других приложений</string>
     <string name="pref_pauseonfocusloss_summary">Пауза, когда другое приложение воспроизводит звук. Выключите, чтобы радио продолжало играть.</string>

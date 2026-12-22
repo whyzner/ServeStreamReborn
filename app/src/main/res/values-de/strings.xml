@@ -247,6 +247,8 @@
     <string name="theme_classic">Klassisch</string>
     <string name="theme_metro_dark">Metro Dunkel</string>
     <string name="theme_metro_light">Metro Hell</string>
+    <string name="theme_liquid_light">Liquid Hell</string>
+    <string name="theme_liquid_dark">Liquid Dunkel</string>
     <string name="theme_light">Hell</string>
     <string name="pref_pauseonfocusloss_title">Bei Audio anderer Apps pausieren</string>
     <string name="pref_pauseonfocusloss_summary">Pausiert, wenn eine andere App Ton abspielt. Ausschalten, damit das Radio weiterläuft.</string>
