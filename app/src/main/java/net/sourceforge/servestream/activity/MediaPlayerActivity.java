@@ -136,12 +136,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     public void onCreate(Bundle icicle) {
     	setTheme(UserPreferences.getTheme());
         super.onCreate(icicle);
-        if (net.sourceforge.servestream.utils.AppearanceSettings.isLiquid()) {
-            // Liquid themes: light text and glass over the blurred picture (set before the
-            // views and the action bar are made)
-            getTheme().applyStyle(R.style.ThemeOverlay_ServeStream_Liquid_Player, true);
-            net.sourceforge.servestream.utils.Glass.setPlayerBackdrop(this, null);
-        }
         int layout = R.layout.activity_media_player;
         if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
             // Windows Phone music app look

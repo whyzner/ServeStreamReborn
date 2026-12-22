@@ -267,8 +267,6 @@
     <string name="theme_classic">Klasyczny</string>
     <string name="theme_metro_dark">Metro Ciemny</string>
     <string name="theme_metro_light">Metro Jasny</string>
-    <string name="theme_liquid_light">Liquid Jasny</string>
-    <string name="theme_liquid_dark">Liquid Ciemny</string>
     <string name="theme_light">Jasny</string>
     <string name="pref_pauseonfocusloss_title">Pauza przy dźwięku innych aplikacji</string>
     <string name="pref_pauseonfocusloss_summary">Wstrzymuje, gdy inna aplikacja odtwarza dźwięk. Wyłącz, aby radio grało dalej.</string>

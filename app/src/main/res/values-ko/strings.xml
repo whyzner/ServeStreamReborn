@@ -101,8 +101,6 @@
     <string name="theme_classic">클래식</string>
     <string name="theme_metro_dark">메트로 다크</string>
     <string name="theme_metro_light">메트로 라이트</string>
-    <string name="theme_liquid_light">리퀴드 라이트</string>
-    <string name="theme_liquid_dark">리퀴드 다크</string>
     <string name="pref_language_title">언어</string>
     <string name="language_system">시스템 설정 따르기</string>
 

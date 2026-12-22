@@ -94,13 +94,7 @@ public class MainActivity extends AppCompatActivity implements
 			requestPermission(this);
 			return;
 		}
-		if (net.sourceforge.servestream.utils.AppearanceSettings.isLiquid()) {
-			// Liquid Light / Liquid Dark: same parts, the mini player and the drawer are glass
-			setContentView(R.layout.activity_main_liquid);
-			net.sourceforge.servestream.utils.Glass.installMain(this);
-		} else {
-			setContentView(R.layout.activity_main);
-		}
+		setContentView(R.layout.activity_main);
 		dropOldMetroPanes();
 		dropPanoramaSections();
 		if (savedInstanceState == null) {

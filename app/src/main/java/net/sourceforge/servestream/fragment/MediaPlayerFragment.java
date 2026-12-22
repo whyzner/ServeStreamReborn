@@ -93,14 +93,6 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 		
         mAlbum = (CoverView) view.findViewById(R.id.album_art);
         mAlbum.setup(this);
-        if (net.sourceforge.servestream.utils.AppearanceSettings.isLiquid()) {
-            // Liquid themes: the screen behind the glass is the picture, blurred
-            mAlbum.setPictureListener(new CoverView.PictureListener() {
-                public void onPicture(android.graphics.Bitmap picture) {
-                    net.sourceforge.servestream.utils.Glass.setPlayerBackdrop(getActivity(), picture);
-                }
-            });
-        }
         mTrackName = (TextView) view.findViewById(R.id.trackname);
         mTrackName.setSelected(true);
         mArtistAndAlbumName = (TextView) view.findViewById(R.id.artist_and_album);

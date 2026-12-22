@@ -16,8 +16,6 @@
         <item>@string/theme_classic</item>
         <item>@string/theme_metro_dark</item>
         <item>@string/theme_metro_light</item>
-        <item>@string/theme_liquid_light</item>
-        <item>@string/theme_liquid_dark</item>
     </string-array>
     <!-- kept in step with AppearanceSettings.THEMES; older values are mapped by AppearanceSettings.normalize -->
     <string-array name="ui_theme_values" translatable="false">
@@ -26,8 +24,6 @@
         <item>classic</item>
         <item>metro_dark</item>
         <item>metro_light</item>
-        <item>liquid_light</item>
-        <item>liquid_dark</item>
     </string-array>
     <string-array name="ui_language_entries">
         <item>@string/language_system</item>

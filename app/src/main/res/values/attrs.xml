@@ -84,7 +84,4 @@
     <!-- buttons at the bottom of forms (add station): square-cornered in the classic theme -->
     <attr name="formButtonStyle" format="reference" />
     <attr name="formTextButtonStyle" format="reference" />
-    <!-- Liquid themes: fill and rim colour of glass buttons (bar buttons, player buttons) -->
-    <attr name="liquidFill" format="color" />
-    <attr name="liquidRim" format="color" />
 </resources>

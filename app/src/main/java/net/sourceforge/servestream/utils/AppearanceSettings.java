@@ -3,22 +3,21 @@ package net.sourceforge.servestream.utils;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
-/** Theme (light, dark, classic, Metro dark / light, Liquid light / dark) and in-app language settings. */
+/** Theme (light, dark, classic, Metro dark, Metro light) and in-app language settings. */
 public final class AppearanceSettings {
     public static final String KEY_THEME = "ui_theme";
     public static final String KEY_LANGUAGE = "ui_language";
 
     /** The themes on offer, in the order of the settings list (arrays.xml ui_theme_values). */
-    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light",
-            "liquid_light", "liquid_dark"};
+    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light"};
 
     private AppearanceSettings() {
     }
 
-    /** Overlay style of the selected look (classic, Metro or Liquid), or 0 for the normal Material look. */
+    /** Overlay style of the selected look (classic or Metro), or 0 for the normal Material look. */
     private static volatile int sRetroStyle;
 
-    /** True while the classic, a Metro or a Liquid look is selected: fixed colours, no wallpaper colours. */
+    /** True while the classic or a Metro look is selected: fixed colours, no wallpaper colours. */
     public static boolean isRetro() {
         return sRetroStyle != 0;
     }
@@ -27,14 +26,6 @@ public final class AppearanceSettings {
     public static boolean isMetro() {
         return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroDark
                 || sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroLight;
-    }
-
-    /**
-     * Liquid Light or Liquid Dark (glass look). One overlay for both: its colours come from
-     * the day and night resources, and the two differ only in the day/night mode.
-     */
-    public static boolean isLiquid() {
-        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Liquid;
     }
 
     /** The classic look (the look of ServeStream Classic). */
@@ -60,6 +51,10 @@ public final class AppearanceSettings {
         if (value == null || "system".equals(value)) {
             return systemIsDark() ? "dark" : "light";
         }
+        if ("liquid_dark".equals(value)) {
+            // from the test builds 2.16.3 and 2.16.4 (Liquid Light / Liquid Dark, never released)
+            return "dark";
+        }
         return "light";
     }
 
@@ -83,10 +78,11 @@ public final class AppearanceSettings {
         } catch (ClassCastException ignored) {
             // not a string (should not happen): start again from the default
         }
-        // a Liquid theme whose screens did not survive two starts in a row is given up here
-        String theme = Glass.startGuard(c, normalize(stored));
+        String theme = normalize(stored);
         if (!theme.equals(stored)) {
-            prefs.edit().putString(KEY_THEME, theme).apply();
+            // also drops what the Liquid test builds (2.16.3, 2.16.4) kept beside their themes
+            prefs.edit().putString(KEY_THEME, theme)
+                    .remove("liquid_unfinished_starts").remove("liquid_no_blur_version").apply();
         }
         return theme;
     }
@@ -101,9 +97,6 @@ public final class AppearanceSettings {
         if ("metro_light".equals(value)) {
             return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroLight;
         }
-        if ("liquid_light".equals(value) || "liquid_dark".equals(value)) {
-            return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Liquid;
-        }
         return 0;
     }
 
@@ -114,7 +107,7 @@ public final class AppearanceSettings {
     public static boolean applyTheme(String value) {
         String theme = normalize(value);
         sRetroStyle = retroStyleFor(theme);
-        int mode = "dark".equals(theme) || "metro_dark".equals(theme) || "liquid_dark".equals(theme)
+        int mode = "dark".equals(theme) || "metro_dark".equals(theme)
                 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO;
         if (AppCompatDelegate.getDefaultNightMode() != mode) {
             AppCompatDelegate.setDefaultNightMode(mode);
@@ -124,12 +117,14 @@ public final class AppearanceSettings {
     }
 
     /** Home screen icons, one per look (activity-alias .Launcher<name> in the manifest). */
-    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro", "LiquidLight", "LiquidDark"};
+    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro"};
     /**
-     * Icons of looks offered up to 2.15.8 only. They stay in the manifest with the normal icon, so a phone
-     * that had one of them on does not lose the app from the home screen with the update.
+     * Icons of looks that are gone: Platinum and Real (offered up to 2.15.8), LiquidLight and
+     * LiquidDark (test builds 2.16.3 and 2.16.4 only). They stay in the manifest with the normal
+     * icon, so a phone that had one of them on does not lose the app from the home screen with
+     * the update.
      */
-    private static final String[] OLD_LAUNCHERS = {"Platinum", "Real"};
+    private static final String[] OLD_LAUNCHERS = {"Platinum", "Real", "LiquidLight", "LiquidDark"};
 
     private static volatile String sPendingIcon;
     private static int sStartedScreens;
@@ -192,7 +187,7 @@ public final class AppearanceSettings {
 
     /**
      * Shows the home screen icon that goes with the theme: dark, classic, Metro,
-     * Liquid light, Liquid dark, or the normal one for light.
+     * or the normal one for light.
      */
     public static void applyIcon(android.content.Context c, String value) {
         String theme = normalize(value);
@@ -200,8 +195,6 @@ public final class AppearanceSettings {
         if ("dark".equals(theme)) wanted = "Dark";
         else if ("classic".equals(theme)) wanted = "Classic";
         else if ("metro_dark".equals(theme) || "metro_light".equals(theme)) wanted = "Metro";
-        else if ("liquid_light".equals(theme)) wanted = "LiquidLight";
-        else if ("liquid_dark".equals(theme)) wanted = "LiquidDark";
         android.content.pm.PackageManager pm = c.getPackageManager();
         if ("Default".equals(wanted)) {
             // the icon of a removed look already shows the normal icon: keep it, so the
@@ -232,7 +225,7 @@ public final class AppearanceSettings {
     }
 
     /**
-     * Puts the classic, Metro or Liquid look on every screen as it is created, and recreates a
+     * Puts the classic or Metro look on every screen as it is created, and recreates a
      * screen that comes back to the front after the look was switched.
      */
     public static void install(final android.app.Application app) {
@@ -269,15 +262,12 @@ public final class AppearanceSettings {
                 if (was != null && was != sRetroStyle) {
                     a.recreate();
                 }
-                Glass.screenShown(a);
             }
 
             @Override public void onActivityStarted(android.app.Activity a) {
                 sStartedScreens++;
             }
-            @Override public void onActivityPaused(android.app.Activity a) {
-                Glass.screenLeft(a);
-            }
+            @Override public void onActivityPaused(android.app.Activity a) { }
             @Override public void onActivityStopped(android.app.Activity a) {
                 if (sStartedScreens > 0) sStartedScreens--;
                 maybeApplyPendingIcon(app);

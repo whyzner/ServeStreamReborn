@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Dark theme icon. The whole picture is in the background layer, filled out to the
-     edges so every launcher shape (circle, squircle, square) is covered. -->
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_liquid_dark_background" />
-    <foreground android:drawable="@android:color/transparent" />
-</adaptive-icon>

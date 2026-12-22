@@ -31,27 +31,6 @@ public final class CoverView extends RecyclingImageView {
 		super(context, attributes);
 	}
 
-	/** Told which picture the view shows (Liquid themes: the player backdrop follows it). */
-	public interface PictureListener {
-		/** picture: the station image or album art, null for the placeholder. */
-		void onPicture(android.graphics.Bitmap picture);
-	}
-
-	private PictureListener mPictureListener;
-
-	public void setPictureListener(PictureListener listener) {
-		mPictureListener = listener;
-	}
-
-	@Override
-	public void setImageDrawable(android.graphics.drawable.Drawable drawable) {
-		super.setImageDrawable(drawable);
-		// null: the view is being cleared (also when it leaves the window), not a new picture
-		if (mPictureListener != null && drawable != null) {
-			mPictureListener.onPicture(Glass.pictureOf(drawable));
-		}
-	}
-
 	public void setup(Fragment fragment) {
 		// Verify that the host activity implements the callback interface
 	    try {

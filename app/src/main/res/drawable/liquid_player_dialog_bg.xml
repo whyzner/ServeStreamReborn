@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid framework dialog window: 28 dp corners, 16 dp away from the screen edges -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
-    <shape android:shape="rectangle">
-        <corners android:radius="28dp" />
-        <solid android:color="@color/liquid_player_panel" />
-    </shape>
-</inset>
