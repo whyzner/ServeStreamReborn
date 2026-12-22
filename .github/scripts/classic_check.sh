@@ -36,6 +36,13 @@ adb shell am start -W -n $PKG/net.sourceforge.servestream.activity.MainActivity
 sleep 12
 # a first-run dialog may cover the list: take a picture anyway
 adb shell screencap -p /sdcard/classic_main.png
+# the drawer with its header (app icon)
+if tap 'content-desc="Open navigation drawer"'; then
+  sleep 2; adb shell screencap -p /sdcard/classic_drawer.png
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+else
+  echo "INFO drawer button not found"
+fi
 pid=$(adb shell pidof $PKG | tr -d '\r')
 if [ -z "$pid" ]; then echo "CHECK app still running after start: FAIL"; RESULT=FAIL; adb logcat -d | grep -E "AndroidRuntime|FATAL" -A20 | head -60; else echo "CHECK app still running after start: PASS"; fi
 # the title bar says ServeStream (not "ServeStream Classic")
@@ -165,7 +172,13 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 top=$(adb shell dumpsys activity activities | grep -m1 "topResumedActivity")
 if echo "$top" | grep -q "$PKG/"; then echo "CHECK back on the list leaves the app: FAIL ($top)"; RESULT=FAIL; else echo "CHECK back on the list leaves the app: PASS"; fi
 if [ "$(app_crashes)" != 0 ]; then echo "CHECK back and resize without crash: FAIL"; RESULT=FAIL; adb logcat -d | grep -A15 "FATAL EXCEPTION" | head -30; else echo "CHECK back and resize without crash: PASS"; fi
-for n in classic_main classic_player classic_settings classic_backup_screen classic_backup classic_restore classic_unfolded classic_folded_player; do
+# the app icon as the launcher draws it (list of all apps)
+adb shell input keyevent KEYCODE_HOME; sleep 3
+size=$(adb shell wm size | tr -d '\r' | awk '{print $NF}' | tail -1); w=${size%x*}; h=${size#*x}
+adb shell input swipe $((w/2)) $((h*85/100)) $((w/2)) $((h*20/100)) 300; sleep 4
+adb shell screencap -p /sdcard/classic_launcher_icon.png
+adb shell input keyevent KEYCODE_HOME
+for n in classic_main classic_drawer classic_player classic_settings classic_backup_screen classic_backup classic_restore classic_unfolded classic_folded_player classic_launcher_icon; do
   adb pull /sdcard/$n.png $n.png >/dev/null 2>&1
   echo "=====SHOT $n BEGIN====="; base64 -w 76 $n.png; echo "=====SHOT $n END====="
 done

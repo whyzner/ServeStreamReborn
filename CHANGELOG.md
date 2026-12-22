@@ -2,6 +2,21 @@
 
 화면과 사용 방식(UX)은 Material 3 개편 직전 그대로, 버그만 고칩니다.
 
+## 다음 버전 (2026-12-22, 브랜치 `icon/classic-20261222`)
+앱 아이콘 교체 (사용자 요청: "Classic 버전과 Modern 버전의 Classic 테마 앱 아이콘은 이걸로 하자"). 화면과 사용 방식은 그대로.
+
+### 주요 개선사항
+- 앱 아이콘을 새 아이콘(파란 바탕에 흰 S)으로 바꿈. Android 8 이상은 휴대폰의 아이콘 모양(동그라미·둥근 네모 등)에 맞게 바탕을 끝까지 채운 적응형 아이콘, Android 5~7은 둥근 네모 그림
+- 서랍 머리글의 앱 그림도 새 아이콘으로 (크기 그대로)
+
+### 자세한 변경 내역
+- drawable-*/ic_launcher.png 6개 밀도(ldpi~xxxhdpi, 전에는 xhdpi까지), drawable-anydpi-v26/ic_launcher.xml(적응형: 그림 전체를 바탕 층에, 가장자리를 주변 색으로 채움), drawable-*/ic_launcher_background.png
+- 서랍 머리글은 적응형 아이콘이 아닌 같은 그림의 app_logo.png를 씀 (적응형 아이콘을 ImageView에 넣으면 72dp로 커지고 기기 모양으로 잘림)
+- 점검(classic_check.sh)에 서랍 화면과 런처의 앱 목록(아이콘) 캡처 추가
+
+### 테스트 결과
+- CI 진행 중
+
 ## 1.0.10 (2026-12-21)
 제조사·기기 종류·Android 버전·호환 계층(HarmonyOS 등)에 따라 달라지는 부분을 깊게 점검한 브랜치 `compat/classic-devices-20261221`을 정식 발행 (사용자 요청). 화면과 사용 방식은 그대로, 버그만 고침.
 
