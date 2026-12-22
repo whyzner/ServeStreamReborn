@@ -833,6 +833,11 @@ public class NowPlayingActivity extends ActionBarActivity implements
             vh.line2 = (TextView) v.findViewById(R.id.line2);
             vh.line2.setTextAppearance(NowPlayingActivity.this, android.R.style.TextAppearance_Small);
             vh.duration = (TextView) v.findViewById(R.id.duration);
+            // the row is inflated with the application context, which has no app theme
+            ImageView handle = (ImageView) v.findViewById(R.id.drag_handle);
+            if (handle != null) {
+                handle.setImageResource(Utils.getThemedIcon(NowPlayingActivity.this, R.attr.ic_reorder_handle));
+            }
             TypedValue tv = new TypedValue();
             if (getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
             	vh.duration.setTextColor(context.getResources().getColor(tv.resourceId));
