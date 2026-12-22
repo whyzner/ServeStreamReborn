@@ -367,6 +367,7 @@ public class ClassicThemeTest {
     private static void countMetroWidgets(View v, int[] found) {
         if (v instanceof com.google.android.material.materialswitch.MaterialSwitch) found[0]++;
         if (v.getId() == R.id.metro_value && ((android.widget.TextView) v).getText().length() > 0) found[1]++;
+        if (found.length > 2 && v instanceof android.widget.CheckBox) found[2]++;
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) countMetroWidgets(g.getChildAt(i), found);
@@ -774,7 +775,7 @@ public class ClassicThemeTest {
             final Activity settings = start(SettingsActivity.class);
             inst.waitForIdleSync();
             SystemClock.sleep(1200);
-            final int[] found = new int[2];
+            final int[] found = new int[3];
             inst.runOnMainSync(new Runnable() {
                 public void run() {
                     countMetroWidgets(settings.getWindow().getDecorView(), found);
@@ -782,8 +783,15 @@ public class ClassicThemeTest {
             });
             screenshot("settings_" + theme);
             finish(settings);
-            assertTrue(theme + ": no on/off switches", found[0] > 0);
-            assertTrue(theme + ": theme / language have no drop-down box", found[1] > 0);
+            if ("classic".equals(theme)) {
+                // the settings of ServeStream Classic: check boxes, plain rows
+                assertTrue("classic: no check boxes", found[2] > 0);
+                assertEquals("classic: on/off switches", 0, found[0]);
+                assertEquals("classic: drop-down boxes", 0, found[1]);
+            } else {
+                assertTrue(theme + ": no on/off switches", found[0] > 0);
+                assertTrue(theme + ": theme / language have no drop-down box", found[1] > 0);
+            }
         }
     }
 

@@ -302,6 +302,7 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 - 오버레이: 클래식 `ThemeOverlay.ServeStream.Classic`(classic_theme.xml), 메트로 2개(metro_theme.xml).
 - 홈 아이콘 별칭: Default, Dark, Classic, Metro. Platinum·Real·LiquidLight·LiquidDark 별칭은 기본 아이콘으로 남겨 둠(지우면 그 아이콘을 켜 둔 기기에서 앱이 홈 화면에서 사라짐. Liquid 둘은 시험판 2.16.3·2.16.4를 깐 기기뿐).
 - 테마가 바꿀 수 있는 부분은 `attrs.xml`의 속성(재생 화면 글꼴·버튼, 목록 글꼴, 서랍 머리글, 미니 플레이어 바탕, 끌기 손잡이 등)으로 뺐다. 기본값은 원래 모양.
+- 설정 화면: 클래식 테마만 체크박스와 일반 줄(Classic 앱과 같게), 다른 테마는 스위치와 상자 (`SettingsFragment.metroWidgets`). 클래식 제목 줄 크기는 AppCompat의 dimen(`abc_action_bar_default_height_material` 등)을 그대로 씀.
 - 애플리케이션 컨텍스트로 만드는 줄(재생 목록 `list_item_now_playing`)에는 `?attr` 그림을 쓰면 안 된다(튕김). 코드에서 넣는다.
 - Liquid 테마를 다시 만들게 되면 `themes/liquid-20261222`를 참고: 유리 패널은 GlassTarget이 내용을 RenderNode에 기록하고 패널이 그것을 RenderEffect 흐림으로 한 번 더 그리는 방식(Android 12+, vivo X300 Ultra에서 튕김 없이 동작). 단색 바탕에서는 유리 느낌이 나지 않았다는 것이 사용자 평가.
 - 아이콘 원본과 만드는 도구는 저장소에 없다(작업 환경 `/home/claude/icon/make_icons.py`: 둥근 네모 그림 → 구형 아이콘, 앱 안 로고, 적응형 바탕). 다시 만들려면 사용자가 보낸 그림이 필요하다.

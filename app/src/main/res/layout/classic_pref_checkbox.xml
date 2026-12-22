@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings in the classic theme: the check box of ServeStream Classic (AppCompat check box,
+     teal when on) in place of the on/off switch. Keeps the check box id so CheckBoxPreference
+     drives it. -->
+<androidx.appcompat.widget.AppCompatCheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.AppCompat.CompoundButton.CheckBox"
+    android:id="@android:id/checkbox"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:background="@null"
+    android:clickable="false"
+    android:focusable="false" />

@@ -124,7 +124,9 @@
         <item name="miniControllerBackground">@drawable/classic_mini_shadow</item>
 
         <!-- title bars: dark grey, white title and icons, 56 dp high, shadow below -->
-        <item name="actionBarSize">56dp</item>
+        <!-- AppCompat's own sizes, as in ServeStream Classic: 56 dp, 48 dp on a phone held
+             sideways, 64 dp on tablets -->
+        <item name="actionBarSize">@dimen/abc_action_bar_default_height_material</item>
         <item name="toolbarStyle">@style/Widget.ServeStream.Classic.Toolbar</item>
         <item name="actionBarStyle">@style/Widget.ServeStream.Classic.ActionBar</item>
         <item name="actionBarTheme">@style/ThemeOverlay.ServeStream.Classic.TitleBar</item>
@@ -166,7 +168,7 @@
     </style>
 
     <style name="TextAppearance.ServeStream.Classic.Title" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">@dimen/abc_text_size_title_material_toolbar</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">#FFFFFF</item>
     </style>
@@ -177,6 +179,9 @@
         <item name="subtitleTextColor">#B3FFFFFF</item>
         <item name="navigationIconTint">#FFFFFF</item>
         <item name="titleTextAppearance">@style/TextAppearance.ServeStream.Classic.Title</item>
+        <!-- title on AppCompat's keyline (72 dp, 80 dp on tablets), as in ServeStream Classic -->
+        <item name="contentInsetStart">@dimen/abc_action_bar_content_inset_material</item>
+        <item name="contentInsetStartWithNavigation">@dimen/abc_action_bar_content_inset_with_nav</item>
         <item name="materialThemeOverlay">@style/ThemeOverlay.ServeStream.Classic.TitleBar</item>
         <item name="popupTheme">@style/ThemeOverlay.ServeStream.Classic.Popup</item>
     </style>

@@ -81,7 +81,8 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 
 					});
 
-			// switches and drop-down boxes in every theme (first made for Metro)
+			// switches and drop-down boxes (first made for Metro); the classic theme keeps the
+			// check boxes and plain rows of ServeStream Classic
 			metroWidgets(getPreferenceScreen());
 
 			android.preference.ListPreference themePref = (android.preference.ListPreference)
@@ -193,16 +194,23 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 	}
 
 
-	/** Switches instead of check boxes, drop-down boxes for theme and language (all themes). */
+	/**
+	 * Switches instead of check boxes, drop-down boxes for theme and language. The classic theme
+	 * has the settings of ServeStream Classic instead: check boxes, and theme / language as
+	 * plain rows with the current choice under the title (a tap opens the list as before).
+	 */
 	private static void metroWidgets(android.preference.PreferenceGroup group) {
+		boolean classic = net.sourceforge.servestream.utils.AppearanceSettings.isClassic();
 		for (int i = 0; i < group.getPreferenceCount(); i++) {
 			Preference p = group.getPreference(i);
 			if (p instanceof android.preference.PreferenceGroup) {
 				metroWidgets((android.preference.PreferenceGroup) p);
 			} else if (p instanceof android.preference.CheckBoxPreference) {
-				p.setWidgetLayoutResource(R.layout.metro_pref_switch);
+				p.setWidgetLayoutResource(classic ? R.layout.classic_pref_checkbox : R.layout.metro_pref_switch);
 			} else if (p instanceof net.sourceforge.servestream.preference.ValueBoxListPreference) {
-				p.setWidgetLayoutResource(R.layout.metro_pref_dropdown);
+				if (!classic) {
+					p.setWidgetLayoutResource(R.layout.metro_pref_dropdown);
+				}
 			}
 		}
 	}
