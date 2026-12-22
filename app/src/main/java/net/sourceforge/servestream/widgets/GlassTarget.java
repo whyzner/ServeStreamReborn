@@ -33,7 +33,8 @@ public class GlassTarget extends FrameLayout {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (Build.VERSION.SDK_INT >= 31 && canvas.isHardwareAccelerated() && getWidth() > 0 && getHeight() > 0) {
+        if (Build.VERSION.SDK_INT >= 31 && Glass.blurOn() && canvas.isHardwareAccelerated()
+                && getWidth() > 0 && getHeight() > 0) {
             if (mNode == null) {
                 mNode = Glass.Api31.newNode("GlassTarget");
             }

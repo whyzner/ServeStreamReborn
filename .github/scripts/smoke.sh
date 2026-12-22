@@ -134,6 +134,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "ClassicThemeTest#oldSystemChoiceTakesThePhoneSetting Theme: old system default becomes dark or light as the phone is set" \
          "ClassicThemeTest#liquidLightThemeIsApplied Theme: Liquid Light applied (glass mini player over the list, glass drawer, player over its backdrop)" \
          "ClassicThemeTest#liquidDarkThemeIsApplied Theme: Liquid Dark applied (glass mini player over the list, glass drawer, player over its backdrop)" \
+         "ClassicThemeTest#liquidThemeGivesUpAfterStartsThatDidNotSurvive Theme: Liquid start guard (no blur after one bad start, light / dark after two)" \
          "ClassicThemeTest#metroDarkThemeIsApplied Theme: metro dark look applied (colours, switches, drop-downs)" \
          "ClassicThemeTest#metroLightThemeIsApplied Theme: metro light look applied (colours, switches, drop-downs)" \
          "ClassicThemeTest#metroPanorama Metro: panorama (title, 5 sections, back to stations then close)" \

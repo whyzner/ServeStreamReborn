@@ -275,3 +275,39 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 2. 확인만 하고 고치지 않음: 재생 서비스가 꺼진 뒤 이어폰 재생 버튼으로 다시 켜지지 않음(Android 16 에뮬레이터에서 버튼이 앱에 전달되지 않음), 홈 화면 위젯 버튼이 Android 8+에서 앱이 오래 쉰 뒤 동작하는지(`PendingIntent.getService`), 일반판 재생 화면은 작은 휴대폰 가로 + 글자 200%에서 제목 줄이 잘림(디자인 변경 필요).
 3. 앱에서 못 하는 것: 샤오미 등에서 '자동 시작'이 꺼져 있으면 재부팅 뒤 알람 예약이 앱을 열 때까지 미뤄질 수 있음. 잠금 해제 전 알람(direct boot) 미지원.
 4. FFmpeg 재생기는 로컬 파일을 파일 설명자(pipe)로 열어 길이·탐색이 없다(다운로드 재생용 기존 설계, 바꾸지 않음).
+
+## 2026-12-22 Claude: 테마 정리, 새 클래식 테마, Liquid 테마, GitHub 사용 규칙
+
+사용자 요청 순서 (2026-12-22): 17:56 "Modern 테마를 라이트, 다크, 메트로 다크, 메트로 라이트만 남기고 다 빼자" → 18:02 "Classic 테마는 Classic 버전에서 따오는걸로 바꾸자" → 18:03 Classic 앱과 Modern 클래식 테마 아이콘 그림 → 18:53 "iOS 26 Liquid Glass 스타일의 라이트/다크 테마도 만들자 … Liquid Light / Liquid Dark" (아이콘 2장) → 18:58 예제 스크린샷 요청 → 19:24 **"테스트할때 github 한도는 쓰지 마! github는 빌드나 포스트할때만 써!"**. 자세한 변경은 CHANGELOG "다음 버전" 절.
+
+### 반드시 지킬 것: GitHub는 빌드와 게시에만
+
+- 워크플로(`android-build.yml`, 일반판·Classic 모두)는 기본으로 **APK 빌드만** 한다. 테스트 APK 빌드·단위 테스트·에뮬레이터 검사(smoke/check, compat, screens, live radio)는 입력 `tests`를 켤 때만 돈다. 사용자가 허락하기 전에는 `tests`·`audit`·`live_radio`를 켜지 말 것.
+- 게시(`prerelease_tag`, `publish_release`)는 빌드만 성공하면 진행된다 (검사를 요청한 실행에서는 검사 통과도 필요).
+- 이 작업 환경에는 Android SDK·에뮬레이터가 없다(다운로드 주소 차단). 그래서 **실행 검사와 화면 캡처는 사용자 기기에서만 가능**하다. 검사하지 못한 것은 CHANGELOG·보고에 "미실행"으로 적는다.
+- 빌드만: `gh workflow run android-build.yml -R whyzner/ServeStreamReborn --ref <브랜치>`. APK는 실행의 아티팩트(`gh api repos/whyzner/ServeStreamReborn/actions/runs/<id>/artifacts` → `.../artifacts/<id>/zip`).
+
+### 브랜치 (아직 `master`·`classic`에 합치지 않음, 발행 안 함)
+
+| 앱 | 브랜치 | 내용 | 검사 |
+| --- | --- | --- | --- |
+| 일반판 | `themes/four-20261222` (`8721f48`) | 테마 5개로 정리, 새 클래식 테마, 클래식 아이콘 | smoke 63 통과·건너뜀 1 (지시 전 실행) |
+| 일반판 | `themes/liquid-20261222` (위 브랜치에서 이어짐) | Liquid Light / Liquid Dark, 안전장치, 워크플로 빌드 전용 | 빌드만. **실행 검사 미실행** |
+| Classic | `icon/classic-20261222` | 새 앱 아이콘(적응형 포함), 서랍 로고, 워크플로 빌드 전용 | check 통과 (지시 전 실행, 아이콘 커밋 `7b1a381`) |
+
+### 테마 구조 (일반판)
+
+- 값: `light`, `dark`, `classic`, `metro_dark`, `metro_light`, `liquid_light`, `liquid_dark` (`AppearanceSettings.THEMES` = `arrays.xml`의 `ui_theme_values`). 옛 값 `system`·`platinum`·`real`은 `normalize`가 바꾸고 `storedTheme`이 저장한다.
+- 오버레이: 클래식 `ThemeOverlay.ServeStream.Classic`(classic_theme.xml), 메트로 2개(metro_theme.xml), Liquid 1개(`ThemeOverlay.ServeStream.Liquid`, 색은 values / values-night의 liquid_theme.xml). 재생 화면은 Liquid일 때 `…Liquid.Player`를 더 입힌다(MediaPlayerActivity).
+- 홈 아이콘 별칭: Default, Dark, Classic, Metro, LiquidLight, LiquidDark. Platinum·Real 별칭은 기본 아이콘으로 남겨 둠(지우면 그 아이콘을 켜 둔 기기에서 앱이 홈 화면에서 사라짐).
+- 테마가 바꿀 수 있는 부분은 `attrs.xml`의 속성(재생 화면 글꼴·버튼, 목록 글꼴, 서랍 머리글, 미니 플레이어 바탕, 끌기 손잡이 등)으로 뺐다. 기본값은 원래 모양.
+- 애플리케이션 컨텍스트로 만드는 줄(재생 목록 `list_item_now_playing`)에는 `?attr` 그림을 쓰면 안 된다(튕김). 코드에서 넣는다.
+- Liquid 유리: `utils/Glass`(패널·재생 화면 배경·안전장치), `widgets/GlassTarget`(흐릴 내용), 메인 화면 레이아웃 `activity_main_liquid`. 흐림은 Android 12+만.
+- 아이콘 원본과 만드는 도구는 저장소에 없다(작업 환경 `/home/claude/icon/make_icons.py`: 둥근 네모 그림 → 구형 아이콘, 앱 안 로고, 적응형 바탕). 다시 만들려면 사용자가 보낸 그림 3장이 필요하다.
+
+### 남은 일
+
+1. 사용자 기기에서 Liquid Light / Liquid Dark 확인 (메인·미니 플레이어·서랍·재생 화면·설정·대화상자, Android 12 미만 기기가 있으면 그쪽도). 결과에 따라 수정.
+2. 확인되면 `master`에 합치고 정식 발행(사용자 요청 시). Classic 아이콘도 `classic`에 합치고 버전을 올려 발행.
+3. Android 5.1 에뮬레이터의 표본률 재생 시간 검사가 12-22에 두 앱 모두 실패(어제는 같은 코드로 통과). 원인 미확인. 검사를 다시 돌릴 수 있게 되면 먼저 확인.
+

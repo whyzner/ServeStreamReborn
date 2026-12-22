@@ -83,7 +83,8 @@ public final class AppearanceSettings {
         } catch (ClassCastException ignored) {
             // not a string (should not happen): start again from the default
         }
-        String theme = normalize(stored);
+        // a Liquid theme whose screens did not survive two starts in a row is given up here
+        String theme = Glass.startGuard(c, normalize(stored));
         if (!theme.equals(stored)) {
             prefs.edit().putString(KEY_THEME, theme).apply();
         }
@@ -268,12 +269,15 @@ public final class AppearanceSettings {
                 if (was != null && was != sRetroStyle) {
                     a.recreate();
                 }
+                Glass.screenShown(a);
             }
 
             @Override public void onActivityStarted(android.app.Activity a) {
                 sStartedScreens++;
             }
-            @Override public void onActivityPaused(android.app.Activity a) { }
+            @Override public void onActivityPaused(android.app.Activity a) {
+                Glass.screenLeft(a);
+            }
             @Override public void onActivityStopped(android.app.Activity a) {
                 if (sStartedScreens > 0) sStartedScreens--;
                 maybeApplyPendingIcon(app);

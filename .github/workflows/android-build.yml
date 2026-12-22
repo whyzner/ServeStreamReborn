@@ -3,6 +3,10 @@ name: ServeStream Android Build
 on:
   workflow_dispatch:
     inputs:
+      tests:
+        description: Run the device tests on GitHub emulators (off by default - GitHub builds and publishes only, by the owner's instruction of 2026-12-22)
+        type: boolean
+        default: false
       live_radio:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
@@ -78,10 +82,15 @@ jobs:
           validate-wrappers: false
 
       - name: Build debug APK
+        if: ${{ !inputs.tests }}
+        run: gradle assembleDebug --stacktrace
+
+      - name: Build debug APK and test APK, run the unit tests
+        if: ${{ inputs.tests }}
         run: gradle assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest --stacktrace
 
       - name: Unit test results
-        if: always()
+        if: ${{ always() && inputs.tests }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -111,7 +120,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload test APK
-        if: success()
+        if: ${{ success() && inputs.tests }}
         uses: actions/upload-artifact@v4
         with:
           name: ServeStream-test
@@ -124,7 +133,7 @@ jobs:
         run: bash .github/scripts/audit.sh net.sourceforge.servestream
 
   smoke-test:
-    if: ${{ !inputs.live_radio }}
+    if: ${{ inputs.tests && !inputs.live_radio }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -163,7 +172,7 @@ jobs:
 
   live-radio:
     name: Live radio (${{ matrix.station }})
-    if: ${{ inputs.live_radio }}
+    if: ${{ inputs.tests && inputs.live_radio }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -201,7 +210,7 @@ jobs:
 
   compat:
     name: Android API ${{ matrix.api }}${{ matrix.note }} compatibility
-    if: ${{ inputs.audit }}
+    if: ${{ inputs.tests && inputs.audit }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -268,7 +277,7 @@ jobs:
 
   screens:
     name: Screen sizes (phone, tablet, foldable)
-    if: ${{ inputs.audit }}
+    if: ${{ inputs.tests && inputs.audit }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -301,7 +310,10 @@ jobs:
 
   prerelease:
     name: Test pre-release
-    if: ${{ inputs.prerelease_tag != '' }}
+    # publishes after the build; when the tests were asked for (inputs.tests) they must have passed
+    if: >-
+      ${{ always() && inputs.prerelease_tag != '' && needs.build.result == 'success' &&
+      (needs.smoke-test.result == 'success' || needs.smoke-test.result == 'skipped') }}
     needs: [build, smoke-test]
     runs-on: ubuntu-latest
     permissions:
@@ -342,10 +354,13 @@ jobs:
           bash .github/scripts/publish-prerelease.sh "$TAG" "시험판 $TAG (Modern·Classic 감사)" notes.md "$file" "ServeStream-"
 
   release:
-    needs: smoke-test
+    needs: [build, smoke-test]
     # A push publishes only in a private repository; a public one publishes
     # only from a manual run with publish_release (see publish-release.sh).
+    # publishes after the build; when the tests were asked for (inputs.tests) they must have passed
     if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.smoke-test.result == 'success' || needs.smoke-test.result == 'skipped') &&
       github.ref == 'refs/heads/master' && !inputs.live_radio &&
       ((github.event_name == 'push' && github.event.repository.private) || inputs.publish_release)
     runs-on: ubuntu-latest

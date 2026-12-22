@@ -46,6 +46,92 @@ public final class Glass {
     private Glass() {
     }
 
+    // ---------------------------------------------------------------- start guard
+
+    private static final String KEY_UNFINISHED = "liquid_unfinished_starts";
+    /** Version code of the build in which a start with blur did not survive. */
+    private static final String KEY_NO_BLUR = "liquid_no_blur_version";
+    /** How long a Liquid screen must stay up before the start counts as good. */
+    private static final long GOOD_START_MS = 3000;
+    private static final android.os.Handler sMain = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** No blur behind glass in this process (a start did not survive, or drawing the blur failed). */
+    private static volatile boolean sBlurOff;
+    private static boolean sStartCounted;
+    private static boolean sStartOpen;
+
+    /**
+     * Keeps a Liquid theme from locking the user out of the app. Called when the app starts,
+     * with the stored theme; returns the theme to use. Every start that shows a Liquid screen
+     * is counted until the screen has stayed up for three seconds or was left in the normal
+     * way. One start that did not get that far: the blur is left out from then on (until the
+     * app is updated). Two in a row: the theme goes back to light or dark (saved), so the app
+     * opens again and the settings can be reached.
+     */
+    public static String startGuard(Context c, String theme) {
+        if (theme == null || !theme.startsWith("liquid_")) {
+            return theme;
+        }
+        android.content.SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(c);
+        int unfinished = prefs.getInt(KEY_UNFINISHED, 0);
+        if (unfinished >= 2) {
+            String safe = "liquid_dark".equals(theme) ? "dark" : "light";
+            prefs.edit().putString(AppearanceSettings.KEY_THEME, safe).putInt(KEY_UNFINISHED, 0).apply();
+            android.util.Log.w("Glass", "two starts with " + theme + " did not survive: back to " + safe);
+            return safe;
+        }
+        int version = net.sourceforge.servestream.BuildConfig.VERSION_CODE;
+        boolean noBlur = prefs.getInt(KEY_NO_BLUR, -1) == version;
+        if (unfinished >= 1 && !noBlur) {
+            noBlur = true;
+            prefs.edit().putInt(KEY_NO_BLUR, version).apply();
+            android.util.Log.w("Glass", "a start with " + theme + " did not survive: no blur from now on");
+        }
+        sBlurOff = noBlur;
+        return theme;
+    }
+
+    /** A screen came to the front (every theme; only Liquid screens are counted, once per process). */
+    public static void screenShown(final Context c) {
+        if (sStartCounted || !AppearanceSettings.isLiquid()) {
+            return;
+        }
+        sStartCounted = true;
+        sStartOpen = true;
+        final android.content.SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(c.getApplicationContext());
+        // written before the first frame is drawn: a crash while drawing must find it on disk
+        android.os.StrictMode.ThreadPolicy policy = android.os.StrictMode.allowThreadDiskWrites();
+        try {
+            prefs.edit().putInt(KEY_UNFINISHED, prefs.getInt(KEY_UNFINISHED, 0) + 1).commit();
+        } finally {
+            android.os.StrictMode.setThreadPolicy(policy);
+        }
+        sMain.postDelayed(new Runnable() {
+            public void run() {
+                startWasGood(prefs);
+            }
+        }, GOOD_START_MS);
+    }
+
+    /** A screen went to the background in the normal way. */
+    public static void screenLeft(Context c) {
+        if (sStartOpen) {
+            startWasGood(android.preference.PreferenceManager.getDefaultSharedPreferences(c.getApplicationContext()));
+        }
+    }
+
+    private static void startWasGood(android.content.SharedPreferences prefs) {
+        if (sStartOpen) {
+            sStartOpen = false;
+            prefs.edit().putInt(KEY_UNFINISHED, 0).apply();
+        }
+    }
+
+    /** For tests: is the blur behind glass in use in this process? */
+    public static boolean blurOn() {
+        return !sBlurOff && Build.VERSION.SDK_INT >= 31;
+    }
+
     private static int dp(Context c, float dp) {
         return Math.round(dp * c.getResources().getDisplayMetrics().density);
     }
@@ -344,9 +430,15 @@ public final class Glass {
             }
             area(b);
             boolean blurred = false;
-            if (Build.VERSION.SDK_INT >= 31 && mTarget != null && canvas.isHardwareAccelerated()
+            if (Build.VERSION.SDK_INT >= 31 && !sBlurOff && mTarget != null && canvas.isHardwareAccelerated()
                     && mHost.isAttachedToWindow() && mTarget.isAttachedToWindow()) {
-                blurred = Api31.drawBlurred(this, canvas);
+                try {
+                    blurred = Api31.drawBlurred(this, canvas);
+                } catch (RuntimeException e) {
+                    // glass without blur from here on rather than a screen that cannot be drawn
+                    sBlurOff = true;
+                    android.util.Log.w("Glass", "blur failed, glass is drawn without it", e);
+                }
             }
             mFill.setColor(blurred ? mTint : mSolid);
             canvas.drawRoundRect(mArea, mRadius, mRadius, mFill);

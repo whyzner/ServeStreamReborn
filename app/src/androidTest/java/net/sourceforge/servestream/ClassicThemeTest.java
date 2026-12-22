@@ -471,6 +471,38 @@ public class ClassicThemeTest {
         checkLiquid("liquid_dark", 0xFF000000, "liquid_dark");
     }
 
+    /**
+     * A Liquid theme cannot lock the user out of the app: one start whose screen did not survive
+     * turns the blur off, two in a row put the theme back to light / dark.
+     */
+    @Test
+    public void liquidThemeGivesUpAfterStartsThatDidNotSurvive() {
+        android.content.Context c = inst.getTargetContext();
+        android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        try {
+            prefs.edit().putInt("liquid_unfinished_starts", 0).remove("liquid_no_blur_version").commit();
+            assertEquals("liquid_light", net.sourceforge.servestream.utils.Glass.startGuard(c, "liquid_light"));
+            assertTrue("blur in use on Android 12 and newer only",
+                    net.sourceforge.servestream.utils.Glass.blurOn() == (android.os.Build.VERSION.SDK_INT >= 31));
+            prefs.edit().putInt("liquid_unfinished_starts", 1).commit();
+            assertEquals("liquid_dark", net.sourceforge.servestream.utils.Glass.startGuard(c, "liquid_dark"));
+            assertTrue("no blur after one start that did not survive", !net.sourceforge.servestream.utils.Glass.blurOn());
+            prefs.edit().putInt("liquid_unfinished_starts", 2).commit();
+            assertEquals("dark", net.sourceforge.servestream.utils.Glass.startGuard(c, "liquid_dark"));
+            prefs.edit().putInt("liquid_unfinished_starts", 2).commit();
+            assertEquals("light", net.sourceforge.servestream.utils.Glass.startGuard(c, "liquid_light"));
+            assertEquals("light", prefs.getString(AppearanceSettings.KEY_THEME, null));
+            assertEquals(0, prefs.getInt("liquid_unfinished_starts", -1));
+            // other themes are not counted
+            prefs.edit().putInt("liquid_unfinished_starts", 5).commit();
+            assertEquals("metro_dark", net.sourceforge.servestream.utils.Glass.startGuard(c, "metro_dark"));
+        } finally {
+            prefs.edit().remove("liquid_unfinished_starts").remove("liquid_no_blur_version").commit();
+            // blur back on for the tests that follow in this process
+            net.sourceforge.servestream.utils.Glass.startGuard(c, "liquid_light");
+        }
+    }
+
     /** Metro station list: All / Favourites / Recent tabs, star, backup keeps the star. */
     @Test
     public void metroStationTabsAndFavorites() throws Exception {
