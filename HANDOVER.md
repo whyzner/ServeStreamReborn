@@ -287,14 +287,14 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 - 이 작업 환경에는 Android SDK·에뮬레이터가 없다(다운로드 주소 차단). 그래서 **실행 검사와 화면 캡처는 사용자 기기에서만 가능**하다. 검사하지 못한 것은 CHANGELOG·보고에 "미실행"으로 적는다.
 - 빌드만: `gh workflow run android-build.yml -R whyzner/ServeStreamReborn --ref <브랜치>`. APK는 실행의 아티팩트(`gh api repos/whyzner/ServeStreamReborn/actions/runs/<id>/artifacts` → `.../artifacts/<id>/zip`).
 
-### 브랜치 (아직 `master`·`classic`에 합치지 않음, 발행 안 함)
+### 브랜치와 발행 (2026-12-23 12:03 "둘다 발행해" → 일반판 `v2.16.7`, Classic `classic-v1.0.11`)
 
 | 앱 | 브랜치 | 내용 | 검사 |
 | --- | --- | --- | --- |
 | 일반판 | `themes/four-20261222` (`8721f48`) | 테마 5개로 정리, 새 클래식 테마, 클래식 아이콘 | smoke 63 통과·건너뜀 1 (지시 전 실행) |
 | 일반판 | `themes/liquid-20261222` (위 브랜치에서 이어짐) | Liquid Light / Liquid Dark 구현 보관용(시험판 2.16.3·2.16.4). **합치지 말 것** | 빌드만 |
-| 일반판 | `themes/five-20261223` (**발행 후보**) | 위 브랜치에서 Liquid를 뺀 것: `8721f48`의 앱 소스 + 시험판 사용 기기용 변환 + 워크플로 빌드 전용 | 빌드만. 실행 검사 미실행 |
-| Classic | `icon/classic-20261222` | 새 앱 아이콘(적응형 포함), 서랍 로고, 워크플로 빌드 전용 | check 통과 (지시 전 실행, 아이콘 커밋 `7b1a381`) |
+| 일반판 | `themes/five-20261223` → `master`에 합쳐 **`v2.16.7`로 발행** | 위 브랜치에서 Liquid를 뺀 것: `8721f48`의 앱 소스 + 시험판 사용 기기용 변환 + 워크플로 빌드 전용 | 빌드만. 실행 검사 미실행 |
+| Classic | `icon/classic-20261222` → `classic`에 합쳐 **`classic-v1.0.11`로 발행** | 새 앱 아이콘(적응형 포함), 서랍 로고, 워크플로 빌드 전용 | check 통과 (지시 전 실행, 아이콘 커밋 `7b1a381`) |
 
 ### 테마 구조 (일반판)
 
@@ -310,6 +310,6 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 ### 남은 일
 
 1. 시험판 `apk-test-20261222`(Liquid를 뺀 빌드로 바꿔 올림)를 사용자가 확인: 테마 목록 5개, 시험판에서 Liquid를 골랐던 폰이 라이트/다크로 바뀌는지, 홈 아이콘이 남아 있는지, 새 클래식 테마.
-2. 사용자 요청 시 `themes/five-20261223`을 `master`에 합치고 정식 발행. Classic 아이콘(`icon/classic-20261222`)도 `classic`에 합치고 버전을 올려 발행. 시험판은 사용자가 GitHub에서 직접 지운다.
+2. 발행은 끝남(일반판 `v2.16.7`, Classic `classic-v1.0.11`). 발행 커밋에는 `[skip ci]`를 넣어 push로 인한 빌드가 따로 돌지 않게 하고, `publish_release`로 한 번만 빌드함. 시험판 `apk-test-20261222`는 사용자가 GitHub에서 직접 지운다(이 작업 환경에서는 삭제 불가).
 3. Android 5.1 에뮬레이터의 표본률 재생 시간 검사가 12-22에 두 앱 모두 실패(어제는 같은 코드로 통과). 원인 미확인. 검사를 다시 돌릴 수 있게 되면 먼저 확인.
 
