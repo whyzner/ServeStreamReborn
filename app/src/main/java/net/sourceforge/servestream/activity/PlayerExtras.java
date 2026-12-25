@@ -31,6 +31,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -110,8 +111,11 @@ public final class PlayerExtras {
     /**
      * @param parent a vertical layout of the player, or null (no row then)
      * @param index  where in that layout the row goes
+     * @param transport the row of previous / play / next below it, or null. The Metro look
+     *               lines everything up at the left edge: there each button goes
+     *               straight above its neighbour in that row.
      */
-    public PlayerExtras(Activity activity, ViewGroup parent, int index) {
+    public PlayerExtras(Activity activity, ViewGroup parent, int index, View transport) {
         mActivity = activity;
         if (activity == null || parent == null) {
             return;
@@ -123,6 +127,9 @@ public final class PlayerExtras {
         mRecord = (ImageButton) mRow.findViewById(R.id.record_button);
         mRecordGroup = mRow.findViewById(R.id.record_group);
         mRecordLabel = (TextView) mRow.findViewById(R.id.record_label);
+        if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro() && transport instanceof ViewGroup) {
+            alignWith((ViewGroup) transport);
+        }
         mPrevious.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -142,6 +149,49 @@ public final class PlayerExtras {
             }
         });
         showRecordLabel();
+    }
+
+    /**
+     * Gives the three buttons the columns of the buttons in the row below. Rows that
+     * spread their buttons over the whole width (landscape player) are left alone.
+     */
+    private void alignWith(ViewGroup transport) {
+        if (transport.getChildCount() != 3) {
+            return;
+        }
+        for (int i = 0; i < 3; i++) {
+            if (!(transport.getChildAt(i).getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
+                    || transport.getChildAt(i).getLayoutParams().width <= 0) {
+                return;
+            }
+        }
+        // the label moves behind the last button, out of the columns
+        ViewGroup row = (ViewGroup) mRow;
+        ((ViewGroup) mRecordGroup).removeView(mRecordLabel);
+        row.addView(mRecordLabel);
+
+        int size = transport.getChildAt(0).getLayoutParams().width;
+        View[] cells = {(View) mPrevious.getParent(), mRecordGroup, (View) mNext.getParent()};
+        View[] buttons = {mPrevious, mRecord, mNext};
+        for (int i = 0; i < 3; i++) {
+            ViewGroup.MarginLayoutParams below =
+                    (ViewGroup.MarginLayoutParams) transport.getChildAt(i).getLayoutParams();
+            LinearLayout.LayoutParams cell = (LinearLayout.LayoutParams) cells[i].getLayoutParams();
+            cell.weight = 0;
+            cell.width = below.width;
+            cell.setMarginStart(below.getMarginStart());
+            cell.setMarginEnd(below.getMarginEnd());
+            cells[i].setLayoutParams(cell);
+            ViewGroup.LayoutParams button = buttons[i].getLayoutParams();
+            button.width = size;
+            button.height = size;
+            buttons[i].setLayoutParams(button);
+        }
+        int start = transport.getPaddingStart();
+        if (transport.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            start += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginStart();
+        }
+        mRow.setPaddingRelative(start, mRow.getPaddingTop(), 0, 0);
     }
 
     /** The screen became visible: follow the player service from now on. */
@@ -218,6 +268,7 @@ public final class PlayerExtras {
         mPrevious.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
         mNext.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
         mRecordGroup.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
+        mRecordLabel.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
         mRow.setVisibility(stations || record ? View.VISIBLE : View.GONE);
         showRecordLabel();
         mHandler.removeCallbacks(mTick);
@@ -313,8 +364,9 @@ public final class PlayerExtras {
             boolean whole = result == Recorder.RESULT_STOPPED || result == Recorder.RESULT_ENDED;
             message = mActivity.getString(whole ? R.string.recording_saved : R.string.recording_saved_interrupted)
                     + "\n" + intent.getStringExtra("name");
-            if (intent.getBooleanExtra("fellback", false)) {
-                message += "\n" + mActivity.getString(R.string.recording_no_sd_card);
+            String missing = intent.getStringExtra("missing");
+            if (missing != null) {
+                message += "\n" + mActivity.getString(RecordingStore.missingMessage(missing));
             }
         } else if (result == Recorder.RESULT_NO_STORAGE) {
             message = mActivity.getString(R.string.recording_failed) + "\n"

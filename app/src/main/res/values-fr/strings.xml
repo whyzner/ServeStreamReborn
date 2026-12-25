@@ -313,4 +313,8 @@
     <string name="recording_no_sd_card">Aucune carte SD trouvée : sauvegardé dans le stockage interne.</string>
     <string name="recording_permission_denied">L\'enregistrement dans le dossier Musique nécessite l\'autorisation de stockage.</string>
     <string name="metro_explore_recordings_sub">Écouter vos émissions enregistrées</string>
+    <string name="recording_storage_usb">Clé USB (OTG)</string>
+    <string name="recording_no_usb">La clé USB n\'a pas pu être utilisée : sauvegardé dans le stockage interne.</string>
+    <string name="recording_usb_pick">Ouvrez la clé USB dans l\'écran suivant et autorisez son utilisation.</string>
+    <string name="recording_usb_wrong">Ce dossier n\'est pas sur la clé USB.</string>
 </resources>

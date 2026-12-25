@@ -291,7 +291,7 @@ public class RecorderTest {
         assertNotNull("the recording is not in the list", r);
         assertTrue(r.name, r.name.endsWith(".mp3"));
         assertTrue("size " + r.size, r.size > 6000 * 16);
-        assertEquals("storage", sd, r.onSdCard);
+        assertEquals("storage", sd ? RecordingStore.SD_CARD : RecordingStore.INTERNAL, r.storage);
         Activity list = show(RecordingsActivity.class);
         shot(sd ? "recordings_sd" : "recordings_list");
         list.finish();
@@ -342,6 +342,12 @@ public class RecorderTest {
                         return player.findViewById(R.id.record_button).isShown();
                     }
                 });
+                if ("metro".equals(look[1])) {
+                    // Metro: each button straight above its neighbour in the row below
+                    assertEquals(look[0], centre(player, R.id.previous_button), centre(player, R.id.prev_station_button), 2);
+                    assertEquals(look[0], centre(player, R.id.play_pause_button), centre(player, R.id.record_button), 2);
+                    assertEquals(look[0], centre(player, R.id.next_button), centre(player, R.id.next_station_button), 2);
+                }
                 shot("buttons_" + look[0]);
                 player.finish();
                 SystemClock.sleep(800);
@@ -349,6 +355,13 @@ public class RecorderTest {
         } finally {
             theme("light");
         }
+    }
+
+    private static float centre(Activity screen, int id) {
+        android.view.View v = screen.findViewById(id);
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        return at[0] + v.getWidth() / 2f;
     }
 
     private void theme(final String value) throws Exception {
@@ -359,6 +372,26 @@ public class RecorderTest {
                 net.sourceforge.servestream.utils.AppearanceSettings.applyTheme(value);
             }
         });
+    }
+
+    /** A USB drive that is not plugged in: not offered, and the recording goes to the internal storage. */
+    @Test
+    public void missingUsbDriveFallsBack() throws Exception {
+        Assume.assumeFalse("a USB drive is here", net.sourceforge.servestream.recorder.UsbStorage.isPresent(ctx));
+        assertFalse(RecordingStore.available(ctx).contains(RecordingStore.USB));
+        assertEquals(RecordingStore.hasSdCard(ctx), RecordingStore.available(ctx).contains(RecordingStore.SD_CARD));
+        storage(RecordingStore.USB);
+        playBroadcast();
+        startRecording();
+        SystemClock.sleep(3000);
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.stopRecording();
+            }
+        });
+        awaitEnd();
+        assertNotNull("not saved", newest());
+        assertEquals(RecordingStore.INTERNAL, newest().storage);
     }
 
     @Test

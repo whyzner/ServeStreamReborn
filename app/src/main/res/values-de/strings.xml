@@ -318,4 +318,8 @@
     <string name="recording_no_sd_card">Keine SD-Karte gefunden, daher im internen Speicher gespeichert.</string>
     <string name="recording_permission_denied">Zum Speichern im Musikordner wird die Speicherberechtigung benötigt.</string>
     <string name="metro_explore_recordings_sub">Aufgenommene Sendungen anhören</string>
+    <string name="recording_storage_usb">USB-Laufwerk (OTG)</string>
+    <string name="recording_no_usb">Das USB-Laufwerk war nicht nutzbar, daher im internen Speicher gespeichert.</string>
+    <string name="recording_usb_pick">Bitte im nächsten Bildschirm das USB-Laufwerk öffnen und die Nutzung erlauben.</string>
+    <string name="recording_usb_wrong">Dieser Ordner liegt nicht auf dem USB-Laufwerk.</string>
 </resources>

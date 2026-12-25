@@ -27,6 +27,8 @@ import net.sourceforge.servestream.activity.MainActivity;
 import net.sourceforge.servestream.utils.BackupUtils;
 import net.sourceforge.servestream.utils.Constants;
 import net.sourceforge.servestream.preference.PreferenceConstants;
+import net.sourceforge.servestream.recorder.RecordingStore;
+import net.sourceforge.servestream.recorder.UsbStorage;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -107,6 +109,26 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 				}
 			});
 
+			mStoragePref = (android.preference.ListPreference) findPreference(PreferenceConstants.RECORDING_STORAGE);
+			// The list shows what is plugged in now; the choice itself is kept (by us) while the
+			// card or drive is away, and counts again when it is back.
+			mStoragePref.setPersistent(false);
+			mStoragePref.setOnPreferenceChangeListener(new OnPreferenceChangeListener() {
+				@Override
+				public boolean onPreferenceChange(Preference preference, Object newValue) {
+					if (RecordingStore.USB.equals(newValue) && !UsbStorage.isReady(getActivity())) {
+						// Android lets apps write to a USB drive only after it was picked once
+						Toast.makeText(getActivity(), R.string.recording_usb_pick, Toast.LENGTH_LONG).show();
+						startPicker(UsbStorage.pickerIntent(getActivity()), REQUEST_USB,
+								new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE));
+						return false;
+					}
+					saveStorage((String) newValue);
+					return true;
+				}
+			});
+			showStorages();
+
 			android.preference.ListPreference languagePref = (android.preference.ListPreference)
 					findPreference(net.sourceforge.servestream.utils.AppearanceSettings.KEY_LANGUAGE);
 			languagePref.setValue(net.sourceforge.servestream.utils.AppearanceSettings.currentLanguage());
@@ -136,9 +158,98 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 
 	private static final int REQUEST_BACKUP = 0x5b01;
 	private static final int REQUEST_RESTORE = 0x5b02;
+	private static final int REQUEST_USB = 0x5b03;
+
+	private android.preference.ListPreference mStoragePref;
+	private boolean mStorageReceiver;
+	private final android.os.Handler mStorageHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+	private final Runnable mShowStorages = new Runnable() {
+		@Override
+		public void run() {
+			showStorages();
+		}
+	};
+	private final android.content.BroadcastReceiver mStorageListener = new android.content.BroadcastReceiver() {
+		@Override
+		public void onReceive(android.content.Context context, Intent intent) {
+			// a USB drive is ready to use only some seconds after it was plugged in
+			mStorageHandler.removeCallbacks(mShowStorages);
+			for (int delay : new int[] {0, 2000, 5000, 10000}) {
+				mStorageHandler.postDelayed(mShowStorages, delay);
+			}
+		}
+	};
+
+	private void saveStorage(String storage) {
+		android.preference.PreferenceManager.getDefaultSharedPreferences(getActivity()).edit()
+				.putString(PreferenceConstants.RECORDING_STORAGE, storage).apply();
+	}
+
+	/** SD card and USB drive are in the list only while they are there. */
+	private void showStorages() {
+		android.app.Activity activity = getActivity();
+		if (mStoragePref == null || activity == null) {
+			return;
+		}
+		java.util.List<String> storages = RecordingStore.available(activity);
+		CharSequence[] entries = new CharSequence[storages.size()];
+		for (int i = 0; i < entries.length; i++) {
+			entries[i] = getString(RecordingStore.label(storages.get(i)));
+		}
+		mStoragePref.setEntries(entries);
+		mStoragePref.setEntryValues(storages.toArray(new CharSequence[0]));
+		String chosen = RecordingStore.chosen(activity);
+		mStoragePref.setValue(storages.contains(chosen) ? chosen : RecordingStore.INTERNAL);
+	}
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		showStorages();
+		if (getActivity() == null || mStorageReceiver) {
+			return;
+		}
+		android.content.IntentFilter card = new android.content.IntentFilter();
+		card.addAction(Intent.ACTION_MEDIA_MOUNTED);
+		card.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+		card.addAction(Intent.ACTION_MEDIA_REMOVED);
+		card.addAction(Intent.ACTION_MEDIA_BAD_REMOVAL);
+		card.addDataScheme("file");
+		net.sourceforge.servestream.utils.Compat.register(getActivity(), mStorageListener, card);
+		android.content.IntentFilter usb = new android.content.IntentFilter();
+		usb.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED);
+		usb.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED);
+		net.sourceforge.servestream.utils.Compat.register(getActivity(), mStorageListener, usb);
+		mStorageReceiver = true;
+	}
+
+	@Override
+	public void onPause() {
+		mStorageHandler.removeCallbacks(mShowStorages);
+		if (mStorageReceiver && getActivity() != null) {
+			try {
+				getActivity().unregisterReceiver(mStorageListener);
+			} catch (IllegalArgumentException e) {
+				// was not registered
+			}
+		}
+		mStorageReceiver = false;
+		super.onPause();
+	}
 
 	@Override
 	public void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (requestCode == REQUEST_USB) {
+			if (resultCode == android.app.Activity.RESULT_OK && data != null && getActivity() != null) {
+				if (UsbStorage.accept(getActivity(), data.getData())) {
+					saveStorage(RecordingStore.USB);
+					showStorages();
+				} else {
+					Toast.makeText(getActivity(), R.string.recording_usb_wrong, Toast.LENGTH_LONG).show();
+				}
+			}
+			return;
+		}
 		if ((requestCode == REQUEST_BACKUP || requestCode == REQUEST_RESTORE)) {
 			if (resultCode == android.app.Activity.RESULT_OK && data != null && data.getData() != null) {
 				if (requestCode == REQUEST_BACKUP) {

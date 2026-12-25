@@ -289,4 +289,8 @@
     <string name="recording_no_sd_card">SD카드가 없어 내부기억기에 보관하였습니다.</string>
     <string name="recording_permission_denied">음악등록부에 보관하려면 기억기 권한이 필요합니다.</string>
     <string name="metro_explore_recordings_sub">록음한 방송 듣기</string>
+    <string name="recording_storage_usb">USB기억기 (OTG)</string>
+    <string name="recording_no_usb">USB기억기를 쓸수 없어 내부기억기에 보관하였습니다.</string>
+    <string name="recording_usb_pick">다음 화면에서 USB기억기를 열고 사용을 허용하십시오.</string>
+    <string name="recording_usb_wrong">USB기억기에 있는 등록부가 아닙니다.</string>
 </resources>

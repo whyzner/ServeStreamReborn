@@ -192,4 +192,8 @@
     <string name="recording_no_sd_card">找不到 SD 卡，已儲存到內部儲存空間。</string>
     <string name="recording_permission_denied">儲存到「音樂」資料夾需要儲存空間權限。</string>
     <string name="metro_explore_recordings_sub">收聽已錄製的廣播</string>
+    <string name="recording_storage_usb">USB 隨身碟 (OTG)</string>
+    <string name="recording_no_usb">無法使用 USB 隨身碟，已儲存到內部儲存空間。</string>
+    <string name="recording_usb_pick">請在下一個畫面開啟 USB 隨身碟並允許使用。</string>
+    <string name="recording_usb_wrong">該資料夾不在 USB 隨身碟上。</string>
 </resources>

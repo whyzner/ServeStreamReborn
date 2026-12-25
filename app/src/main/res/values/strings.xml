@@ -343,4 +343,8 @@
     <string name="recording_no_sd_card">No SD card was found, so it was saved to the internal storage.</string>
     <string name="recording_permission_denied">Saving to the Music folder needs the storage permission.</string>
     <string name="metro_explore_recordings_sub">Listen to your recorded broadcasts</string>
+    <string name="recording_storage_usb">USB drive (OTG)</string>
+    <string name="recording_no_usb">The USB drive could not be used, so it was saved to the internal storage.</string>
+    <string name="recording_usb_pick">Open the USB drive in the next screen and allow its use.</string>
+    <string name="recording_usb_wrong">That folder is not on the USB drive.</string>
 </resources>

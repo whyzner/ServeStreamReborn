@@ -181,6 +181,7 @@ public class RecordingsFragment extends ListFragment {
     private void play(Recording recording) {
         final Activity activity = getActivity();
         final String uri = recording.playUri();
+        final String title = recording.title();
         if (activity == null) {
             return;
         }
@@ -193,7 +194,7 @@ public class RecordingsFragment extends ListFragment {
             @Override
             public void run() {
                 // a row for the file in the app's own media table, which is what the player is given
-                final long[] list = MusicUtils.storeFile(app, uri);
+                final long[] list = MusicUtils.storeFile(app, uri, title);
                 mMain.post(new Runnable() {
                     @Override
                     public void run() {
@@ -289,8 +290,9 @@ public class RecordingsFragment extends ListFragment {
             text.append(text.length() > 0 ? "  ·  " : "")
                     .append(Formatter.formatShortFileSize(context, recording.size));
         }
-        if (recording.onSdCard) {
-            text.append(text.length() > 0 ? "  ·  " : "").append(context.getString(R.string.recording_storage_sd));
+        if (!RecordingStore.INTERNAL.equals(recording.storage)) {
+            text.append(text.length() > 0 ? "  ·  " : "")
+                    .append(context.getString(RecordingStore.label(recording.storage)));
         }
         return text.toString();
     }

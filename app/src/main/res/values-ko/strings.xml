@@ -288,4 +288,8 @@
     <string name="recording_no_sd_card">SD 카드가 없어 내장 메모리에 저장했습니다.</string>
     <string name="recording_permission_denied">음악 폴더에 저장하려면 저장소 권한이 필요합니다.</string>
     <string name="metro_explore_recordings_sub">녹음한 방송 듣기</string>
+    <string name="recording_storage_usb">USB 저장장치 (OTG)</string>
+    <string name="recording_no_usb">USB 저장장치를 쓸 수 없어 내장 메모리에 저장했습니다.</string>
+    <string name="recording_usb_pick">다음 화면에서 USB 저장장치를 열고 사용을 허용해 주세요.</string>
+    <string name="recording_usb_wrong">USB 저장장치에 있는 폴더가 아닙니다.</string>
 </resources>

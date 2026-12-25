@@ -27,7 +27,9 @@ public final class PreferenceConstants {
 	public static final String AUTOSAVE = "autosave";
 	public static final String PROGRESSIVE_DOWNLOAD = "progressivedownload";
 	public static final String USE_FFMPEG_PLAYER = "ffmpegplayer";
-	/** Where recordings are saved: "internal" or "sdcard". */
+	/** Folder on the USB drive that the user picked for recordings (a document tree address). */
+	public static final String RECORDING_USB_TREE = "recording_usb_tree";
+	/** Where recordings are saved: "internal", "sdcard" or "usb". */
 	public static final String RECORDING_STORAGE = "recording_storage";
 	public static final String PAUSE_ON_FOCUS_LOSS = "pauseonfocusloss";
 	public static final String WAKELOCK = "wakelock";

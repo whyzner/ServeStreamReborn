@@ -338,4 +338,8 @@
     <string name="recording_no_sd_card">Nie znaleziono karty SD, zapisano w pamięci wewnętrznej.</string>
     <string name="recording_permission_denied">Zapis w folderze Muzyka wymaga uprawnienia do pamięci.</string>
     <string name="metro_explore_recordings_sub">Słuchaj nagranych audycji</string>
+    <string name="recording_storage_usb">Pamięć USB (OTG)</string>
+    <string name="recording_no_usb">Nie można użyć pamięci USB, zapisano w pamięci wewnętrznej.</string>
+    <string name="recording_usb_pick">Na następnym ekranie otwórz pamięć USB i zezwól na jej użycie.</string>
+    <string name="recording_usb_wrong">Ten folder nie znajduje się w pamięci USB.</string>
 </resources>

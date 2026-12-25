@@ -316,4 +316,8 @@
     <string name="recording_no_sd_card">SD-карта не найдена, запись сохранена во внутренней памяти.</string>
     <string name="recording_permission_denied">Для сохранения в папку «Музыка» нужно разрешение на доступ к памяти.</string>
     <string name="metro_explore_recordings_sub">Слушать записанные передачи</string>
+    <string name="recording_storage_usb">USB-накопитель (OTG)</string>
+    <string name="recording_no_usb">USB-накопитель недоступен, запись сохранена во внутренней памяти.</string>
+    <string name="recording_usb_pick">На следующем экране откройте USB-накопитель и разрешите доступ.</string>
+    <string name="recording_usb_wrong">Эта папка не на USB-накопителе.</string>
 </resources>

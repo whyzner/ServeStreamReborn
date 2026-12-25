@@ -144,6 +144,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#recordsPlaysAndDeletes Recording: internal storage, goes on while paused, plays back, deleted" \
          "RecorderTest#recordsToTheSdCard Recording: SD card" \
          "RecorderTest#buttonsInEveryTheme Player: station and record icons of every theme" \
+         "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \
          "RecorderTest#openingSomethingElseEndsTheRecording Recording: another station ends it and keeps the file" \
          "BackupImageTest#imageComesBackAfterRemovingIt Backup: image restored after removing it" \
          "BackupImageTest#imageComesBackWithDeletedStation Backup: deleted station restored with image" \

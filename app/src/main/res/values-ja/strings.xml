@@ -192,4 +192,8 @@
     <string name="recording_no_sd_card">SDカードが見つからないため、内部ストレージに保存しました。</string>
     <string name="recording_permission_denied">ミュージックフォルダに保存するにはストレージの権限が必要です。</string>
     <string name="metro_explore_recordings_sub">録音した放送を聞く</string>
+    <string name="recording_storage_usb">USBドライブ (OTG)</string>
+    <string name="recording_no_usb">USBドライブを使用できないため、内部ストレージに保存しました。</string>
+    <string name="recording_usb_pick">次の画面でUSBドライブを開き、使用を許可してください。</string>
+    <string name="recording_usb_wrong">USBドライブ内のフォルダではありません。</string>
 </resources>

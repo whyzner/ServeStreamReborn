@@ -388,6 +388,11 @@ public class MusicUtils {
     }
     
     public static long [] storeFile(Context context, String uri) {
+    	return storeFile(context, uri, null);
+    }
+
+    /** title: what the player shows, or null when there is nothing better than the address. */
+    public static long [] storeFile(Context context, String uri, String title) {
     	
     	if (uri == null) {
     		return sEmptyList;
@@ -398,6 +403,9 @@ public class MusicUtils {
 		PlaylistEntry playlistEntry = new PlaylistEntry();
 		playlistEntry.set(PlaylistEntry.URI, uri);
 		playlistEntry.set(PlaylistEntry.TRACK, "1");
+		if (title != null) {
+			playlistEntry.set(PlaylistEntry.PLAYLIST_METADATA, title);
+		}
 		playlist.add(playlistEntry);
 	
     	return addFilesToMediaStore(context, playlist);
@@ -427,6 +435,12 @@ public class MusicUtils {
     		} catch (UnsupportedEncodingException ex) {
     			ex.printStackTrace();
     			uri = playlist.getPlaylistEntries().get(i).get(PlaylistEntry.URI);
+    		}
+    		
+    		String original = playlist.getPlaylistEntries().get(i).get(PlaylistEntry.URI);
+    		if (original != null && original.startsWith("content://")) {
+    			// a file on a USB drive: the escapes are part of its address
+    			uri = original;
     		}
     		
     		if (uriList.get(uri) != null) {

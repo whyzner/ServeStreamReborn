@@ -193,7 +193,7 @@ public final class MultiPlayer implements HTTPRequestListener {
                 mMediaPlayer.setDataSource(context, id);
             	mMediaPlayer.prepareAsync();
             } else {
-                String source = URLUtils.encodeURL(path);
+                String source = path.startsWith("content://") ? path : URLUtils.encodeURL(path);
                 if (mMediaPlayer instanceof FFmpegMediaPlayer && path.startsWith(File.getProtocolName() + "://")) {
                 	// FFmpeg opens a file by its plain path, not by an encoded address
                 	String plain = android.net.Uri.parse(source).getPath();

@@ -42,6 +42,7 @@ import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.util.Log;
 
+import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.preference.PreferenceConstants;
 
 /**
@@ -52,12 +53,15 @@ import net.sourceforge.servestream.preference.PreferenceConstants;
  * Android 5 - 9: Music/ServeStream on the internal storage (storage
  * permission), and the app's own media folder on the SD card, which is the
  * only place an app may write to there.
+ *
+ * A USB drive (OTG) goes through the system's folder picker: see UsbStorage.
  */
 public final class RecordingStore {
     private static final String TAG = "RecordingStore";
 
     public static final String INTERNAL = "internal";
     public static final String SD_CARD = "sdcard";
+    public static final String USB = "usb";
 
     /** Folder below Music. */
     public static final String FOLDER = "ServeStream";
@@ -68,25 +72,26 @@ public final class RecordingStore {
     /** A recording that is being written. */
     public static final class Target {
         public ParcelFileDescriptor descriptor;
-        /** Media store entry (Android 10+), else null. */
+        /** Media store entry (Android 10+) or document on the USB drive, else null. */
         public Uri uri;
         /** The file itself (Android 5 - 9), else null. */
         public File file;
         public String name;
-        public boolean onSdCard;
-        /** The SD card was asked for but is not there: saved on the internal storage instead. */
-        public boolean fellBack;
+        /** Where it really is: INTERNAL, SD_CARD or USB. */
+        public String storage = INTERNAL;
+        /** SD_CARD or USB when that was chosen but cannot be used now (saved on the internal storage), else null. */
+        public String missing;
     }
 
     /** A recording in the list. */
     public static final class Recording {
         public String name;        // file name with its extension
         public String path;        // may be null
-        public Uri uri;            // media store entry (Android 10+), else null
+        public Uri uri;            // media store entry (Android 10+) or USB document, else null
         public long size;
         public long modified;      // milliseconds
         public long durationMs;    // 0 when not known
-        public boolean onSdCard;
+        public String storage = INTERNAL;
 
         /** File name without the extension. */
         public String title() {
@@ -96,6 +101,9 @@ public final class RecordingStore {
 
         /** What the player is given to open. */
         public String playUri() {
+            if (USB.equals(storage) && uri != null) {
+                return uri.toString();
+            }
             // Android 10 does not let an app open its media by path
             if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && uri != null) {
                 return uri.toString();
@@ -107,9 +115,35 @@ public final class RecordingStore {
         }
     }
 
-    public static boolean wantsSdCard(Context context) {
-        return SD_CARD.equals(PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(PreferenceConstants.RECORDING_STORAGE, INTERNAL));
+    /** The storage that was chosen in the settings, whether or not it is there now. */
+    public static String chosen(Context context) {
+        String value = PreferenceManager.getDefaultSharedPreferences(context)
+                .getString(PreferenceConstants.RECORDING_STORAGE, INTERNAL);
+        return SD_CARD.equals(value) || USB.equals(value) ? value : INTERNAL;
+    }
+
+    /** The storages that are there now: what the settings offer. */
+    public static List<String> available(Context context) {
+        List<String> storages = new ArrayList<String>();
+        storages.add(INTERNAL);
+        if (hasSdCard(context)) {
+            storages.add(SD_CARD);
+        }
+        if (UsbStorage.isPresent(context)) {
+            storages.add(USB);
+        }
+        return storages;
+    }
+
+    /** Name of a storage for the user. */
+    public static int label(String storage) {
+        return SD_CARD.equals(storage) ? R.string.recording_storage_sd
+                : USB.equals(storage) ? R.string.recording_storage_usb : R.string.recording_storage_internal;
+    }
+
+    /** Why a recording is on the internal storage although something else was chosen. */
+    public static int missingMessage(String storage) {
+        return USB.equals(storage) ? R.string.recording_no_usb : R.string.recording_no_sd_card;
     }
 
     public static boolean hasSdCard(Context context) {
@@ -124,7 +158,9 @@ public final class RecordingStore {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             return false;
         }
-        if (wantsSdCard(context) && sdFolder(context) != null) {
+        String chosen = chosen(context);
+        if (SD_CARD.equals(chosen) && sdFolder(context) != null
+                || USB.equals(chosen) && UsbStorage.isReady(context)) {
             return false;
         }
         return context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -137,7 +173,8 @@ public final class RecordingStore {
         }
         try {
             for (String volume : MediaStore.getExternalVolumeNames(context)) {
-                if (!MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume)) {
+                if (!MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume)
+                        && !UsbStorage.isUsbPath(context, new File("/storage/" + volume.toUpperCase(Locale.ROOT)))) {
                     return volume;
                 }
             }
@@ -152,7 +189,7 @@ public final class RecordingStore {
         try {
             File[] folders = context.getExternalMediaDirs();
             for (int i = 1; folders != null && i < folders.length; i++) {
-                if (folders[i] != null
+                if (folders[i] != null && !UsbStorage.isUsbPath(context, folders[i])
                         && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(folders[i]))) {
                     return folders[i];
                 }
@@ -168,8 +205,11 @@ public final class RecordingStore {
     }
 
     /** The folder as a person would look for it in a file manager. */
-    public static String folderName(Context context, boolean onSdCard) {
-        if (onSdCard && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+    public static String folderName(Context context, String storage) {
+        if (USB.equals(storage)) {
+            return FOLDER;
+        }
+        if (SD_CARD.equals(storage) && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return "Android/media/" + context.getPackageName();
         }
         return Environment.DIRECTORY_MUSIC + "/" + FOLDER;
@@ -218,12 +258,27 @@ public final class RecordingStore {
     static Target create(Context context, String station, String extension) throws IOException {
         Target target = new Target();
         target.name = fileName(station, extension);
-        boolean sd = wantsSdCard(context);
+        String chosen = chosen(context);
+        if (USB.equals(chosen)) {
+            try {
+                UsbStorage.create(context, target);
+                target.storage = USB;
+                return target;
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "could not record to the USB drive", e);
+                target.storage = USB;
+                discard(context, target);
+                target.uri = null;
+                target.storage = INTERNAL;
+                target.missing = USB;
+            }
+        }
+        boolean sd = SD_CARD.equals(chosen);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             String volume = sd ? sdVolume(context) : null;
-            target.fellBack = sd && volume == null;
-            target.onSdCard = volume != null;
+            target.missing = sd && volume == null ? SD_CARD : target.missing;
+            target.storage = volume != null ? SD_CARD : INTERNAL;
             if (volume == null) {
                 volume = MediaStore.VOLUME_EXTERNAL_PRIMARY;
             }
@@ -252,8 +307,8 @@ public final class RecordingStore {
         }
 
         File folder = sd ? sdFolder(context) : null;
-        target.fellBack = sd && folder == null;
-        target.onSdCard = folder != null;
+        target.missing = sd && folder == null ? SD_CARD : target.missing;
+        target.storage = folder != null ? SD_CARD : INTERNAL;
         if (folder == null) {
             folder = internalFolder();
         }
@@ -269,7 +324,9 @@ public final class RecordingStore {
     private static void discard(Context context, Target target) {
         closeQuietly(target);
         try {
-            if (target.uri != null) {
+            if (target.uri != null && USB.equals(target.storage)) {
+                UsbStorage.delete(context, target.uri);
+            } else if (target.uri != null) {
                 context.getContentResolver().delete(target.uri, null, null);
             } else if (target.file != null) {
                 target.file.delete();
@@ -297,6 +354,9 @@ public final class RecordingStore {
             return;
         }
         closeQuietly(target);
+        if (USB.equals(target.storage)) {
+            return; // the media store does not know USB drives
+        }
         // have the length and size picked up by the media store
         try {
             String path = target.file != null ? target.file.getAbsolutePath() : pathOf(context, target.uri);
@@ -358,7 +418,7 @@ public final class RecordingStore {
                     r.size = cursor.getLong(3);
                     r.modified = cursor.getLong(4) * 1000L;
                     r.durationMs = cursor.getLong(5);
-                    r.onSdCard = !MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume);
+                    r.storage = MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume) ? INTERNAL : SD_CARD;
                     if (r.name == null && r.path != null) {
                         r.name = new File(r.path).getName();
                     }
@@ -374,9 +434,10 @@ public final class RecordingStore {
                 }
             }
         } else {
-            addFiles(recordings, internalFolder(), false);
-            addFiles(recordings, sdFolder(context), true);
+            addFiles(recordings, internalFolder(), INTERNAL);
+            addFiles(recordings, sdFolder(context), SD_CARD);
         }
+        UsbStorage.list(context, recordings);
 
         Collections.sort(recordings, new Comparator<Recording>() {
             @Override
@@ -387,16 +448,20 @@ public final class RecordingStore {
         return recordings;
     }
 
-    private static void addFiles(List<Recording> recordings, File folder, boolean sd) {
+    static boolean isRecordingName(String name) {
+        String lower = name == null ? "" : name.toLowerCase(Locale.US);
+        return lower.endsWith(".mp3") || lower.endsWith(".aac") || lower.endsWith(".ogg")
+                || lower.endsWith(".flac") || lower.endsWith(".mp2") || lower.endsWith(".mka");
+    }
+
+    private static void addFiles(List<Recording> recordings, File folder, String storage) {
         File[] files = folder == null ? null : folder.listFiles();
         if (files == null) {
             return;
         }
         for (File file : files) {
             String name = file.getName();
-            String lower = name.toLowerCase(Locale.US);
-            if (!file.isFile() || !(lower.endsWith(".mp3") || lower.endsWith(".aac") || lower.endsWith(".ogg")
-                    || lower.endsWith(".flac") || lower.endsWith(".mp2") || lower.endsWith(".mka"))) {
+            if (!file.isFile() || !isRecordingName(name)) {
                 continue;
             }
             Recording r = new Recording();
@@ -404,7 +469,7 @@ public final class RecordingStore {
             r.path = file.getAbsolutePath();
             r.size = file.length();
             r.modified = file.lastModified();
-            r.onSdCard = sd;
+            r.storage = storage;
             recordings.add(r);
         }
     }
@@ -412,6 +477,9 @@ public final class RecordingStore {
     /** False when the file could not be removed (for example one saved by an earlier installation). */
     public static boolean delete(Context context, Recording recording) {
         try {
+            if (recording.uri != null && USB.equals(recording.storage)) {
+                return UsbStorage.delete(context, recording.uri);
+            }
             if (recording.uri != null) {
                 return context.getContentResolver().delete(recording.uri, null, null) > 0;
             }

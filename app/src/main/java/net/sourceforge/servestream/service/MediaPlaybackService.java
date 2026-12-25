@@ -951,7 +951,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             i.putExtra("saved", finished.saved());
             i.putExtra("result", finished.result());
             i.putExtra("name", finished.name());
-            i.putExtra("fellback", finished.fellBack());
+            i.putExtra("missing", finished.missing());
         }
         sendBroadcast(i);
     }
@@ -1018,11 +1018,12 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             boolean whole = result == net.sourceforge.servestream.recorder.Recorder.RESULT_STOPPED
                     || result == net.sourceforge.servestream.recorder.Recorder.RESULT_ENDED;
             title = getString(whole ? R.string.recording_saved : R.string.recording_saved_interrupted);
-            text = recorder.name() + "\n" + getString(recorder.onSdCard()
-                    ? R.string.recording_storage_sd : R.string.recording_storage_internal)
-                    + " \u203A " + net.sourceforge.servestream.recorder.RecordingStore.folderName(this, recorder.onSdCard());
-            if (recorder.fellBack()) {
-                text += "\n" + getString(R.string.recording_no_sd_card);
+            text = recorder.name() + "\n" + getString(
+                    net.sourceforge.servestream.recorder.RecordingStore.label(recorder.storage()))
+                    + " \u203A " + net.sourceforge.servestream.recorder.RecordingStore.folderName(this, recorder.storage());
+            if (recorder.missing() != null) {
+                text += "\n" + getString(
+                        net.sourceforge.servestream.recorder.RecordingStore.missingMessage(recorder.missing()));
             }
         } else if (result == net.sourceforge.servestream.recorder.Recorder.RESULT_NO_STORAGE) {
             title = getString(R.string.recording_failed);

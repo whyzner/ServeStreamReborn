@@ -192,4 +192,8 @@
     <string name="recording_no_sd_card">未找到 SD 卡，已保存到内部存储。</string>
     <string name="recording_permission_denied">保存到“音乐”文件夹需要存储权限。</string>
     <string name="metro_explore_recordings_sub">收听已录制的广播</string>
+    <string name="recording_storage_usb">U 盘 (OTG)</string>
+    <string name="recording_no_usb">无法使用 U 盘，已保存到内部存储。</string>
+    <string name="recording_usb_pick">请在下一个界面打开 U 盘并允许使用。</string>
+    <string name="recording_usb_wrong">该文件夹不在 U 盘上。</string>
 </resources>

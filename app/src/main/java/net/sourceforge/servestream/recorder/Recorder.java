@@ -72,8 +72,8 @@ public final class Recorder {
     private volatile String mName;
     private volatile Uri mUri;
     private volatile String mPath;
-    private volatile boolean mOnSdCard;
-    private volatile boolean mFellBack;
+    private volatile String mStorage = RecordingStore.INTERNAL;
+    private volatile String mMissing;
     private volatile boolean mSaved;
     private volatile long mLengthMs;
 
@@ -163,13 +163,14 @@ public final class Recorder {
         return mPath;
     }
 
-    public boolean onSdCard() {
-        return mOnSdCard;
+    /** Where the file is: RecordingStore.INTERNAL, SD_CARD or USB. */
+    public String storage() {
+        return mStorage;
     }
 
-    /** The SD card was chosen but is missing: saved on the internal storage. */
-    public boolean fellBack() {
-        return mFellBack;
+    /** The SD card or USB drive that was chosen but could not be used (saved on the internal storage), else null. */
+    public String missing() {
+        return mMissing;
     }
 
     /** True when a file was kept. */
@@ -241,8 +242,8 @@ public final class Recorder {
             mName = target.name;
             mUri = target.uri;
             mPath = target.file != null ? target.file.getAbsolutePath() : null;
-            mOnSdCard = target.onSdCard;
-            mFellBack = target.fellBack;
+            mStorage = target.storage;
+            mMissing = target.missing;
             mStartedAt = SystemClock.elapsedRealtime();
             mState = RECORDING;
             notifyListener();

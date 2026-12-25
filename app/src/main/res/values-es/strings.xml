@@ -313,4 +313,8 @@
     <string name="recording_no_sd_card">No se encontró ninguna tarjeta SD; se guardó en el almacenamiento interno.</string>
     <string name="recording_permission_denied">Para guardar en la carpeta Música se necesita el permiso de almacenamiento.</string>
     <string name="metro_explore_recordings_sub">Escucha tus emisiones grabadas</string>
+    <string name="recording_storage_usb">Unidad USB (OTG)</string>
+    <string name="recording_no_usb">No se pudo usar la unidad USB; se guardó en el almacenamiento interno.</string>
+    <string name="recording_usb_pick">Abre la unidad USB en la siguiente pantalla y permite su uso.</string>
+    <string name="recording_usb_wrong">Esa carpeta no está en la unidad USB.</string>
 </resources>
