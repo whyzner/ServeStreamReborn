@@ -4,7 +4,7 @@
      Dark = very dark charcoal background, light = near white background.
      Both share layouts and tile colours; only background / text / icon
      brightness change. Applied on top of the normal theme as an overlay. -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <color name="metro_accent">#0078D7</color>
     <!-- tile colours (same in dark and light) -->
     <color name="metro_tile_stations">#0078D7</color>
@@ -63,9 +63,9 @@
         <item name="actionBarStyle">@style/Widget.ServeStream.Metro.ActionBar</item>
         <item name="materialButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
         <item name="frameworkDialogButtonStyle">@style/Widget.ServeStream.Metro.WindowButton</item>
-        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.WindowButton.Start</item>
-        <!-- time picker: square like the other windows -->
-        <item name="android:dialogCornerRadius" tools:targetApi="28">0dp</item>
+        <!-- sleep timer: title, minutes and slider begin on one line -->
+        <item name="sleepTimerTextMargin">24dp</item>
+        <item name="sleepTimerSliderMargin">8dp</item>
         <item name="borderlessButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
         <item name="floatingActionButtonStyle">@style/Widget.ServeStream.Metro.Fab</item>
         <item name="navigationViewStyle">@style/Widget.ServeStream.Metro.NavigationView</item>
@@ -131,7 +131,7 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.MetroDark.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.MetroDark.Dialog</item>
         <item name="android:alertDialogTheme">@style/ServeStream.MetroDark.FrameworkDialog</item>
-        <item name="android:colorBackgroundFloating" tools:targetApi="23">@color/metro_dark_panel</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.ServeStream.MetroDark.TimePicker</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.MetroLight" parent="ThemeOverlay.ServeStream.MetroBase">
@@ -160,7 +160,7 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.MetroLight.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.MetroLight.Dialog</item>
         <item name="android:alertDialogTheme">@style/ServeStream.MetroLight.FrameworkDialog</item>
-        <item name="android:colorBackgroundFloating" tools:targetApi="23">@color/metro_light_window</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.ServeStream.MetroLight.TimePicker</item>
     </style>
 
     <style name="Widget.ServeStream.Metro.Toolbar" parent="Widget.Material3.Toolbar">
@@ -243,9 +243,12 @@
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- 24 dp around the buttons, like the text: Material's button row has 24 dp at the sides and 14 dp below -->
+    <!-- 24 dp around the buttons, like the text: Material's button row has 24 dp at the sides and 14 dp below.
+         layout_gravity: the row lines its buttons up at the bottom, and Android then moves them up once more by
+         their own margins above and below, out of the row. At the top it does not. -->
     <style name="Widget.ServeStream.Metro.DialogButton" parent="Widget.ServeStream.Metro.Button">
         <item name="android:minWidth">96dp</item>
+        <item name="android:layout_gravity">top|end</item>
         <item name="android:layout_marginStart">12dp</item>
         <item name="android:layout_marginBottom">10dp</item>
     </style>
@@ -301,5 +304,31 @@
 
     <style name="Widget.ServeStream.Metro.WindowButton.Start">
         <item name="android:layout_marginStart">12dp</item>
+    </style>
+
+    <!-- the clock of an alarm: the same panel. Its buttons share a row with the keyboard sign, which sits in the
+         middle of the row, and the clock is narrow -->
+    <style name="ThemeOverlay.ServeStream.MetroDark.TimePicker" parent="ThemeOverlay.MaterialComponents.Dialog">
+        <item name="android:colorBackground">@color/metro_dark_panel</item>
+        <item name="android:windowBackground">@drawable/metro_window</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Metro.ClockButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Metro.ClockButton</item>
+    </style>
+
+    <style name="ThemeOverlay.ServeStream.MetroLight.TimePicker" parent="ThemeOverlay.MaterialComponents.Dialog">
+        <item name="android:colorBackground">@color/metro_light_window</item>
+        <item name="android:windowBackground">@drawable/metro_window</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Metro.ClockButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Metro.ClockButton</item>
+    </style>
+
+    <style name="Widget.ServeStream.Metro.ClockButton" parent="Widget.ServeStream.Metro.WindowButton">
+        <item name="android:minWidth">72dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:layout_marginBottom">14dp</item>
     </style>
 </resources>

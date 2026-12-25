@@ -507,7 +507,10 @@ public class RecorderTest {
                 assertTrue(look, window[0].isShowing());
                 assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
                 assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
-                if (look.startsWith("metro")) assertSquare(look, window[0], look);
+                if (look.startsWith("metro")) {
+                    assertSquare(look, window[0], look, false);
+                    assertRoom(look, window[0], window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
+                }
                 onMain(new Call() {
                     public void run() {
                         window[0].dismiss();
@@ -556,7 +559,7 @@ public class RecorderTest {
         }
     }
 
-    /** "Delete?", the time picker and the like: on stock Android their buttons had white labels on white. */
+    /** "Delete?" and the like: on stock Android their buttons had white labels on white. */
     @Test
     public void dialogButtonsCanBeRead() throws Exception {
         playBroadcast();
@@ -586,6 +589,7 @@ public class RecorderTest {
                 shot("time_" + look);
                 assertReadable("time, " + look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
                 assertReadable("time, " + look, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
+                if (look.startsWith("metro")) assertSquare("time, " + look, window[0], look, true);
                 onMain(new Call() {
                     public void run() {
                         window[0].dismiss();
@@ -707,17 +711,36 @@ public class RecorderTest {
     private void checkMetroWindow(String look, String name, android.app.Dialog window) throws Exception {
         assertNotNull(look + " " + name + " did not open", window);
         shot("window_" + look + "_" + name);
-        assertSquare(look + " " + name, window, look);
+        assertSquare(look + " " + name, window, look, false);
         android.app.AlertDialog alert = (android.app.AlertDialog) window;
-        for (int which : new int[] {android.content.DialogInterface.BUTTON_POSITIVE,
-                android.content.DialogInterface.BUTTON_NEGATIVE}) {
+        android.widget.Button last = null;
+        for (int which : new int[] {android.content.DialogInterface.BUTTON_NEGATIVE,
+                android.content.DialogInterface.BUTTON_POSITIVE}) {
             android.widget.Button button = alert.getButton(which);
-            if (button != null && button.isShown()) assertReadable(look + " " + name, button);
+            if (button == null || !button.isShown()) continue;
+            assertReadable(look + " " + name, button);
+            last = button;
         }
+        if (last != null) assertRoom(look + " " + name, window, last);
     }
 
-    /** A flat square panel: its colour reaches into all four corners and ends there. */
-    private static void assertSquare(String what, android.app.Dialog window, String look) {
+    /** The last button is as far from the edges of the window as the text: 24 dp. */
+    private static void assertRoom(String what, android.app.Dialog window, android.widget.Button last) {
+        android.view.View decor = window.getWindow().getDecorView();
+        android.graphics.Rect inset = new android.graphics.Rect();
+        decor.getBackground().getPadding(inset);
+        int[] panel = new int[2], button = new int[2];
+        decor.getLocationOnScreen(panel);
+        last.getLocationOnScreen(button);
+        float dp = last.getResources().getDisplayMetrics().density;
+        assertEquals(what + ", room beside the button", 24,
+                (panel[0] + decor.getWidth() - inset.right - button[0] - last.getWidth()) / dp, 1.5);
+        assertEquals(what + ", room below the button", 24,
+                (panel[1] + decor.getHeight() - inset.bottom - button[1] - last.getHeight()) / dp, 1.5);
+    }
+
+    /** A flat square panel: its colour reaches into all four corners and ends there. A clock has a coloured head. */
+    private static void assertSquare(String what, android.app.Dialog window, String look, boolean head) {
         int panel = "metro_dark".equals(look) ? 0xFF1F1F1F : 0xFFFFFFFF;
         android.graphics.Bitmap screen = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
         android.view.View decor = window.getWindow().getDecorView();
@@ -729,7 +752,8 @@ public class RecorderTest {
         int top = at[1] + inset.top, bottom = at[1] + decor.getHeight() - inset.bottom - 1;
         int[][] corners = {{left + 1, top + 1}, {right - 1, top + 1}, {left + 1, bottom - 1}, {right - 1, bottom - 1}};
         for (int[] p : corners) {
-            assertEquals(what + ", corner at " + p[0] + "," + p[1], Integer.toHexString(panel),
+            int wanted = head && p[1] == top + 1 ? screen.getPixel(p[0] + (p[0] == left + 1 ? 60 : -60), p[1]) : panel;
+            assertEquals(what + ", corner at " + p[0] + "," + p[1], Integer.toHexString(wanted),
                     Integer.toHexString(screen.getPixel(p[0], p[1])));
         }
         assertFalse(what + " has no edge", panel == screen.getPixel(left - 3, (top + bottom) / 2));
@@ -737,6 +761,10 @@ public class RecorderTest {
 
     /** Compares the lightest and the darkest spot in the picture of a button: 3 is the least a label may have (the teal of the classic look has 3.7). */
     private static void assertReadable(String look, android.widget.Button button) {
+        android.graphics.Rect seen = new android.graphics.Rect();
+        assertTrue(look + ": \"" + button.getText() + "\" is not there", button.getGlobalVisibleRect(seen));
+        assertEquals(look + ": \"" + button.getText() + "\" is cut off", button.getWidth() + " x " + button.getHeight(),
+                seen.width() + " x " + seen.height());
         android.graphics.Bitmap screen = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
         int[] at = new int[2];
         button.getLocationOnScreen(at);

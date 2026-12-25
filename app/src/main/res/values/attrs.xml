@@ -90,8 +90,11 @@
     <!-- buttons at the bottom of forms (add station): square-cornered in the classic theme -->
     <attr name="formButtonStyle" format="reference" />
     <attr name="formTextButtonStyle" format="reference" />
-    <!-- buttons of framework dialogs ("Delete?", time picker). The app turns them into Material buttons, and a
+    <!-- buttons of framework dialogs ("Delete?"). The app turns them into Material buttons, and a
          Material button has the white label of a filled one unless told otherwise. Stock Android
          does not name a colour for these labels: white on white -->
     <attr name="frameworkDialogButtonStyle" format="reference" />
+    <!-- sleep timer: room beside the text and beside the slider (which has 16 dp of its own) -->
+    <attr name="sleepTimerTextMargin" format="dimension" />
+    <attr name="sleepTimerSliderMargin" format="dimension" />
 </resources>

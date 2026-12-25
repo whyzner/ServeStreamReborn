@@ -148,7 +148,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#openingSomethingElseEndsTheRecording Recording: another station ends it and keeps the file" \
          "RecorderTest#recordingOutlivesALongPause Recording: goes on when the player stays paused (Android 15+ ends a paused player's service)" \
          "RecorderTest#asksToRunInTheBackground Recording: asks once to run in the background, in every theme, and opens Android's question" \
-         "RecorderTest#dialogButtonsCanBeRead Dialogs: button labels can be read in every theme (question, time picker)" \
+         "RecorderTest#dialogButtonsCanBeRead Dialogs: buttons can be read and are not cut off in every theme (question, time picker)" \
          "RecorderTest#metroWindowsAreSquare Metro: windows are flat square panels (question, sleep timer, opening, list, text field)" \
          "RecorderTest#volumeBarOnlyFollows Player: the volume bar follows the phone's volume and does not write it back" \
          "BackupImageTest#imageComesBackAfterRemovingIt Backup: image restored after removing it" \
