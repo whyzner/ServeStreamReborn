@@ -37,6 +37,8 @@
 	<!-- Android 11+ hides other apps unless declared: without this the player never
 	     found the phone's equalizer (Samsung SoundAlive, MusicFX, Dolby, ...) -->
 	<queries>
+		<!-- Android Auto: is a car connected? -->
+		<provider android:authorities="androidx.car.app.connection" />
 	    <intent>
 	        <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
 	    </intent>

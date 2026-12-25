@@ -180,7 +180,7 @@
     <string name="station_next">次の放送局</string>
     <string name="record_start">録音</string>
     <string name="recording_connecting">接続中…</string>
-    <string name="recording_in_progress">録音中</string>
+    <string name="recording_since">%1$sから録音中</string>
     <string name="recording_stop">録音を停止</string>
     <string name="recording_saved">録音を保存しました</string>
     <string name="recording_saved_interrupted">録音が途中で切れました。それまでに録音した部分は保存しました。</string>

@@ -332,7 +332,7 @@
     <string name="station_next">Next station</string>
     <string name="record_start">Record</string>
     <string name="recording_connecting">Connecting…</string>
-    <string name="recording_in_progress">Recording</string>
+    <string name="recording_since">Recording since %1$s</string>
     <string name="recording_stop">Stop recording</string>
     <string name="recording_saved">Recording saved</string>
     <string name="recording_saved_interrupted">The recording was cut short. The part recorded until then was saved.</string>

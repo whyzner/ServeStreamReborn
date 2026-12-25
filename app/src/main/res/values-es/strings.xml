@@ -301,7 +301,7 @@
     <string name="station_next">Emisora siguiente</string>
     <string name="record_start">Grabar</string>
     <string name="recording_connecting">Conectando…</string>
-    <string name="recording_in_progress">Grabando</string>
+    <string name="recording_since">Grabando desde las %1$s</string>
     <string name="recording_stop">Detener grabación</string>
     <string name="recording_saved">Grabación guardada</string>
     <string name="recording_saved_interrupted">La grabación se interrumpió. Se guardó la parte grabada hasta ese momento.</string>

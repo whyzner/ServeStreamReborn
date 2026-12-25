@@ -180,7 +180,7 @@
     <string name="station_next">下一個電台</string>
     <string name="record_start">錄音</string>
     <string name="recording_connecting">連線中…</string>
-    <string name="recording_in_progress">錄音中</string>
+    <string name="recording_since">%1$s 開始錄音</string>
     <string name="recording_stop">停止錄音</string>
     <string name="recording_saved">錄音已儲存</string>
     <string name="recording_saved_interrupted">錄音中途中斷。中斷前錄下的部分已儲存。</string>

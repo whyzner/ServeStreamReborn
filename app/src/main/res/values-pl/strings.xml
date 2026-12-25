@@ -326,7 +326,7 @@
     <string name="station_next">Następna stacja</string>
     <string name="record_start">Nagraj</string>
     <string name="recording_connecting">Łączenie…</string>
-    <string name="recording_in_progress">Nagrywanie</string>
+    <string name="recording_since">Nagrywanie od %1$s</string>
     <string name="recording_stop">Zatrzymaj nagrywanie</string>
     <string name="recording_saved">Nagranie zapisane</string>
     <string name="recording_saved_interrupted">Nagrywanie zostało przerwane. Część nagrana do tego momentu została zapisana.</string>

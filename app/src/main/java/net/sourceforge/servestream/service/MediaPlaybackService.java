@@ -590,6 +590,13 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
 
         @Override
+        public void onCustomAction(String action, Bundle extras) {
+            if (ACTION_STOP_RECORDING.equals(action)) {
+                stopRecording();
+            }
+        }
+
+        @Override
         public void onPause() {
             if (mPlayer == null) return;
             pause(true);
@@ -815,7 +822,6 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
     // ---- recording ------------------------------------------------------------
 
-    private static final int RECORDING_STATUS = 3;
     private static final int RECORDING_RESULT_STATUS = 4;
 
     private net.sourceforge.servestream.recorder.Recorder mRecorder;
@@ -902,7 +908,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 "ServeStream/" + net.sourceforge.servestream.BuildConfig.VERSION_NAME,
                 name, getAudioId(), mRecorderListener);
         mRecorder.start();
-        updateRecordingNotification();
+        watchCar();
+        showRecordingOnPlayerCard();
         notifyRecordingChanged(null);
     }
 
@@ -922,13 +929,14 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             }
             if (recorder.isActive()) {
                 if (!mDestroyed) {
-                    updateRecordingNotification();
+                    showRecordingOnPlayerCard();
                     notifyRecordingChanged(null);
                 }
                 return;
             }
             mRecorder = null;
-            updateRecordingNotification();
+            unwatchCar();
+            showRecordingOnPlayerCard();
             showRecordingResult(recorder);
             notifyRecordingChanged(recorder);
             if (mDestroyed || isPlaying()) {
@@ -936,6 +944,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             }
             // nothing holds the service in the foreground any more, unless a station is being opened
             if (mPausedByTransientLossOfFocus) {
+                updateNotification(true); // the card stays: take the recording off it
                 stopForeground(false);
             } else if (mFileToPlay == null || mPlayer == null || mPlayer.isInitialized()) {
                 gotoIdleState();
@@ -963,82 +972,106 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    private final Handler mRecordingClock = new Handler(android.os.Looper.getMainLooper());
-    private final Runnable mRecordingTick = new Runnable() {
-        @Override
-        public void run() {
-            if (mDestroyed) {
-                return;
-            }
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (isRecording() && pm != null && !pm.isInteractive()) {
-                // nobody looks while the screen is off
-                mRecordingClock.postDelayed(this, 1000);
-                return;
-            }
-            updateRecordingNotification();
+    /** Shown under the station's name while it is recorded: "Recording since 12:41". null when nothing is recorded. */
+    private String recordingStatus() {
+        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+        if (recorder == null || !recorder.isActive()) {
+            return null;
         }
-    };
+        if (recorder.state() != net.sourceforge.servestream.recorder.Recorder.RECORDING) {
+            return getString(R.string.record_start) + " \u00B7 " + getString(R.string.recording_connecting);
+        }
+        long started = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recorder.startedAt());
+        return getString(R.string.recording_since,
+                android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(started)));
+    }
 
-    private void cancelRecordingNotification() {
-        mRecordingClock.removeCallbacks(mRecordingTick);
-        try {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) {
-                nm.cancel(RECORDING_STATUS);
-            }
-        } catch (RuntimeException e) {
-            Log.w(LOGTAG, "could not remove the recording notification", e);
+    /** The player's own card (notification, lock screen) carries the recording: its state and a stop button. */
+    private void showRecordingOnPlayerCard() {
+        if (mDestroyed) {
+            return;
+        }
+        setPlayerStatus();
+        updateMediaSessionMetadata();
+        if (isPlaying() || isRecording()) {
+            updateNotification(true);
         }
     }
 
-    /** Its own notification: the time recorded so far and a button that stops the recording. */
-    private void updateRecordingNotification() {
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) {
-            return;
+    // Android Auto shows every extra button of the media session, and there only the skip
+    // buttons are wanted: the stop button is left out while a car is connected.
+    private static final String ACTION_STOP_RECORDING = "net.sourceforge.servestream.STOP_RECORDING";
+    private static final String CAR_CONNECTION_UPDATED = "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED";
+    private volatile boolean mCarConnected = true; // until we know better
+    private BroadcastReceiver mCarListener;
+
+    private void watchCar() {
+        if (mCarListener == null) {
+            mCarListener = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    askCar();
+                }
+            };
+            try {
+                androidx.core.content.ContextCompat.registerReceiver(this, mCarListener,
+                        new IntentFilter(CAR_CONNECTION_UPDATED), androidx.core.content.ContextCompat.RECEIVER_EXPORTED);
+            } catch (RuntimeException e) {
+                Log.w(LOGTAG, "could not follow the car connection", e);
+            }
         }
-        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
-        try {
-            if (recorder == null || !recorder.isActive()) {
-                mRecordingClock.removeCallbacks(mRecordingTick);
-                nm.cancel(RECORDING_STATUS);
-                return;
+        askCar();
+    }
+
+    private void unwatchCar() {
+        if (mCarListener != null) {
+            try {
+                unregisterReceiver(mCarListener);
+            } catch (IllegalArgumentException e) {
+                // was not registered
             }
-            ensureNotificationChannel();
-            // Android's running clock stands next to the app's name (Samsung, Pixel). vivo squeezes it
-            // in next to the title: there the station is on top and we write the time below it.
-            boolean ownClock = "vivo".equalsIgnoreCase(android.os.Build.MANUFACTURER)
-                    || "vivo".equalsIgnoreCase(android.os.Build.BRAND)
-                    || "iqoo".equalsIgnoreCase(android.os.Build.BRAND);
-            boolean running = recorder.state() == net.sourceforge.servestream.recorder.Recorder.RECORDING;
-            String state = getString(running ? R.string.recording_in_progress : R.string.recording_connecting);
-            if (running && ownClock) {
-                state = getString(R.string.recording_in_progress) + "  "
-                        + net.sourceforge.servestream.utils.MusicUtils.makeTimeString(this,
-                                Math.max(0, (SystemClock.elapsedRealtime() - recorder.startedAt()) / 1000));
-                mRecordingClock.removeCallbacks(mRecordingTick);
-                mRecordingClock.postDelayed(mRecordingTick, 1000);
-            }
-            androidx.core.app.NotificationCompat.Builder builder =
-                    new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(ownClock ? recorder.station() : state)
-                    .setContentText(ownClock ? state : recorder.station())
-                    .setOngoing(true)
-                    .setOnlyAlertOnce(true)
-                    .setShowWhen(running && !ownClock)
-                    .setUsesChronometer(running && !ownClock)
-                    .setContentIntent(recordingContentIntent(MediaPlayerActivity.class, 5))
-                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.recording_stop),
-                            createPendingIntent(4, CMDSTOPRECORDING));
-            if (running && !ownClock) {
-                builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recorder.startedAt()));
-            }
-            nm.notify(RECORDING_STATUS, builder.build());
-        } catch (RuntimeException e) {
-            Log.w(LOGTAG, "could not update the recording notification", e);
+            mCarListener = null;
         }
+        mCarConnected = true;
+    }
+
+    /** Asks Android Auto whether a car is connected (what androidx.car.app.connection.CarConnection does). */
+    private void askCar() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean connected = false;
+                Cursor cursor = null;
+                try {
+                    cursor = getContentResolver().query(Uri.parse("content://androidx.car.app.connection"),
+                            new String[] { "CarConnectionState" }, null, null, null);
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int column = cursor.getColumnIndex("CarConnectionState");
+                        connected = column >= 0 && cursor.getInt(column) != 0;
+                    }
+                } catch (RuntimeException e) {
+                    Log.w(LOGTAG, "could not ask for the car connection", e);
+                } finally {
+                    if (cursor != null) {
+                        cursor.close();
+                    }
+                }
+                final boolean result = connected;
+                new Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mCarListener != null && mCarConnected != result) {
+                            mCarConnected = result;
+                            showRecordingOnPlayerCard();
+                        }
+                    }
+                });
+            }
+        }, "CarConnection").start();
+    }
+
+    private boolean carShowsPlayer() {
+        return mCarConnected || sCarForTest;
     }
 
     /** Tells where the recording went, or why there is none. */
@@ -1261,9 +1294,6 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public void onCreate() {
         super.onCreate();
 
-        // left behind when the app was killed while it recorded
-        cancelRecordingNotification();
-
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {
             mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ServeStream:playback");
@@ -1356,9 +1386,19 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         mDelayedStopHandler.sendMessageDelayed(msg, IDLE_DELAY);
     }
 
+    /** Artist, and the state of a recording while there is one (not in the car). null when neither is known. */
+    private String artistLine() {
+        String artist = knownOrNull(getArtistName());
+        String recording = carShowsPlayer() ? null : recordingStatus();
+        if (recording == null) {
+            return artist;
+        }
+        return artist == null ? recording : recording + " \u00B7 " + artist;
+    }
+
     private void updateMediaSessionMetadata() {
         MediaMetadataCompat.Builder builder = new MediaMetadataCompat.Builder();
-        builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, knownOrNull(getArtistName()));
+        builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistLine());
         builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, knownOrNull(getAlbumName()));
         builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, getTrackName());
         builder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, getDuration());
@@ -1390,6 +1430,10 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
         sessionState.setState(state, 1, 1.0f);
         sessionState.setActions(sessionActions());
+        if (isRecording() && !carShowsPlayer()) {
+            sessionState.addCustomAction(ACTION_STOP_RECORDING, getString(R.string.recording_stop),
+                    R.drawable.ic_stop_recording);
+        }
         mediaSession.setPlaybackState(sessionState.build());
     }
 
@@ -1401,7 +1445,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             // close the file before the process may go away
             recorder.stopAndWait(1500);
         }
-        cancelRecordingNotification();
+        unwatchCar();
         mMediaplayerHandler.removeMessages(WAKELOCK_REFRESH);
         if (mWakeLock != null && mWakeLock.isHeld()) {
             mWakeLock.release();
@@ -2400,6 +2444,10 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         } else {
             contentText = album;
         }
+        String recording = recordingStatus();
+        if (recording != null) {
+            contentText = contentText == null ? recording : recording + " \u00B7 " + contentText;
+        }
 
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(this);
         stackBuilder.addNextIntentWithParentStack(new Intent(this, MediaPlayerActivity.class)
@@ -2446,6 +2494,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
 
         builder.addAction(createPendingIntent(android.R.drawable.ic_media_next, "Next", 2, CMDNEXT));
+
+        if (recording != null) {
+            builder.addAction(createPendingIntent(R.drawable.ic_stop_recording, getString(R.string.recording_stop),
+                    4, CMDSTOPRECORDING));
+        }
 
         style.setShowActionsInCompactView(0,1,2);
 

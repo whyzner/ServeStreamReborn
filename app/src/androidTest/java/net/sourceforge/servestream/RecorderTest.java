@@ -272,6 +272,23 @@ public class RecorderTest {
         shot(sd ? "recording_player_sd" : "recording_player");
         player.finish();
         SystemClock.sleep(3000);
+        // one card for the player and the recording, with a stop button
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            android.app.NotificationManager nm = (android.app.NotificationManager)
+                    ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            int cards = 0;
+            boolean stop = false;
+            for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
+                if (n.getId() == 4) continue; // the result of an earlier recording
+                cards++;
+                if (n.getNotification().actions == null) continue;
+                for (android.app.Notification.Action action : n.getNotification().actions) {
+                    stop |= ctx.getString(R.string.recording_stop).contentEquals(action.title);
+                }
+            }
+            assertEquals("notifications while recording", 1, cards);
+            assertTrue("no stop button on the card", stop);
+        }
         // pausing the player does not end the recording
         onMain(new Call() {
             public void run() throws Exception {

@@ -276,7 +276,7 @@
     <string name="station_next">다음 방송국</string>
     <string name="record_start">녹음</string>
     <string name="recording_connecting">연결 중…</string>
-    <string name="recording_in_progress">녹음 중</string>
+    <string name="recording_since">%1$s부터 녹음 중</string>
     <string name="recording_stop">녹음 중지</string>
     <string name="recording_saved">녹음을 저장했습니다</string>
     <string name="recording_saved_interrupted">녹음이 중간에 끊겼습니다. 끊기기 전까지 녹음한 부분은 저장했습니다.</string>

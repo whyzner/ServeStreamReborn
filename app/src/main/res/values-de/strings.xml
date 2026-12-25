@@ -306,7 +306,7 @@
     <string name="station_next">Nächster Sender</string>
     <string name="record_start">Aufnehmen</string>
     <string name="recording_connecting">Verbinden…</string>
-    <string name="recording_in_progress">Aufnahme läuft</string>
+    <string name="recording_since">Aufnahme seit %1$s</string>
     <string name="recording_stop">Aufnahme beenden</string>
     <string name="recording_saved">Aufnahme gespeichert</string>
     <string name="recording_saved_interrupted">Die Aufnahme wurde unterbrochen. Der bis dahin aufgenommene Teil wurde gespeichert.</string>
