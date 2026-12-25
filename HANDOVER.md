@@ -3,11 +3,11 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
-- 내용은 CHANGELOG 2.18.1. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
+- 내용은 CHANGELOG 2.18.3. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
 - GitHub 에뮬레이터 검사는 이 기능에 한해 사용자가 허용함 (2026-12-25). 다른 작업은 계속 빌드·게시만
 - 시험판 `apk-test-20261225`: Modern 2.18.1(에뮬레이터 검사 31 통과), Classic 1.0.12(빌드만, 브랜치 `fix/player-20261225`). "녹음 시험 확인 전까지 빌드하지 않음"은 사용자가 2026-12-25 15:43에 풀었음. 정식 발행은 사용자가 말할 때
 - 빌드 전에 할 일: CHANGELOG 제목의 번호를 그 커밋의 실제 버전으로 고치기. 검사는 `only=RecorderTest|PlayerErrorTest|ClassicThemeTest|_station|_playFrom|_skipButtons`로 (약 13분)
-- 창(대화상자) 버튼: 시스템 `AlertDialog`의 버튼도 앱에서는 MaterialButton이 됨. 새 테마를 만들면 `frameworkDialogButtonStyle`도 정해야 글자가 보임 (`RecorderTest#dialogButtonsCanBeRead`가 검사)
+- 창(대화상자) 버튼: 시스템 `AlertDialog`의 버튼도 앱에서는 MaterialButton이 됨. 새 테마를 만들면 `frameworkDialogButtonStyle`도 정해야 글자가 보임 (`RecorderTest#dialogButtonsCanBeRead`가 검사). 메트로 창은 시스템 창(`ServeStream.MetroDark/MetroLight.FrameworkDialog`)과 Material 창(`ThemeOverlay.ServeStream.MetroDark/MetroLight.Dialog`)을 같은 모양으로 맞춰 둠 (`RecorderTest#metroWindowsAreSquare`). 버튼 줄의 기본 여백이 서로 달라 버튼 스타일도 둘(`DialogButton`, `WindowButton`)
 - vivo는 화면이 꺼진 채 소리가 없는 앱을 30초 뒤 얼림. 배터리 제한을 풀면 얼리지 않는 것을 폰에서 확인함. `recorder/BackgroundPermission`이 안드로이드 표준 창으로 허용을 물음. 다음 시험판에서 이 창만으로 충분한지 확인할 것 (안 되면 앱 정보 → 배터리로 안내하거나 녹음 중 무음 재생)
 - GitHub 저장 한도 (2026-12-25): 한도를 쓴 것은 비공개 저장소의 빌드 파일이었고 이 저장소는 아니었음. 그래도 앞으로 이 저장소는 artifact를 쓰지 않음. 쌓여 있던 빌드 파일은 사용자 승인으로 모두 지움. 배포본은 릴리스에 있음
 

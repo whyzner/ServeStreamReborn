@@ -507,6 +507,7 @@ public class RecorderTest {
                 assertTrue(look, window[0].isShowing());
                 assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
                 assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
+                if (look.startsWith("metro")) assertSquare(look, window[0], look);
                 onMain(new Call() {
                     public void run() {
                         window[0].dismiss();
@@ -555,7 +556,7 @@ public class RecorderTest {
         }
     }
 
-    /** "Delete?" and the like: on stock Android their buttons had white labels on white. */
+    /** "Delete?", the time picker and the like: on stock Android their buttons had white labels on white. */
     @Test
     public void dialogButtonsCanBeRead() throws Exception {
         playBroadcast();
@@ -578,6 +579,16 @@ public class RecorderTest {
                 onMain(new Call() {
                     public void run() {
                         window[0].dismiss();
+                        window[0] = new android.app.TimePickerDialog(player, null, 7, 30, false);
+                        window[0].show();
+                    }
+                });
+                shot("time_" + look);
+                assertReadable("time, " + look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
+                assertReadable("time, " + look, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
+                onMain(new Call() {
+                    public void run() {
+                        window[0].dismiss();
                         player.finish();
                     }
                 });
@@ -586,6 +597,142 @@ public class RecorderTest {
         } finally {
             theme("light");
         }
+    }
+
+    /** Metro: the windows that Android builds itself are flat square panels too, not the round ones of the phone. */
+    @Test
+    public void metroWindowsAreSquare() throws Exception {
+        playBroadcast();
+        StreamDatabase db = new StreamDatabase(ctx);
+        final long station = db.getUris().get(0).getId();
+        db.close();
+        final boolean korean = android.os.Build.VERSION.SDK_INT >= 33;
+        if (korean) {
+            shell("cmd locale set-app-locales " + ctx.getPackageName() + " --locales ko-KR");
+            SystemClock.sleep(1500);
+        }
+        final android.app.Dialog[] window = new android.app.Dialog[1];
+        try {
+            for (final String look : new String[] {"metro_dark", "metro_light"}) {
+                theme(look);
+                final androidx.fragment.app.FragmentActivity player =
+                        (androidx.fragment.app.FragmentActivity) show(MediaPlayerActivity.class);
+                SystemClock.sleep(1000);
+                onMain(new Call() {
+                    public void run() {
+                        window[0] = new android.app.AlertDialog.Builder(player)
+                                .setMessage(player.getString(R.string.recording_delete_confirm, NAME + " 2026-12-25"))
+                                .setPositiveButton(R.string.delete_label, null)
+                                .setNegativeButton(android.R.string.cancel, null).show();
+                    }
+                });
+                checkMetroWindow(look, "question", window[0]);
+                onMain(new Call() {
+                    public void run() {
+                        window[0].dismiss();
+                        net.sourceforge.servestream.utils.SleepTimerDialog timer =
+                                net.sourceforge.servestream.utils.SleepTimerDialog.newInstance(player, 45);
+                        timer.show(player.getSupportFragmentManager(), "timer_test");
+                        player.getSupportFragmentManager().executePendingTransactions();
+                        window[0] = timer.getDialog();
+                    }
+                });
+                checkMetroWindow(look, "timer", window[0]);
+                onMain(new Call() {
+                    public void run() {
+                        window[0].dismiss();
+                        net.sourceforge.servestream.utils.LoadingDialog opening = net.sourceforge.servestream.utils
+                                .LoadingDialog.newInstance(player, player.getString(R.string.opening_url_message));
+                        opening.show(player.getSupportFragmentManager(), "opening_test");
+                        player.getSupportFragmentManager().executePendingTransactions();
+                        window[0] = opening.getDialog();
+                    }
+                });
+                checkMetroWindow(look, "opening", window[0]);
+                close(window[0], player);
+
+                Activity settings = show(net.sourceforge.servestream.activity.SettingsActivity.class);
+                window[0] = openSetting(settings, "ui_theme");
+                checkMetroWindow(look, "list", window[0]);
+                close(window[0], settings);
+
+                Activity editor = InstrumentationRegistry.getInstrumentation().startActivitySync(
+                        new Intent(ctx, net.sourceforge.servestream.activity.UriEditorActivity.class)
+                                .putExtra(Intent.EXTRA_TITLE, station).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                window[0] = openSetting(editor, "nickname");
+                checkMetroWindow(look, "text", window[0]);
+                close(window[0], editor);
+            }
+        } finally {
+            if (korean) shell("cmd locale set-app-locales " + ctx.getPackageName());
+            theme("light");
+        }
+    }
+
+    private void close(final android.app.Dialog window, final Activity screen) throws Exception {
+        onMain(new Call() {
+            public void run() {
+                window.dismiss();
+                screen.finish();
+            }
+        });
+        SystemClock.sleep(800);
+    }
+
+    /** Opens the window of a setting, as a tap on its row does. */
+    private static android.app.Dialog openSetting(final Activity screen, final String key) throws Exception {
+        SystemClock.sleep(1500); // the rows are bound a moment after the screen has opened
+        final android.app.Dialog[] window = new android.app.Dialog[1];
+        onMain(new Call() {
+            public void run() {
+                for (androidx.fragment.app.Fragment part : ((androidx.fragment.app.FragmentActivity) screen)
+                        .getSupportFragmentManager().getFragments()) {
+                    if (!(part instanceof net.sourceforge.servestream.preference.PreferenceFragment)) continue;
+                    net.sourceforge.servestream.preference.PreferenceFragment settings =
+                            (net.sourceforge.servestream.preference.PreferenceFragment) part;
+                    android.preference.Preference setting = settings.findPreference(key);
+                    android.widget.ListView list = settings.getListView();
+                    for (int i = 0; i < list.getCount(); i++) {
+                        if (list.getItemAtPosition(i) == setting) {
+                            list.performItemClick(null, i, list.getItemIdAtPosition(i));
+                        }
+                    }
+                    window[0] = ((android.preference.DialogPreference) setting).getDialog();
+                }
+            }
+        });
+        return window[0];
+    }
+
+    private void checkMetroWindow(String look, String name, android.app.Dialog window) throws Exception {
+        assertNotNull(look + " " + name + " did not open", window);
+        shot("window_" + look + "_" + name);
+        assertSquare(look + " " + name, window, look);
+        android.app.AlertDialog alert = (android.app.AlertDialog) window;
+        for (int which : new int[] {android.content.DialogInterface.BUTTON_POSITIVE,
+                android.content.DialogInterface.BUTTON_NEGATIVE}) {
+            android.widget.Button button = alert.getButton(which);
+            if (button != null && button.isShown()) assertReadable(look + " " + name, button);
+        }
+    }
+
+    /** A flat square panel: its colour reaches into all four corners and ends there. */
+    private static void assertSquare(String what, android.app.Dialog window, String look) {
+        int panel = "metro_dark".equals(look) ? 0xFF1F1F1F : 0xFFFFFFFF;
+        android.graphics.Bitmap screen = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+        android.view.View decor = window.getWindow().getDecorView();
+        android.graphics.Rect inset = new android.graphics.Rect();
+        decor.getBackground().getPadding(inset);
+        int[] at = new int[2];
+        decor.getLocationOnScreen(at);
+        int left = at[0] + inset.left, right = at[0] + decor.getWidth() - inset.right - 1;
+        int top = at[1] + inset.top, bottom = at[1] + decor.getHeight() - inset.bottom - 1;
+        int[][] corners = {{left + 1, top + 1}, {right - 1, top + 1}, {left + 1, bottom - 1}, {right - 1, bottom - 1}};
+        for (int[] p : corners) {
+            assertEquals(what + ", corner at " + p[0] + "," + p[1], Integer.toHexString(panel),
+                    Integer.toHexString(screen.getPixel(p[0], p[1])));
+        }
+        assertFalse(what + " has no edge", panel == screen.getPixel(left - 3, (top + bottom) / 2));
     }
 
     /** Compares the lightest and the darkest spot in the picture of a button: 3 is the least a label may have (the teal of the classic look has 3.7). */

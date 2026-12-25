@@ -15,6 +15,10 @@
         <item name="alertDialogTheme">@style/ThemeOverlay.Material3.Dialog.Alert</item>
         <item name="android:alertDialogTheme">@style/ServeStream.FrameworkDialog</item>
         <item name="frameworkDialogButtonStyle">@style/Widget.Material3.Button.TextButton</item>
+        <!-- the time picker of an alarm takes its buttons from the theme of the screen -->
+        <item name="android:buttonBarPositiveButtonStyle">?attr/frameworkDialogButtonStyle</item>
+        <item name="android:buttonBarNegativeButtonStyle">?attr/frameworkDialogButtonStyle</item>
+        <item name="android:buttonBarNeutralButtonStyle">?attr/frameworkDialogButtonStyle</item>
         <item name="floatingActionButtonStyle">@style/Widget.Material3.FloatingActionButton.Primary</item>
 
         <!-- icons (Material Symbols, tinted by the theme) -->

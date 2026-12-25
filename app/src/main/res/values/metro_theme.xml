@@ -4,7 +4,7 @@
      Dark = very dark charcoal background, light = near white background.
      Both share layouts and tile colours; only background / text / icon
      brightness change. Applied on top of the normal theme as an overlay. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="metro_accent">#0078D7</color>
     <!-- tile colours (same in dark and light) -->
     <color name="metro_tile_stations">#0078D7</color>
@@ -22,6 +22,7 @@
     <color name="metro_light_bg">#FAFAFA</color>
     <color name="metro_light_panel">#EEF3FA</color>
     <color name="metro_light_panel_high">#E2EAF5</color>
+    <color name="metro_light_window">#FFFFFF</color>
     <color name="metro_light_text2">#666666</color>
     <color name="metro_light_line">#DDDDDD</color>
     <color name="metro_light_selected">#DCEAFB</color>
@@ -61,7 +62,10 @@
         <item name="toolbarStyle">@style/Widget.ServeStream.Metro.Toolbar</item>
         <item name="actionBarStyle">@style/Widget.ServeStream.Metro.ActionBar</item>
         <item name="materialButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
-        <item name="frameworkDialogButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
+        <item name="frameworkDialogButtonStyle">@style/Widget.ServeStream.Metro.WindowButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.WindowButton.Start</item>
+        <!-- time picker: square like the other windows -->
+        <item name="android:dialogCornerRadius" tools:targetApi="28">0dp</item>
         <item name="borderlessButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
         <item name="floatingActionButtonStyle">@style/Widget.ServeStream.Metro.Fab</item>
         <item name="navigationViewStyle">@style/Widget.ServeStream.Metro.NavigationView</item>
@@ -126,6 +130,8 @@
         <item name="playerBackground">@color/metro_dark_bg</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.MetroDark.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.MetroDark.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ServeStream.MetroDark.FrameworkDialog</item>
+        <item name="android:colorBackgroundFloating" tools:targetApi="23">@color/metro_dark_panel</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.MetroLight" parent="ThemeOverlay.ServeStream.MetroBase">
@@ -153,6 +159,8 @@
         <item name="playerBackground">@color/metro_light_bg</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.MetroLight.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.MetroLight.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ServeStream.MetroLight.FrameworkDialog</item>
+        <item name="android:colorBackgroundFloating" tools:targetApi="23">@color/metro_light_window</item>
     </style>
 
     <style name="Widget.ServeStream.Metro.Toolbar" parent="Widget.Material3.Toolbar">
@@ -206,28 +214,92 @@
         <item name="colorOnSurface">#FFFFFF</item>
         <item name="colorOnSurfaceVariant">#FFFFFF</item>
         <item name="colorPrimary">@color/metro_accent</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/ServeStream.Metro.DialogTitle</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ServeStream.Square</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.ServeStream.Square</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Metro.DialogButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Metro.DialogButton</item>
-        <item name="buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.DialogButton.Start</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.MetroLight.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorSurface">@color/metro_light_window</item>
+        <item name="colorSurfaceContainerHigh">@color/metro_light_window</item>
         <item name="colorOnSurface">#000000</item>
         <item name="colorOnSurfaceVariant">#000000</item>
         <item name="colorPrimary">@color/metro_accent</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/ServeStream.Metro.DialogTitle</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ServeStream.Square</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.ServeStream.Square</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Metro.DialogButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Metro.DialogButton</item>
-        <item name="buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.DialogButton.Start</item>
     </style>
 
+    <style name="ServeStream.Metro.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.ServeStream.Metro.Title</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- 24 dp around the buttons, like the text: Material's button row has 24 dp at the sides and 14 dp below -->
     <style name="Widget.ServeStream.Metro.DialogButton" parent="Widget.ServeStream.Metro.Button">
         <item name="android:minWidth">96dp</item>
-        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+    </style>
+
+    <!-- the button on the left, on the line of the text -->
+    <style name="Widget.ServeStream.Metro.DialogButton.Start">
+        <item name="android:layout_marginStart">0dp</item>
+    </style>
+
+    <!-- Windows that Android builds itself: "Delete?", lists, sleep timer, "Opening". With the phone's theme they
+         have the look of its maker (round corners). Theme.Material is the same on every phone. -->
+    <style name="ServeStream.MetroDark.FrameworkDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">@color/metro_dark_panel</item>
+        <item name="android:windowBackground">@drawable/metro_window</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:windowTitleStyle">@style/Widget.ServeStream.Metro.WindowTitle</item>
+        <item name="android:colorAccent">@color/metro_accent</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">@color/metro_dark_text2</item>
+        <item name="android:textColorAlertDialogListItem">#FFFFFF</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Metro.WindowButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Metro.WindowButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.WindowButton.Start</item>
+    </style>
+
+    <style name="ServeStream.MetroLight.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackground">@color/metro_light_window</item>
+        <item name="android:windowBackground">@drawable/metro_window</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:windowTitleStyle">@style/Widget.ServeStream.Metro.WindowTitle</item>
+        <item name="android:colorAccent">@color/metro_accent</item>
+        <item name="android:textColorPrimary">#000000</item>
+        <item name="android:textColorSecondary">@color/metro_light_text2</item>
+        <item name="android:textColorAlertDialogListItem">#000000</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.ServeStream.Metro.WindowButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.ServeStream.Metro.WindowButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.ServeStream.Metro.WindowButton.Start</item>
+    </style>
+
+    <style name="Widget.ServeStream.Metro.WindowTitle" parent="">
+        <item name="android:maxLines">1</item>
+        <item name="android:scrollHorizontally">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.ServeStream.Metro.Title</item>
+    </style>
+
+    <!-- the same buttons in those windows: Android's button row has 12 dp at the sides and 4 dp above and below -->
+    <style name="Widget.ServeStream.Metro.WindowButton" parent="Widget.ServeStream.Metro.DialogButton">
+        <item name="android:layout_marginStart">0dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:layout_marginBottom">20dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Metro.WindowButton.Start">
+        <item name="android:layout_marginStart">12dp</item>
     </style>
 </resources>
