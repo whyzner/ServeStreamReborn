@@ -184,7 +184,7 @@ public class AppWidgetOneProvider extends AppWidgetProvider {
           	TaskStackBuilder stackBuilder = TaskStackBuilder.create(context);
         	stackBuilder.addNextIntentWithParentStack(new Intent(context, MediaPlayerActivity.class)
             	.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
-        	pendingIntent = stackBuilder.getPendingIntent((int) System.currentTimeMillis(), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        	pendingIntent = stackBuilder.getPendingIntent(8, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             views.setOnClickPendingIntent(R.id.appwidget_two, pendingIntent);
         } else {
             intent = new Intent(context, MainActivity.class);

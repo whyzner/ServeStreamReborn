@@ -1936,7 +1936,7 @@ public class MediaPlaybackService extends Service implements
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(this);
         stackBuilder.addNextIntentWithParentStack(new Intent(this, MediaPlayerActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
-        PendingIntent contentIntent = stackBuilder.getPendingIntent((int) System.currentTimeMillis(), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent contentIntent = stackBuilder.getPendingIntent(7, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         NotificationCompat.MediaStyle style = new NotificationCompat.MediaStyle();
         style.setMediaSession(mediaSession.getSessionToken());
