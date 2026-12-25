@@ -314,6 +314,9 @@
     <string name="recording_keep_title">Bei ausgeschaltetem Bildschirm weiter aufnehmen?</string>
     <string name="recording_keep_why">Dieses Telefon hält Apps an, die bei ausgeschaltetem Bildschirm keinen Ton ausgeben. Dann fehlt ein Teil der Aufnahme.</string>
     <string name="recording_keep_how">Wähle im nächsten Fenster „Zulassen“, dann läuft die Aufnahme weiter.</string>
+    <string name="recording_keep_how_settings">Öffne auf der nächsten Seite „Akku“ und lass ServeStream im Hintergrund unbeschränkt Strom verbrauchen. Dann läuft die Aufnahme weiter.</string>
+    <string name="recording_keep_done">Die Aufnahme läuft jetzt auch bei ausgeschaltetem Bildschirm weiter.</string>
+    <string name="recording_keep_not_done">Noch nicht erlaubt. Bei ausgeschaltetem Bildschirm kann ein Teil der Aufnahme fehlen.</string>
     <string name="recording_keep_continue">Weiter</string>
     <string name="recording_keep_later">Später</string>
     <string name="recording_failed">Aufnahme nicht möglich</string>

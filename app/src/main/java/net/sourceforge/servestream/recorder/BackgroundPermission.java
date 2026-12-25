@@ -28,6 +28,7 @@ import android.os.PowerManager;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -37,24 +38,38 @@ import net.sourceforge.servestream.R;
 
 /**
  * Some phones stop an app that makes no sound while the screen is off, in the middle of a
- * recording (see Pulse). They leave an app alone that the user lets run in the background, and
- * Android has a question of its own for that: one tap on "Allow".
+ * recording (see Pulse), unless the user lets it run in the background.
  *
- * It is asked with the first recording on the phones known to do this, and on any other phone
+ * Android has a question of its own for that, one tap on "Allow", and keeps a list of the apps it
+ * was answered for. vivo and iQOO stop these apps all the same (X300 Ultra, Android 17: 5 h 54 min
+ * missing in one night). They go by the choice made in their own battery settings, and with that
+ * the same phone never stopped the app for more than a few seconds. That choice also puts the app
+ * on Android's list, so the list tells whether it has been made, as long as Android's question is
+ * not asked there.
+ *
+ * The user is asked with the first recording on the phones known to do this, and on any other phone
  * only after a recording really has a gap for this reason.
  */
 public final class BackgroundPermission {
     private static final String TAG = "BackgroundPermission";
-    private static final String KEY_ASKED_FIRST = "recording_background_asked";
-    private static final String KEY_ASKED_GAP = "recording_background_asked_gap";
+    /** 2.18.1 to 2.18.4 asked Android's question on every phone. */
+    private static final String KEY_ANDROID_ASKED = "recording_background_asked";
+    private static final String KEY_ANDROID_ASKED_GAP = "recording_background_asked_gap";
+    /** The way to the settings of the phone has been shown. */
+    private static final String KEY_SHOWN = "recording_background_settings";
+    /** A recording has a gap, and nobody has been told how to prevent the next one. */
+    private static final String KEY_GAP = "recording_background_gap";
 
     /** Set by the tests: be a phone that stops apps. */
     public static volatile boolean sStrictPhoneForTest;
 
+    /** The settings are open, and the list will tell what came of it. */
+    private static boolean sInSettings;
+
     private BackgroundPermission() {
     }
 
-    /** True when the user lets the app run in the background, or when this Android has no such list. */
+    /** True when the app is on Android's list, or when this Android has no such list. */
     public static boolean allowed(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             return true;
@@ -67,7 +82,7 @@ public final class BackgroundPermission {
         }
     }
 
-    /** vivo and iQOO, seen on an X300 Ultra: 30 seconds without sound, and the app stands still. */
+    /** vivo and iQOO: 30 seconds without sound, and the app stands still. */
     private static boolean strictPhone() {
         return sStrictPhoneForTest || strict(Build.MANUFACTURER) || strict(Build.BRAND);
     }
@@ -76,39 +91,51 @@ public final class BackgroundPermission {
         return "vivo".equalsIgnoreCase(maker) || "iqoo".equalsIgnoreCase(maker);
     }
 
-    /** With the first recording. @return the window shown, or null */
-    public static AlertDialog askWithFirstRecording(Activity activity) {
-        if (!strictPhone() || allowed(activity) || asked(activity, KEY_ASKED_FIRST)) {
-            return null;
+    private static SharedPreferences preferences(Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context);
+    }
+
+    /** With every recording that starts. @return the window shown, or null */
+    public static AlertDialog askWithRecording(Activity activity) {
+        SharedPreferences preferences = preferences(activity);
+        if (!preferences.getBoolean(KEY_GAP, false)) {
+            if (!strictPhone() || preferences.getBoolean(KEY_SHOWN, false)) {
+                return null;
+            }
+            boolean byAndroid = preferences.getBoolean(KEY_ANDROID_ASKED, false)
+                    || preferences.getBoolean(KEY_ANDROID_ASKED_GAP, false);
+            if (allowed(activity) && !byAndroid) {
+                return null; // chosen in the settings of the phone already
+            }
         }
-        return ask(activity, activity.getString(R.string.recording_keep_why), KEY_ASKED_FIRST);
+        return ask(activity, activity.getString(R.string.recording_keep_why));
+    }
+
+    /** A recording has a gap. Should the player not be there to say so, the next recording does. */
+    public static void noteGap(Context context) {
+        preferences(context).edit().putBoolean(KEY_GAP, true).apply();
     }
 
     /** After a recording with a gap. @param lost what is missing, @return the window shown, or null */
     public static AlertDialog askAfterGap(Activity activity, String lost) {
-        if (lost == null || allowed(activity) || asked(activity, KEY_ASKED_GAP)) {
-            return null;
-        }
-        return ask(activity, lost, KEY_ASKED_GAP);
+        return lost == null ? null : ask(activity, lost);
     }
 
-    private static boolean asked(Context context, String key) {
-        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(key, false);
-    }
-
-    private static AlertDialog ask(final Activity activity, String why, final String key) {
+    private static AlertDialog ask(final Activity activity, String why) {
         if (activity.isFinishing()) {
             return null;
         }
-        final SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(activity);
+        // Android's question is enough, unless the phone is known not to care, or has just shown it
+        final boolean bySettings = strictPhone() || allowed(activity);
         try {
             AlertDialog window = new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.recording_keep_title)
-                    .setMessage(why + "\n\n" + activity.getString(R.string.recording_keep_how))
+                    .setMessage(why + "\n\n" + activity.getString(bySettings
+                            ? R.string.recording_keep_how_settings : R.string.recording_keep_how))
                     .setPositiveButton(R.string.recording_keep_continue, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
-                            request(activity);
+                            request(activity, bySettings);
                         }
                     })
                     .setNegativeButton(R.string.recording_keep_later, null)
@@ -118,7 +145,11 @@ public final class BackgroundPermission {
                 public void onDismiss(DialogInterface dialog) {
                     // answered (a turned screen closes the window too: then it is asked again)
                     if (!activity.isChangingConfigurations()) {
-                        preferences.edit().putBoolean(key, true).apply();
+                        SharedPreferences.Editor answer = preferences(activity).edit().remove(KEY_GAP);
+                        if (bySettings) {
+                            answer.putBoolean(KEY_SHOWN, true);
+                        }
+                        answer.apply();
                     }
                 }
             });
@@ -130,20 +161,45 @@ public final class BackgroundPermission {
         }
     }
 
-    /** Android's own question; where a phone has none, the page of the app in the settings. */
+    /** Android's own question, or the page of the app in the settings, with "Battery" on it. */
     @SuppressLint({"BatteryLife", "InlinedApi"})
-    private static void request(Activity activity) {
+    private static void request(Activity activity, boolean bySettings) {
         Uri app = Uri.parse("package:" + activity.getPackageName());
-        Intent[] ways = {
-                new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app),
-                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)};
-        for (Intent way : ways) {
-            try {
-                activity.startActivity(way);
-                return;
-            } catch (RuntimeException e) { // no such screen, or not for us
-                Log.w(TAG, "cannot open " + way.getAction(), e);
-            }
+        if (!bySettings && open(activity, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))) {
+            return;
         }
+        boolean before = allowed(activity); // on the list already: it will not tell anything
+        if (open(activity, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))) {
+            sInSettings = !before;
+        }
+    }
+
+    private static boolean open(Activity activity, Intent screen) {
+        try {
+            activity.startActivity(screen);
+            return true;
+        } catch (RuntimeException e) { // no such screen, or not for us
+            Log.w(TAG, "cannot open " + screen.getAction(), e);
+            return false;
+        }
+    }
+
+    /**
+     * The player is on the screen again: says whether the recording goes on now.
+     *
+     * @return the text shown, or 0 when the settings have not been open
+     */
+    public static int backFromSettings(Context context) {
+        if (!sInSettings) {
+            return 0;
+        }
+        sInSettings = false;
+        boolean allowed = allowed(context);
+        if (!allowed) {
+            preferences(context).edit().remove(KEY_SHOWN).apply(); // the next recording asks again
+        }
+        int text = allowed ? R.string.recording_keep_done : R.string.recording_keep_not_done;
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show();
+        return text;
     }
 }

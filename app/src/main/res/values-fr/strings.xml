@@ -309,6 +309,9 @@
     <string name="recording_keep_title">Continuer l\'enregistrement écran éteint ?</string>
     <string name="recording_keep_why">Ce téléphone arrête les applications qui n\'émettent aucun son lorsque l\'écran est éteint. Il manque alors une partie de l\'enregistrement.</string>
     <string name="recording_keep_how">Choisissez « Autoriser » dans la fenêtre suivante et l\'enregistrement continuera.</string>
+    <string name="recording_keep_how_settings">Sur l\'écran suivant, ouvrez « Batterie » et laissez ServeStream utiliser l\'énergie en arrière-plan sans restriction. L\'enregistrement continuera alors.</string>
+    <string name="recording_keep_done">L\'enregistrement continue désormais écran éteint.</string>
+    <string name="recording_keep_not_done">Pas encore autorisé. Écran éteint, une partie de l\'enregistrement peut manquer.</string>
     <string name="recording_keep_continue">Continuer</string>
     <string name="recording_keep_later">Plus tard</string>
     <string name="recording_failed">Enregistrement impossible</string>

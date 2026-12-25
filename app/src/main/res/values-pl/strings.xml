@@ -334,6 +334,9 @@
     <string name="recording_keep_title">Nagrywać dalej przy wyłączonym ekranie?</string>
     <string name="recording_keep_why">Ten telefon zatrzymuje aplikacje, które przy wyłączonym ekranie nie odtwarzają dźwięku. Brakuje wtedy części nagrania.</string>
     <string name="recording_keep_how">Wybierz „Zezwól” w następnym oknie, a nagrywanie będzie trwało dalej.</string>
+    <string name="recording_keep_how_settings">Na następnym ekranie otwórz „Bateria” i pozwól aplikacji ServeStream zużywać energię w tle bez ograniczeń. Nagrywanie będzie wtedy trwało dalej.</string>
+    <string name="recording_keep_done">Nagrywanie trwa teraz także przy wyłączonym ekranie.</string>
+    <string name="recording_keep_not_done">Jeszcze nie zezwolono. Przy wyłączonym ekranie może brakować części nagrania.</string>
     <string name="recording_keep_continue">Dalej</string>
     <string name="recording_keep_later">Później</string>
     <string name="recording_failed">Nie udało się nagrać</string>

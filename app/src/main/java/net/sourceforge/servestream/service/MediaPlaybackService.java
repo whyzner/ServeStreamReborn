@@ -992,7 +992,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             i.putExtra("result", finished.result());
             i.putExtra("name", finished.name());
             i.putExtra("missing", finished.missing());
-            i.putExtra("lost", lostInRecording(finished));
+            String lost = lostInRecording(finished);
+            if (lost != null) {
+                net.sourceforge.servestream.recorder.BackgroundPermission.noteGap(this);
+            }
+            i.putExtra("lost", lost);
         }
         sendBroadcast(i);
     }

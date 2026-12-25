@@ -284,6 +284,9 @@
     <string name="recording_keep_title">화면이 꺼져도 계속 녹음할까요?</string>
     <string name="recording_keep_why">이 휴대폰은 화면이 꺼지고 소리가 나지 않으면 앱을 멈춥니다. 그동안은 녹음되지 않습니다.</string>
     <string name="recording_keep_how">다음 창에서 ‘허용’을 누르면 녹음이 끊기지 않습니다.</string>
+    <string name="recording_keep_how_settings">다음 화면에서 ‘배터리’를 열고 ServeStream이 백그라운드에서 전력을 제한 없이 쓰도록 바꾸면 녹음이 끊기지 않습니다.</string>
+    <string name="recording_keep_done">이제 화면이 꺼져도 계속 녹음합니다.</string>
+    <string name="recording_keep_not_done">아직 허용되지 않았습니다. 화면이 꺼지면 녹음이 빠질 수 있습니다.</string>
     <string name="recording_keep_continue">계속</string>
     <string name="recording_keep_later">나중에</string>
     <string name="recording_failed">녹음하지 못했습니다</string>

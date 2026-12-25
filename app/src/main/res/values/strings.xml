@@ -340,6 +340,9 @@
     <string name="recording_keep_title">Keep recording while the screen is off?</string>
     <string name="recording_keep_why">This phone stops apps that make no sound while the screen is off. Part of the recording is then missing.</string>
     <string name="recording_keep_how">Choose “Allow” in the next window, and the recording goes on.</string>
+    <string name="recording_keep_how_settings">In the next screen, open “Battery” and let ServeStream use power in the background without limits. Then the recording goes on.</string>
+    <string name="recording_keep_done">Recording now goes on while the screen is off.</string>
+    <string name="recording_keep_not_done">Not allowed yet. Part of the recording may be missing while the screen is off.</string>
     <string name="recording_keep_continue">Continue</string>
     <string name="recording_keep_later">Later</string>
     <string name="recording_failed">Could not record</string>

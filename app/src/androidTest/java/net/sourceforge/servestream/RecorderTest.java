@@ -477,32 +477,30 @@ public class RecorderTest {
         }
     }
 
-    /** "Keep recording while the screen is off?" leads to Android's own question, once, and in every look. */
+    /** "Keep recording while the screen is off?", in every look: on such a phone it leads to the settings. */
     @Test
     public void asksToRunInTheBackground() throws Exception {
         Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 23);
-        final android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
-        shell("dumpsys deviceidle whitelist -" + ctx.getPackageName());
-        SystemClock.sleep(500);
-        assertFalse(BackgroundPermission.allowed(ctx));
+        whitelist(false);
         playBroadcast(); // the player screen closes when there is nothing to play
         final androidx.appcompat.app.AlertDialog[] window = new androidx.appcompat.app.AlertDialog[1];
         try {
             for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
                 theme(look);
-                prefs.edit().remove("recording_background_asked").remove("recording_background_asked_gap").commit();
+                forgetBackgroundAnswers();
                 final Activity player = show(MediaPlayerActivity.class);
                 onMain(new Call() {
                     public void run() {
                         BackgroundPermission.sStrictPhoneForTest = false;
                         assertTrue("asked on a phone that lets apps run",
-                                BackgroundPermission.askWithFirstRecording(player) == null);
+                                BackgroundPermission.askWithRecording(player) == null);
                         assertTrue("asked without a gap", BackgroundPermission.askAfterGap(player, null) == null);
                         BackgroundPermission.sStrictPhoneForTest = true;
-                        window[0] = BackgroundPermission.askWithFirstRecording(player);
+                        window[0] = BackgroundPermission.askWithRecording(player);
                     }
                 });
                 assertNotNull(look, window[0]);
+                assertSays(window[0], R.string.recording_keep_how_settings);
                 shot("background_" + look);
                 assertTrue(look, window[0].isShowing());
                 assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
@@ -511,52 +509,181 @@ public class RecorderTest {
                     assertSquare(look, window[0], look, false);
                     assertRoom(look, window[0], window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
                 }
+                answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
                 onMain(new Call() {
                     public void run() {
-                        window[0].dismiss();
-                    }
-                });
-                SystemClock.sleep(500);
-                onMain(new Call() {
-                    public void run() {
-                        assertTrue("asked twice", BackgroundPermission.askWithFirstRecording(player) == null);
+                        assertTrue("asked twice", BackgroundPermission.askWithRecording(player) == null);
                         window[0] = BackgroundPermission.askAfterGap(player, "Missing: 24:36.");
                     }
                 });
                 assertNotNull("not asked after a gap", window[0]);
-                if ("metro_light".equals(look)) {
-                    onMain(new Call() {
-                        public void run() {
-                            window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
-                        }
-                    });
-                    await("Android's own question", 10000, new Check() {
-                        public boolean ok() throws Exception {
-                            return shell("dumpsys activity activities").contains("RequestIgnoreBatteryOptimizations");
-                        }
-                    });
-                    shot("background_question");
-                    shell("input keyevent 4");
-                } else {
-                    onMain(new Call() {
-                        public void run() {
-                            window[0].dismiss();
-                        }
-                    });
-                }
+                answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
                 player.finish();
                 SystemClock.sleep(800);
             }
-            // nothing to ask any more once it is allowed
-            shell("dumpsys deviceidle whitelist +" + ctx.getPackageName());
-            SystemClock.sleep(500);
-            assertTrue(BackgroundPermission.allowed(ctx));
         } finally {
             BackgroundPermission.sStrictPhoneForTest = false;
-            shell("dumpsys deviceidle whitelist -" + ctx.getPackageName());
-            prefs.edit().remove("recording_background_asked").remove("recording_background_asked_gap").commit();
+            forgetBackgroundAnswers();
             theme("light");
         }
+    }
+
+    /**
+     * Seen on a vivo X300 Ultra: "Allow" in Android's question changes nothing there, only the
+     * battery settings of the phone do. So the way leads to them, what came of it is checked, and
+     * those who answered Android's question before are asked once more.
+     */
+    @Test
+    public void backgroundQuestionLeadsToWhatHelps() throws Exception {
+        Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 23);
+        final android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
+        final androidx.appcompat.app.AlertDialog[] window = new androidx.appcompat.app.AlertDialog[1];
+        final Check appPage = new Check() {
+            public boolean ok() throws Exception {
+                String top = topScreen();
+                return top.contains("com.android.settings") && !top.contains("RequestIgnoreBatteryOptimizations");
+            }
+        };
+        final Check playerAgain = new Check() {
+            public boolean ok() throws Exception {
+                return topScreen().contains("MediaPlayerActivity");
+            }
+        };
+        final Check shown = new Check() {
+            public boolean ok() {
+                return prefs.getBoolean("recording_background_settings", false);
+            }
+        };
+        forgetBackgroundAnswers();
+        whitelist(false);
+        playBroadcast();
+        final Activity player = show(MediaPlayerActivity.class);
+        final Call recording = new Call() {
+            public void run() {
+                window[0] = BackgroundPermission.askWithRecording(player);
+            }
+        };
+        final Call gap = new Call() {
+            public void run() {
+                window[0] = BackgroundPermission.askAfterGap(player, "Missing: 24:36.");
+            }
+        };
+        try {
+            // a strict phone: to the settings, and back without having changed anything
+            BackgroundPermission.sStrictPhoneForTest = true;
+            onMain(recording);
+            assertNotNull(window[0]);
+            answer(window[0], android.content.DialogInterface.BUTTON_POSITIVE);
+            await("the page of the app in the settings", 10000, appPage);
+            assertTrue(shown.ok());
+            shot("background_settings");
+            shell("input keyevent 4");
+            await("the player", 10000, playerAgain);
+            await("the player noticing that nothing was changed", 10000, new Check() {
+                public boolean ok() {
+                    return !prefs.getBoolean("recording_background_settings", false);
+                }
+            });
+            shot("background_not_done");
+
+            // the next recording asks again; this time the choice is made
+            onMain(recording);
+            assertNotNull("not asked again", window[0]);
+            answer(window[0], android.content.DialogInterface.BUTTON_POSITIVE);
+            await("the page of the app in the settings", 10000, appPage);
+            whitelist(true);
+            shell("input keyevent 4");
+            await("the player", 10000, playerAgain);
+            SystemClock.sleep(1000);
+            shot("background_done");
+            assertTrue("the answer is forgotten", shown.ok());
+            onMain(recording);
+            assertTrue("asked again", window[0] == null);
+
+            // on the list, yet the phone stopped the app: only its settings can help
+            BackgroundPermission.sStrictPhoneForTest = false;
+            onMain(gap);
+            assertNotNull(window[0]);
+            assertSays(window[0], R.string.recording_keep_how_settings);
+            answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
+
+            // on the list by the settings: nothing to ask. By Android's question in 2.18.1 to 2.18.4: once more
+            BackgroundPermission.sStrictPhoneForTest = true;
+            forgetBackgroundAnswers();
+            onMain(recording);
+            assertTrue("asked although it is allowed", window[0] == null);
+            prefs.edit().putBoolean("recording_background_asked", true).commit();
+            onMain(recording);
+            assertNotNull("those who answered Android's question", window[0]);
+            answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
+            onMain(recording);
+            assertTrue("asked again", window[0] == null);
+
+            // another phone, not on the list: Android's question first
+            BackgroundPermission.sStrictPhoneForTest = false;
+            forgetBackgroundAnswers();
+            whitelist(false);
+            onMain(gap);
+            assertNotNull(window[0]);
+            assertSays(window[0], R.string.recording_keep_how);
+            answer(window[0], android.content.DialogInterface.BUTTON_POSITIVE);
+            await("Android's own question", 10000, new Check() {
+                public boolean ok() throws Exception {
+                    return topScreen().contains("RequestIgnoreBatteryOptimizations");
+                }
+            });
+            shot("background_question");
+            shell("input keyevent 4");
+            await("the player", 10000, playerAgain);
+
+            // a gap while the player was not on the screen: the next recording says so, once
+            BackgroundPermission.noteGap(ctx);
+            onMain(recording);
+            assertNotNull("a gap nobody was told about", window[0]);
+            answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
+            onMain(recording);
+            assertTrue("told twice", window[0] == null);
+        } finally {
+            BackgroundPermission.sStrictPhoneForTest = false;
+            forgetBackgroundAnswers();
+            whitelist(false);
+            player.finish();
+        }
+    }
+
+    /** The line about the screen in front. */
+    private static String topScreen() throws Exception {
+        for (String line : shell("dumpsys activity activities").split("\n")) {
+            String it = line.trim();
+            if (it.startsWith("topResumedActivity") || it.startsWith("mResumedActivity")) return it;
+        }
+        return "";
+    }
+
+    private void whitelist(boolean on) throws Exception {
+        shell("dumpsys deviceidle whitelist " + (on ? "+" : "-") + ctx.getPackageName());
+        SystemClock.sleep(500);
+        assertEquals(on, BackgroundPermission.allowed(ctx));
+    }
+
+    private void forgetBackgroundAnswers() {
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit().remove("recording_background_asked")
+                .remove("recording_background_asked_gap").remove("recording_background_settings")
+                .remove("recording_background_gap").commit();
+    }
+
+    private void answer(final androidx.appcompat.app.AlertDialog window, final int button) throws Exception {
+        onMain(new Call() {
+            public void run() {
+                window.getButton(button).performClick();
+            }
+        });
+        SystemClock.sleep(500);
+    }
+
+    private void assertSays(androidx.appcompat.app.AlertDialog window, int text) {
+        String said = String.valueOf(((android.widget.TextView) window.findViewById(android.R.id.message)).getText());
+        assertTrue(said, said.endsWith(ctx.getString(text)));
     }
 
     /** "Delete?" and the like: on stock Android their buttons had white labels on white. */

@@ -90,6 +90,13 @@ public final class PlayerExtras {
         }
     };
 
+    private final Runnable mBackFromSettings = new Runnable() {
+        @Override
+        public void run() {
+            BackgroundPermission.backFromSettings(mActivity);
+        }
+    };
+
     private final Runnable mTick = new Runnable() {
         @Override
         public void run() {
@@ -225,10 +232,13 @@ public final class PlayerExtras {
         net.sourceforge.servestream.utils.Compat.register(mActivity, mListener, filter);
         mStarted = true;
         update();
+        // the phone needs a moment to put the app on its list
+        mHandler.postDelayed(mBackFromSettings, 500);
     }
 
     /** The screen is gone: let go of the service. */
     public void onStop() {
+        mHandler.removeCallbacks(mBackFromSettings);
         mHandler.removeCallbacks(mTick);
         mService = null;
         if (mStarted) {
@@ -377,7 +387,7 @@ public final class PlayerExtras {
             return;
         }
         // the recording is running already: nobody has to answer first
-        BackgroundPermission.askWithFirstRecording(mActivity);
+        BackgroundPermission.askWithRecording(mActivity);
     }
 
     /** Says in the app what the notification says: where the recording went, or why there is none. */
