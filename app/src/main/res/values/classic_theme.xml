@@ -152,6 +152,7 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.Classic.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.Classic.Dialog</item>
         <item name="android:alertDialogTheme">@style/ServeStream.Classic.FrameworkDialog</item>
+        <item name="frameworkDialogButtonStyle">@style/Widget.ServeStream.Classic.DialogButton</item>
     </style>
 
     <!-- title bars -->
@@ -286,6 +287,7 @@
     <!-- settings lists and other framework dialogs -->
     <style name="ServeStream.Classic.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:colorAccent">@color/classic_accent</item>
+        <item name="materialButtonStyle">?attr/frameworkDialogButtonStyle</item>
     </style>
 
     <!-- player -->

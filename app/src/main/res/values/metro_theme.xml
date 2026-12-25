@@ -61,6 +61,7 @@
         <item name="toolbarStyle">@style/Widget.ServeStream.Metro.Toolbar</item>
         <item name="actionBarStyle">@style/Widget.ServeStream.Metro.ActionBar</item>
         <item name="materialButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
+        <item name="frameworkDialogButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
         <item name="borderlessButtonStyle">@style/Widget.ServeStream.Metro.Button</item>
         <item name="floatingActionButtonStyle">@style/Widget.ServeStream.Metro.Fab</item>
         <item name="navigationViewStyle">@style/Widget.ServeStream.Metro.NavigationView</item>

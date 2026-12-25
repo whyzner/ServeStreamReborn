@@ -18,7 +18,6 @@ package net.sourceforge.servestream.recorder;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -29,6 +28,10 @@ import android.os.PowerManager;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.util.Log;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import net.sourceforge.servestream.R;
 
@@ -99,7 +102,7 @@ public final class BackgroundPermission {
         }
         final SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(activity);
         try {
-            AlertDialog window = new AlertDialog.Builder(activity)
+            AlertDialog window = new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.recording_keep_title)
                     .setMessage(why + "\n\n" + activity.getString(R.string.recording_keep_how))
                     .setPositiveButton(R.string.recording_keep_continue, new DialogInterface.OnClickListener() {

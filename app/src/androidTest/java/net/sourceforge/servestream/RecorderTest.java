@@ -486,7 +486,7 @@ public class RecorderTest {
         SystemClock.sleep(500);
         assertFalse(BackgroundPermission.allowed(ctx));
         playBroadcast(); // the player screen closes when there is nothing to play
-        final android.app.AlertDialog[] window = new android.app.AlertDialog[1];
+        final androidx.appcompat.app.AlertDialog[] window = new androidx.appcompat.app.AlertDialog[1];
         try {
             for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
                 theme(look);
@@ -505,6 +505,8 @@ public class RecorderTest {
                 assertNotNull(look, window[0]);
                 shot("background_" + look);
                 assertTrue(look, window[0].isShowing());
+                assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
+                assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
                 onMain(new Call() {
                     public void run() {
                         window[0].dismiss();
@@ -551,6 +553,64 @@ public class RecorderTest {
             prefs.edit().remove("recording_background_asked").remove("recording_background_asked_gap").commit();
             theme("light");
         }
+    }
+
+    /** "Delete?" and the like: on stock Android their buttons had white labels on white. */
+    @Test
+    public void dialogButtonsCanBeRead() throws Exception {
+        playBroadcast();
+        final android.app.AlertDialog[] window = new android.app.AlertDialog[1];
+        try {
+            for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
+                theme(look);
+                final Activity player = show(MediaPlayerActivity.class);
+                SystemClock.sleep(1000);
+                onMain(new Call() {
+                    public void run() {
+                        window[0] = new android.app.AlertDialog.Builder(player).setMessage("Delete?")
+                                .setPositiveButton(R.string.delete_label, null)
+                                .setNegativeButton(android.R.string.cancel, null).show();
+                    }
+                });
+                shot("dialog_" + look);
+                assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
+                assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
+                onMain(new Call() {
+                    public void run() {
+                        window[0].dismiss();
+                        player.finish();
+                    }
+                });
+                SystemClock.sleep(800);
+            }
+        } finally {
+            theme("light");
+        }
+    }
+
+    /** Compares the lightest and the darkest spot in the picture of a button: 3 is the least a label may have (the teal of the classic look has 3.7). */
+    private static void assertReadable(String look, android.widget.Button button) {
+        android.graphics.Bitmap screen = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+        int[] at = new int[2];
+        button.getLocationOnScreen(at);
+        double dark = 1, light = 0;
+        // the middle of the button: a border is not a label
+        for (int y = at[1] + button.getHeight() / 4; y < at[1] + button.getHeight() * 3 / 4; y++) {
+            for (int x = at[0] + button.getWidth() / 6; x < at[0] + button.getWidth() * 5 / 6; x++) {
+                int c = screen.getPixel(x, y);
+                double l = 0.2126 * linear(android.graphics.Color.red(c)) + 0.7152 * linear(android.graphics.Color.green(c))
+                        + 0.0722 * linear(android.graphics.Color.blue(c));
+                dark = Math.min(dark, l);
+                light = Math.max(light, l);
+            }
+        }
+        double contrast = (light + 0.05) / (dark + 0.05);
+        assertTrue(look + ": \"" + button.getText() + "\" contrast " + contrast, contrast >= 3);
+    }
+
+    private static double linear(int channel) {
+        double c = channel / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     }
 
     /** The volume bar of the player shows the volume of the phone and must not write it back. */

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert" />
+    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="materialButtonStyle">?attr/frameworkDialogButtonStyle</item>
+    </style>
 </resources>

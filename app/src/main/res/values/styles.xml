@@ -14,6 +14,7 @@
         <item name="android:listDivider">@drawable/m3_divider</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.Material3.Dialog.Alert</item>
         <item name="android:alertDialogTheme">@style/ServeStream.FrameworkDialog</item>
+        <item name="frameworkDialogButtonStyle">@style/Widget.Material3.Button.TextButton</item>
         <item name="floatingActionButtonStyle">@style/Widget.Material3.FloatingActionButton.Primary</item>
 
         <!-- icons (Material Symbols, tinted by the theme) -->
@@ -136,7 +137,9 @@
     </style>
     <!-- Framework dialogs (e.g. settings lists) can't use Material3 overlays -->
     <!-- Android 5.0 has no DeviceDefault alert theme (added in 5.1, see values-v22) -->
-    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
+    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="materialButtonStyle">?attr/frameworkDialogButtonStyle</item>
+    </style>
     <!-- square corners (Metro) -->
     <style name="ShapeAppearance.ServeStream.Square" parent="">
         <item name="cornerFamily">rounded</item>

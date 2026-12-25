@@ -25,6 +25,8 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import android.Manifest;
 import android.content.ContentResolver;
@@ -347,8 +349,13 @@ public final class RecordingStore {
         target.descriptor = null;
     }
 
-    /** Closes the file; keeps it when something was recorded and removes it otherwise. */
-    static void finish(Context context, Target target, boolean keep) {
+    /**
+     * Closes the file; keeps it when something was recorded and removes it otherwise.
+     *
+     * @param waitMs how long to wait for the media store to read the length and size, which the
+     *               list of recordings shows; not to be used on the main thread
+     */
+    static void finish(Context context, Target target, boolean keep, long waitMs) {
         if (!keep) {
             discard(context, target);
             return;
@@ -361,8 +368,20 @@ public final class RecordingStore {
         try {
             String path = target.file != null ? target.file.getAbsolutePath() : pathOf(context, target.uri);
             if (path != null) {
-                MediaScannerConnection.scanFile(context.getApplicationContext(), new String[] { path }, null, null);
+                final CountDownLatch read = new CountDownLatch(1);
+                MediaScannerConnection.scanFile(context.getApplicationContext(), new String[] { path }, null,
+                        new MediaScannerConnection.OnScanCompletedListener() {
+                            @Override
+                            public void onScanCompleted(String scanned, Uri uri) {
+                                read.countDown();
+                            }
+                        });
+                if (waitMs > 0 && !read.await(waitMs, TimeUnit.MILLISECONDS)) {
+                    Log.w(TAG, "the media store has not read " + target.name + " yet");
+                }
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
             Log.w(TAG, "could not rescan " + target.name, e);
         }

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Framework dialogs (e.g. settings lists) can't use Material3 overlays -->
-    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+    <style name="ServeStream.FrameworkDialog" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="materialButtonStyle">?attr/frameworkDialogButtonStyle</item>
+    </style>
 </resources>

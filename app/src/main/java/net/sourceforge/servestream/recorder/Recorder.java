@@ -65,6 +65,7 @@ public final class Recorder {
     private Thread mThread;
     private long mHandle;            // guarded by this
     private boolean mStopRequested;  // guarded by this
+    private volatile boolean mHurry; // the service is going away and waits for the file to be closed
 
     private volatile int mState = CONNECTING;
     private volatile int mResult = RESULT_STOPPED;
@@ -122,6 +123,7 @@ public final class Recorder {
 
     /** Stops and waits a moment for the file to be closed (the service is going away). */
     public void stopAndWait(long millis) {
+        mHurry = true;
         stop();
         Thread thread;
         synchronized (this) {
@@ -305,7 +307,7 @@ public final class Recorder {
             }
             if (target != null) {
                 try {
-                    RecordingStore.finish(mContext, target, keep);
+                    RecordingStore.finish(mContext, target, keep, mHurry ? 0 : 2000);
                 } catch (Throwable t) {
                     Log.w(TAG, "could not close the recording", t);
                 }
