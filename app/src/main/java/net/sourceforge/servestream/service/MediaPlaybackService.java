@@ -963,7 +963,25 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    private final Handler mRecordingClock = new Handler(android.os.Looper.getMainLooper());
+    private final Runnable mRecordingTick = new Runnable() {
+        @Override
+        public void run() {
+            if (mDestroyed) {
+                return;
+            }
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (isRecording() && pm != null && !pm.isInteractive()) {
+                // nobody looks while the screen is off
+                mRecordingClock.postDelayed(this, 1000);
+                return;
+            }
+            updateRecordingNotification();
+        }
+    };
+
     private void cancelRecordingNotification() {
+        mRecordingClock.removeCallbacks(mRecordingTick);
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
@@ -983,26 +1001,33 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
         try {
             if (recorder == null || !recorder.isActive()) {
+                mRecordingClock.removeCallbacks(mRecordingTick);
                 nm.cancel(RECORDING_STATUS);
                 return;
             }
             ensureNotificationChannel();
+            // Station on top, state and time below, like the player's own card. The time is written
+            // by us: some makers squeeze Android's running clock in next to the title.
+            String state = getString(R.string.recording_connecting);
             boolean running = recorder.state() == net.sourceforge.servestream.recorder.Recorder.RECORDING;
+            if (running) {
+                state = getString(R.string.recording_in_progress) + "  "
+                        + net.sourceforge.servestream.utils.MusicUtils.makeTimeString(this,
+                                Math.max(0, (SystemClock.elapsedRealtime() - recorder.startedAt()) / 1000));
+                mRecordingClock.removeCallbacks(mRecordingTick);
+                mRecordingClock.postDelayed(mRecordingTick, 1000);
+            }
             androidx.core.app.NotificationCompat.Builder builder =
                     new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(getString(running ? R.string.recording_in_progress : R.string.recording_connecting))
-                    .setContentText(recorder.station())
+                    .setContentTitle(recorder.station())
+                    .setContentText(state)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setShowWhen(running)
-                    .setUsesChronometer(running)
+                    .setShowWhen(false)
                     .setContentIntent(recordingContentIntent(MediaPlayerActivity.class, 5))
                     .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.recording_stop),
                             createPendingIntent(4, CMDSTOPRECORDING));
-            if (running) {
-                builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recorder.startedAt()));
-            }
             nm.notify(RECORDING_STATUS, builder.build());
         } catch (RuntimeException e) {
             Log.w(LOGTAG, "could not update the recording notification", e);
