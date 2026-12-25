@@ -310,6 +310,7 @@
     <string name="recording_stop">Aufnahme beenden</string>
     <string name="recording_saved">Aufnahme gespeichert</string>
     <string name="recording_saved_interrupted">Die Aufnahme wurde unterbrochen. Der bis dahin aufgenommene Teil wurde gespeichert.</string>
+    <string name="recording_lost">Es fehlen %1$s. Das Telefon hat die App angehalten, um Strom zu sparen.</string>
     <string name="recording_failed">Aufnahme nicht möglich</string>
     <string name="recording_failed_connection">Die Sendung ist nicht erreichbar.</string>
     <string name="recording_failed_storage">Die Datei konnte nicht geschrieben werden. Bitte freien Speicher oder SD-Karte prüfen.</string>

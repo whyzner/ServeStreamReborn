@@ -184,6 +184,7 @@
     <string name="recording_stop">停止錄音</string>
     <string name="recording_saved">錄音已儲存</string>
     <string name="recording_saved_interrupted">錄音中途中斷。中斷前錄下的部分已儲存。</string>
+    <string name="recording_lost">缺少 %1$s。手機為省電停止了應用程式。</string>
     <string name="recording_failed">無法錄音</string>
     <string name="recording_failed_connection">無法連線到該廣播。</string>
     <string name="recording_failed_storage">無法寫入檔案。請檢查剩餘空間或 SD 卡。</string>

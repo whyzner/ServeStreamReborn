@@ -281,6 +281,7 @@
     <string name="recording_stop">록음 중지</string>
     <string name="recording_saved">록음을 보관하였습니다</string>
     <string name="recording_saved_interrupted">록음이 도중에 끊어졌습니다. 끊어지기 전까지 록음한 부분은 보관하였습니다.</string>
+    <string name="recording_lost">%1$s 분량이 빠졌습니다. 손전화기가 전력을 절약하려고 응용프로그람을 멈추었습니다.</string>
     <string name="recording_failed">록음하지 못하였습니다</string>
     <string name="recording_failed_connection">방송에 련결할수 없습니다.</string>
     <string name="recording_failed_storage">파일을 쓸수 없습니다. 남은 공간이나 SD카드를 확인하십시오.</string>

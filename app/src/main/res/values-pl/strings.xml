@@ -330,6 +330,7 @@
     <string name="recording_stop">Zatrzymaj nagrywanie</string>
     <string name="recording_saved">Nagranie zapisane</string>
     <string name="recording_saved_interrupted">Nagrywanie zostało przerwane. Część nagrana do tego momentu została zapisana.</string>
+    <string name="recording_lost">Brakuje %1$s. Telefon zatrzymał aplikację, aby oszczędzać energię.</string>
     <string name="recording_failed">Nie udało się nagrać</string>
     <string name="recording_failed_connection">Nie można połączyć się z audycją.</string>
     <string name="recording_failed_storage">Nie udało się zapisać pliku. Sprawdź wolne miejsce lub kartę SD.</string>

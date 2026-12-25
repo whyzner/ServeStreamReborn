@@ -184,6 +184,7 @@
     <string name="recording_stop">停止录音</string>
     <string name="recording_saved">录音已保存</string>
     <string name="recording_saved_interrupted">录音中途中断。中断前录下的部分已保存。</string>
+    <string name="recording_lost">缺少 %1$s。手机为省电停止了应用。</string>
     <string name="recording_failed">无法录音</string>
     <string name="recording_failed_connection">无法连接到该广播。</string>
     <string name="recording_failed_storage">无法写入文件。请检查剩余空间或 SD 卡。</string>

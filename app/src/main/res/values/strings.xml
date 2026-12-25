@@ -336,6 +336,7 @@
     <string name="recording_stop">Stop recording</string>
     <string name="recording_saved">Recording saved</string>
     <string name="recording_saved_interrupted">The recording was cut short. The part recorded until then was saved.</string>
+    <string name="recording_lost">Missing: %1$s. The phone stopped the app to save power.</string>
     <string name="recording_failed">Could not record</string>
     <string name="recording_failed_connection">The broadcast could not be reached.</string>
     <string name="recording_failed_storage">The file could not be written. Check the free space or the SD card.</string>

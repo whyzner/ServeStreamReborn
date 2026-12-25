@@ -305,6 +305,7 @@
     <string name="recording_stop">Arrêter l\'enregistrement</string>
     <string name="recording_saved">Enregistrement sauvegardé</string>
     <string name="recording_saved_interrupted">L\'enregistrement a été interrompu. La partie enregistrée jusque-là a été sauvegardée.</string>
+    <string name="recording_lost">Il manque %1$s. Le téléphone a arrêté l\'application pour économiser l\'énergie.</string>
     <string name="recording_failed">Enregistrement impossible</string>
     <string name="recording_failed_connection">L\'émission est injoignable.</string>
     <string name="recording_failed_storage">Le fichier n\'a pas pu être écrit. Vérifiez l\'espace libre ou la carte SD.</string>

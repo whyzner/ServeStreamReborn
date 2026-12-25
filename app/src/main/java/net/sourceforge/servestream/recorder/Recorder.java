@@ -76,6 +76,18 @@ public final class Recorder {
     private volatile String mMissing;
     private volatile boolean mSaved;
     private volatile long mLengthMs;
+    private volatile long mLostMs;
+
+    private final Pulse mPulse = new Pulse();
+    private final Runnable mTick = new Runnable() {
+        @Override
+        public void run() {
+            if (isActive()) {
+                mPulse.tick(SystemClock.elapsedRealtime());
+                mMain.postDelayed(this, Pulse.TICK);
+            }
+        }
+    };
 
     public Recorder(Context context, String url, String userAgent, String station, long trackId,
             Listener listener) {
@@ -182,6 +194,16 @@ public final class Recorder {
         return mLengthMs;
     }
 
+    /** How long the phone has stopped the whole app since the recording began (see Pulse). */
+    public long asleepMs() {
+        return mPulse.asleep();
+    }
+
+    /** How much of the broadcast is missing in the finished file because the phone stopped the app; 0 when nothing is. */
+    public long lostMs() {
+        return mLostMs;
+    }
+
     private void record() {
         PowerManager.WakeLock wakeLock = null;
         WifiManager.WifiLock wifiLock = null;
@@ -246,10 +268,18 @@ public final class Recorder {
             mMissing = target.missing;
             mStartedAt = SystemClock.elapsedRealtime();
             mState = RECORDING;
+            mMain.post(mTick);
             notifyListener();
 
             int ran = StreamRecorder.nativeRun(handle, target.descriptor.getFd(), bytes(mStation));
             mLengthMs = StreamRecorder.nativeMediaMs(handle);
+            long now = SystemClock.elapsedRealtime();
+            mPulse.tick(now); // stopped right after the app came back: the tick is still to come
+            mLostMs = mPulse.lost(now - mStartedAt, mLengthMs);
+            if (mPulse.asleep() > 0) {
+                Log.w(TAG, "the phone stopped the app for " + mPulse.asleep() / 1000 + " s, "
+                        + mLostMs / 1000 + " s are missing");
+            }
             keep = StreamRecorder.nativeBytes(handle) > 0 && mLengthMs > 0;
             if (ran == StreamRecorder.ENDED) {
                 result = RESULT_ENDED;

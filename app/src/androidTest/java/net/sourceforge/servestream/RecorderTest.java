@@ -251,13 +251,20 @@ public class RecorderTest {
 
     private void shot(String name) throws Exception {
         SystemClock.sleep(2000);
+        shell("screencap -p /sdcard/Download/" + name + ".png");
+    }
+
+    private static String shell(String command) throws Exception {
         ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                .executeShellCommand("screencap -p /sdcard/Download/" + name + ".png");
+                .executeShellCommand(command);
         FileInputStream in = new FileInputStream(pfd.getFileDescriptor());
-        byte[] buf = new byte[1024];
-        while (in.read(buf) > 0) { }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         in.close();
         pfd.close();
+        return out.toString("UTF-8");
     }
 
     private Activity show(Class<?> screen) {
@@ -409,6 +416,90 @@ public class RecorderTest {
         awaitEnd();
         assertNotNull("not saved", newest());
         assertEquals(RecordingStore.INTERNAL, newest().storage);
+    }
+
+    /** What the system knows about the player service: "isForeground=true foregroundId=2 types=0x40000002 ...". */
+    private String foreground() throws Exception {
+        for (String line : shell("dumpsys activity services " + ctx.getPackageName()
+                + "/.service.MediaPlaybackService").split("\n")) {
+            if (line.contains("isForeground=")) return line.trim();
+        }
+        return "no foreground line";
+    }
+
+    /**
+     * Android 15+ takes a media service out of the foreground ten minutes after its player was
+     * paused (here: three seconds), and the recording would end with it. Listening at volume 0 or
+     * to another app while a broadcast is recorded must not do that.
+     */
+    @Test
+    public void recordingOutlivesALongPause() throws Exception {
+        Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 35);
+        String key = "media media_session_temp_user_engaged_duration_ms";
+        shell("device_config put " + key + " 3000");
+        try {
+            playBroadcast();
+            startRecording();
+            String line = foreground();
+            assertTrue(line, line.contains("isForeground=true") && line.contains("types=0x40000002"));
+            onMain(new Call() {
+                public void run() throws Exception {
+                    service.pause();
+                }
+            });
+            SystemClock.sleep(12000);
+            line = foreground();
+            assertTrue("while paused: " + line, line.contains("isForeground=true"));
+            assertTrue("the recording ended", service.isRecording());
+            onMain(new Call() {
+                public void run() throws Exception {
+                    service.play();
+                }
+            });
+            await("plays again", 40000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.isPlaying();
+                }
+            });
+            onMain(new Call() {
+                public void run() throws Exception {
+                    service.stopRecording();
+                }
+            });
+            awaitEnd();
+            SystemClock.sleep(1500);
+            line = foreground();
+            assertTrue("a player only: " + line, line.contains("isForeground=true") && line.contains("types=0x00000002"));
+            assertTrue("size " + newest().size, newest().size > 12000 * 16);
+        } finally {
+            shell("device_config delete " + key);
+        }
+    }
+
+    /** The volume bar of the player shows the volume of the phone and must not write it back. */
+    @Test
+    public void volumeBarOnlyFollows() throws Exception {
+        final android.media.AudioManager audio = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        final int before = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+        final Activity player = show(MediaPlayerActivity.class);
+        try {
+            final android.widget.SeekBar bar = (android.widget.SeekBar) player.findViewById(R.id.volume_bar);
+            Assume.assumeTrue("no volume bar in this look", bar != null);
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 5, 0);
+            SystemClock.sleep(1500);
+            assertEquals(audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC), bar.getMax());
+            assertEquals(5, bar.getProgress());
+            onMain(new Call() {
+                public void run() {
+                    bar.setProgress(2);
+                }
+            });
+            SystemClock.sleep(500);
+            assertEquals(5, audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC));
+        } finally {
+            player.finish();
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, before, 0);
+        }
     }
 
     @Test

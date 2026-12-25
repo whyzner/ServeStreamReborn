@@ -275,8 +275,19 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 		@Override
 		public void onProgressChanged(SeekBar seekBar, int progress,
 				boolean fromUser) {
+			if (!fromUser) {
+				// only shows the volume of the phone: writing it back would fight with
+				// the volume keys and the volume slider of the system
+				return;
+			}
 			AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-	    	audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
+			try {
+				audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
+			} catch (SecurityException e) {
+				// "do not disturb" is on and this phone ties the media volume to it
+				Log.w(TAG, "the volume may not be changed now", e);
+				updateVolumeBar();
+			}
 		}
 
 		@Override
@@ -1227,8 +1238,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         int curVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
         int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         if (mVolume != null) {
-        	mVolume.setProgress(curVolume);
+        	// the maximum first: a bar goes to 100 at first, and some phones have 150 steps
         	mVolume.setMax(maxVolume);
+        	mVolume.setProgress(curVolume);
         }
 	}
 	

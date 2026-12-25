@@ -825,6 +825,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     private static final int RECORDING_RESULT_STATUS = 4;
 
     private net.sourceforge.servestream.recorder.Recorder mRecorder;
+    private boolean mRecordingBroadcast; // else a file on the network: that waits for us, nothing gets lost
     private boolean mDestroyed;
 
     /** The address the player has open, when it is a broadcast or a file on the network. */
@@ -855,10 +856,24 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         return recorder != null && recorder.isActive();
     }
 
-    /** SystemClock.elapsedRealtime() at which the file started to fill; 0 while it connects or when nothing is recorded. */
+    /**
+     * SystemClock.elapsedRealtime() at which the file started to fill; 0 while it connects or when
+     * nothing is recorded. Later by the time the phone stopped the app, so that a clock counting
+     * from here shows what the file holds.
+     */
     public long getRecordingStart() {
         net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
-        return recorder != null && recorder.isActive() ? recorder.startedAt() : 0;
+        if (recorder == null || !recorder.isActive() || recorder.startedAt() == 0) {
+            return 0;
+        }
+        return recorder.startedAt() + (mRecordingBroadcast ? recorder.asleepMs() : 0);
+    }
+
+    /** "Missing: 24:36. ...", when the phone stopped the app in the middle of a broadcast, else null. */
+    private String lostInRecording(net.sourceforge.servestream.recorder.Recorder recorder) {
+        long lost = mRecordingBroadcast ? recorder.lostMs() : 0;
+        return lost <= 0 ? null : getString(R.string.recording_lost,
+                net.sourceforge.servestream.utils.MusicUtils.makeTimeString(this, lost / 1000));
     }
 
     /**
@@ -895,20 +910,19 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             name = Uri.parse(source).getHost();
         }
 
-        // keep running without the app on screen, and in the foreground also while paused
+        // keep running without the app on screen
         net.sourceforge.servestream.utils.ServiceStarter.startServiceSafely(this,
                 new Intent(this, MediaPlaybackService.class));
-        if (!isPlaying()) {
-            mDelayedStopHandler.removeCallbacksAndMessages(null);
-            updateNotification(false);
-        }
+        mDelayedStopHandler.removeCallbacksAndMessages(null);
 
+        mRecordingBroadcast = duration() <= 0;
         mRecorder = new net.sourceforge.servestream.recorder.Recorder(this,
                 net.sourceforge.servestream.utils.URLUtils.encodeURL(source),
                 "ServeStream/" + net.sourceforge.servestream.BuildConfig.VERSION_NAME,
                 name, getAudioId(), mRecorderListener);
         mRecorder.start();
         watchCar();
+        updateNotification(false); // in the foreground, also while paused, and as a recorder
         showRecordingOnPlayerCard();
         notifyRecordingChanged(null);
     }
@@ -939,7 +953,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             showRecordingOnPlayerCard();
             showRecordingResult(recorder);
             notifyRecordingChanged(recorder);
-            if (mDestroyed || isPlaying()) {
+            if (mDestroyed) {
+                return;
+            }
+            if (isPlaying()) {
+                updateNotification(false); // in the foreground as a player only, from now on
                 return;
             }
             // nothing holds the service in the foreground any more, unless a station is being opened
@@ -961,6 +979,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             i.putExtra("result", finished.result());
             i.putExtra("name", finished.name());
             i.putExtra("missing", finished.missing());
+            i.putExtra("lost", lostInRecording(finished));
         }
         sendBroadcast(i);
     }
@@ -1089,6 +1108,10 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             if (recorder.missing() != null) {
                 text += "\n" + getString(
                         net.sourceforge.servestream.recorder.RecordingStore.missingMessage(recorder.missing()));
+            }
+            String lost = lostInRecording(recorder);
+            if (lost != null) {
+                text = lost + "\n" + text; // first: a folded notification shows one line
             }
         } else if (result == net.sourceforge.servestream.recorder.Recorder.RESULT_NO_STORAGE) {
             title = getString(R.string.recording_failed);
@@ -2507,7 +2530,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
         if (!updateNotification) {
             try {
-                startForeground(PLAYBACKSERVICE_STATUS, builder.build());
+                enterForeground(builder.build());
             } catch (RuntimeException e) {
                 Log.w(LOGTAG, "startForeground not allowed now", e);
                 ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE))
@@ -2517,6 +2540,29 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             notificationManager.notify(PLAYBACKSERVICE_STATUS, builder.build());
         }
+    }
+
+    /**
+     * Android 15 and later take a service that only plays media out of the foreground ten minutes
+     * after its player was paused, and then end it. A recording goes on while the player is paused
+     * (or while another app plays), so for that time the service has a second job of its own.
+     */
+    private void enterForeground(android.app.Notification card) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            startForeground(PLAYBACKSERVICE_STATUS, card);
+            return;
+        }
+        int player = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && isRecording()) {
+            try {
+                startForeground(PLAYBACKSERVICE_STATUS, card,
+                        player | android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                return;
+            } catch (RuntimeException e) {
+                Log.w(LOGTAG, "this phone does not take the recorder as a second job", e);
+            }
+        }
+        startForeground(PLAYBACKSERVICE_STATUS, card, player);
     }
 
     private androidx.core.app.NotificationCompat.Action createPendingIntent(int icon, String title, int requestCode, String command) {

@@ -3,8 +3,11 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
-- 내용은 CHANGELOG 2.16.8. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
+- 내용은 CHANGELOG 2.17.x. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
 - GitHub 에뮬레이터 검사는 이 기능에 한해 사용자가 허용함 (2026-12-25). 다른 작업은 계속 빌드·게시만
+- 사용자 지시 (2026-12-25 12:29): 기기 녹음 시험 결과를 확인하기 전에는 빌드하지 않음. 그동안의 수정은 로컬 커밋만 있음 (푸시 안 함)
+- 빌드 전에 할 일: CHANGELOG 제목의 번호를 실제 버전으로 고치기, `only=RecorderTest|AutoBrowse|ClassicTheme`로 검사
+- 남은 문제: vivo가 화면이 꺼진 채 소리가 없는 앱을 30초 뒤 얼림. 후보는 (1) 배터리 설정 안내, (2) 녹음 중 무음 재생. 폰에서 배터리 설정을 바꾼 결과를 보고 고름
 
 ## 기존 작업과 브랜치
 

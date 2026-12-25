@@ -305,6 +305,7 @@
     <string name="recording_stop">Detener grabación</string>
     <string name="recording_saved">Grabación guardada</string>
     <string name="recording_saved_interrupted">La grabación se interrumpió. Se guardó la parte grabada hasta ese momento.</string>
+    <string name="recording_lost">Faltan %1$s. El teléfono detuvo la aplicación para ahorrar energía.</string>
     <string name="recording_failed">No se pudo grabar</string>
     <string name="recording_failed_connection">No se pudo conectar con la emisión.</string>
     <string name="recording_failed_storage">No se pudo escribir el archivo. Comprueba el espacio libre o la tarjeta SD.</string>

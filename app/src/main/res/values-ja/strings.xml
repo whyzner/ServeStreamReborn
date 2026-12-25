@@ -184,6 +184,7 @@
     <string name="recording_stop">録音を停止</string>
     <string name="recording_saved">録音を保存しました</string>
     <string name="recording_saved_interrupted">録音が途中で切れました。それまでに録音した部分は保存しました。</string>
+    <string name="recording_lost">%1$s が抜けています。節電のため端末がアプリを停止しました。</string>
     <string name="recording_failed">録音できませんでした</string>
     <string name="recording_failed_connection">放送に接続できません。</string>
     <string name="recording_failed_storage">ファイルに書き込めません。空き容量またはSDカードを確認してください。</string>

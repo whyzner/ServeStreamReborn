@@ -391,6 +391,10 @@ public final class PlayerExtras {
             if (missing != null) {
                 message += "\n" + mActivity.getString(RecordingStore.missingMessage(missing));
             }
+            String lost = intent.getStringExtra("lost");
+            if (lost != null) {
+                message += "\n" + lost;
+            }
         } else if (result == Recorder.RESULT_NO_STORAGE) {
             message = mActivity.getString(R.string.recording_failed) + "\n"
                     + mActivity.getString(R.string.recording_failed_storage);
