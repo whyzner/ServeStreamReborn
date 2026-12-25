@@ -293,5 +293,29 @@
     <string name="metro_set_backup_sub">JSON-Sicherung und -Wiederherstellung</string>
     <string name="metro_set_about_sub">Version und Lizenzen</string>
     <string name="no_app_for_action">Keine App auf diesem Gerät kann das ausführen.</string>
-</resources>
 
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">Aufnahmen</string>
+    <string name="recordings_empty">Noch keine Aufnahmen.\n\nMit „Aufnehmen“ im Wiedergabebildschirm wird die laufende Sendung gespeichert.</string>
+    <string name="recording_delete_confirm">„%1$s“ löschen?</string>
+    <string name="recording_delete_failed">Diese Aufnahme konnte nicht gelöscht werden.</string>
+    <string name="recording_menu">Optionen</string>
+    <string name="recording_storage_internal">Interner Speicher</string>
+    <string name="recording_storage_sd">SD-Karte</string>
+    <string name="pref_recording_storage_title">Aufnahmen speichern in</string>
+    <string name="station_previous">Vorheriger Sender</string>
+    <string name="station_next">Nächster Sender</string>
+    <string name="record_start">Aufnehmen</string>
+    <string name="recording_connecting">Verbinden…</string>
+    <string name="recording_in_progress">Aufnahme läuft</string>
+    <string name="recording_stop">Aufnahme beenden</string>
+    <string name="recording_saved">Aufnahme gespeichert</string>
+    <string name="recording_saved_interrupted">Die Aufnahme wurde unterbrochen. Der bis dahin aufgenommene Teil wurde gespeichert.</string>
+    <string name="recording_failed">Aufnahme nicht möglich</string>
+    <string name="recording_failed_connection">Die Sendung ist nicht erreichbar.</string>
+    <string name="recording_failed_storage">Die Datei konnte nicht geschrieben werden. Bitte freien Speicher oder SD-Karte prüfen.</string>
+    <string name="recording_failed_unavailable">Auf diesem Gerät kann nicht aufgenommen werden.</string>
+    <string name="recording_no_sd_card">Keine SD-Karte gefunden, daher im internen Speicher gespeichert.</string>
+    <string name="recording_permission_denied">Zum Speichern im Musikordner wird die Speicherberechtigung benötigt.</string>
+    <string name="metro_explore_recordings_sub">Aufgenommene Sendungen anhören</string>
+</resources>

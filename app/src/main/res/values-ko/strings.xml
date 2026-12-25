@@ -263,4 +263,29 @@
     <string name="metro_set_backup_sub">JSON 백업과 복원</string>
     <string name="metro_set_about_sub">버전과 라이선스</string>
     <string name="no_app_for_action">이 기기에는 이 작업을 할 수 있는 앱이 없습니다.</string>
+
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">녹음 파일</string>
+    <string name="recordings_empty">녹음한 파일이 없습니다.\n\n재생 화면의 녹음 버튼을 누르면 듣고 있는 방송을 저장합니다.</string>
+    <string name="recording_delete_confirm">“%1$s”을(를) 삭제할까요?</string>
+    <string name="recording_delete_failed">이 녹음 파일은 삭제할 수 없습니다.</string>
+    <string name="recording_menu">옵션</string>
+    <string name="recording_storage_internal">내장 메모리</string>
+    <string name="recording_storage_sd">SD 카드</string>
+    <string name="pref_recording_storage_title">녹음 저장 위치</string>
+    <string name="station_previous">이전 방송국</string>
+    <string name="station_next">다음 방송국</string>
+    <string name="record_start">녹음</string>
+    <string name="recording_connecting">연결 중…</string>
+    <string name="recording_in_progress">녹음 중</string>
+    <string name="recording_stop">녹음 중지</string>
+    <string name="recording_saved">녹음을 저장했습니다</string>
+    <string name="recording_saved_interrupted">녹음이 중간에 끊겼습니다. 끊기기 전까지 녹음한 부분은 저장했습니다.</string>
+    <string name="recording_failed">녹음하지 못했습니다</string>
+    <string name="recording_failed_connection">방송에 연결할 수 없습니다.</string>
+    <string name="recording_failed_storage">파일을 쓸 수 없습니다. 남은 공간이나 SD 카드를 확인해 주세요.</string>
+    <string name="recording_failed_unavailable">이 기기에서는 녹음할 수 없습니다.</string>
+    <string name="recording_no_sd_card">SD 카드가 없어 내장 메모리에 저장했습니다.</string>
+    <string name="recording_permission_denied">음악 폴더에 저장하려면 저장소 권한이 필요합니다.</string>
+    <string name="metro_explore_recordings_sub">녹음한 방송 듣기</string>
 </resources>

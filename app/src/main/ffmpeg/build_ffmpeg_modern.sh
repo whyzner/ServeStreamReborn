@@ -5,6 +5,10 @@
 #
 # usage: build_ffmpeg_modern.sh <ndk-dir> [abi...]
 #
+# Nothing is encoded in the app. The few muxers that are switched on let the
+# recorder (jni/recorder) save a broadcast as it arrives: MP3, AAC (ADTS),
+# Ogg (Vorbis, Opus), FLAC, MP2, and Matroska for everything else.
+#
 set -euo pipefail
 
 NDK="${1:?usage: $0 <ndk-dir> [abi...]}"
@@ -114,6 +118,7 @@ build_ffmpeg() {
             --disable-programs --disable-doc --disable-debug --disable-autodetect \
             --disable-avdevice --disable-avfilter --disable-postproc \
             --disable-encoders --disable-muxers --disable-hwaccels \
+            --enable-muxer=mp3,adts,ogg,matroska,flac,mp2 \
             --disable-indevs --disable-outdevs --disable-asm \
             --disable-protocols \
             --enable-protocol=file,http,https,tcp,tls,udp,rtp,pipe,mmsh,mmst,rtmp,rtmps,rtmpt,rtmpts,crypto,data,httpproxy \

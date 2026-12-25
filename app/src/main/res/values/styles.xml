@@ -79,6 +79,11 @@
         <item name="ic_av_shuffle_on">@drawable/ic_av_shuffle_selected</item>
         <item name="ic_reorder_handle">@drawable/ic_reorder</item>
         <item name="ic_play_queue">@drawable/icn_play_queue</item>
+        <item name="ic_station_prev">@drawable/station_prev_material</item>
+        <item name="ic_station_next">@drawable/station_next_material</item>
+        <item name="ic_record">@drawable/record_material</item>
+        <item name="ic_record_stop">@drawable/record_stop_material</item>
+        <item name="playerExtraButtonStyle">@style/Widget.ServeStream.IconButton</item>
         <item name="listTitleTextAppearance">@style/TextAppearance.ServeStream.ListTitle</item>
         <item name="listSubtitleTextAppearance">@style/TextAppearance.ServeStream.ListSubtitle</item>
         <item name="navHeaderStyle">@style/Widget.ServeStream.NavHeader</item>

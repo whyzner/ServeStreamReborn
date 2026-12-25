@@ -318,5 +318,29 @@
     <string name="metro_pivot_alarms" translatable="false">alarms</string>
     <string name="metro_pivot_settings" translatable="false">settings</string>
     <string name="no_app_for_action">No app on this device can do this.</string>
-</resources>
 
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">Recordings</string>
+    <string name="recordings_empty">No recordings yet.\n\nPress Record on the player screen to save the broadcast you are listening to.</string>
+    <string name="recording_delete_confirm">Delete “%1$s”?</string>
+    <string name="recording_delete_failed">This recording could not be deleted.</string>
+    <string name="recording_menu">Options</string>
+    <string name="recording_storage_internal">Internal storage</string>
+    <string name="recording_storage_sd">SD card</string>
+    <string name="pref_recording_storage_title">Save recordings to</string>
+    <string name="station_previous">Previous station</string>
+    <string name="station_next">Next station</string>
+    <string name="record_start">Record</string>
+    <string name="recording_connecting">Connecting…</string>
+    <string name="recording_in_progress">Recording</string>
+    <string name="recording_stop">Stop recording</string>
+    <string name="recording_saved">Recording saved</string>
+    <string name="recording_saved_interrupted">The recording was cut short. The part recorded until then was saved.</string>
+    <string name="recording_failed">Could not record</string>
+    <string name="recording_failed_connection">The broadcast could not be reached.</string>
+    <string name="recording_failed_storage">The file could not be written. Check the free space or the SD card.</string>
+    <string name="recording_failed_unavailable">Recording is not available on this device.</string>
+    <string name="recording_no_sd_card">No SD card was found, so it was saved to the internal storage.</string>
+    <string name="recording_permission_denied">Saving to the Music folder needs the storage permission.</string>
+    <string name="metro_explore_recordings_sub">Listen to your recorded broadcasts</string>
+</resources>

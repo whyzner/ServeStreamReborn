@@ -121,6 +121,14 @@
 			android:title="@string/pref_retrieveshoutcastmetadata_title"
 			android:summary="@string/pref_retrieveshoutcastmetadata_summary"
 			android:defaultValue="false" />
+
+		<net.sourceforge.servestream.preference.ValueBoxListPreference
+			android:key="recording_storage"
+			android:title="@string/pref_recording_storage_title"
+			android:entries="@array/recording_storage_entries"
+			android:entryValues="@array/recording_storage_values"
+			android:defaultValue="internal"
+			android:summary="%s" />
 		
 	</PreferenceCategory>
 

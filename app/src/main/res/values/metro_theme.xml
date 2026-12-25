@@ -76,6 +76,11 @@
         <item name="playerPlayButtonPadding">15dp</item>
         <item name="ic_av_play_over_video_large">@drawable/metro_play_line</item>
         <item name="ic_av_pause_over_video_large">@drawable/metro_pause_line</item>
+        <item name="ic_station_prev">@drawable/station_prev_metro</item>
+        <item name="ic_station_next">@drawable/station_next_metro</item>
+        <item name="ic_record">@drawable/record_metro</item>
+        <item name="ic_record_stop">@drawable/record_stop_metro</item>
+        <item name="playerExtraButtonStyle">@style/Widget.ServeStream.Metro.ExtraButton</item>
     </style>
 
     <style name="Widget.ServeStream.Metro.SeekBar" parent="Widget.AppCompat.SeekBar">
@@ -89,7 +94,13 @@
         <item name="android:tint">?attr/colorOnSurface</item>
     </style>
 
+    <!-- station / record buttons: round outline; not tinted, the record sign stays red -->
+    <style name="Widget.ServeStream.Metro.ExtraButton" parent="Widget.ServeStream.IconButton">
+        <item name="android:background">@drawable/metro_circle_outline</item>
+    </style>
+
     <style name="ThemeOverlay.ServeStream.MetroDark" parent="ThemeOverlay.ServeStream.MetroBase">
+        <item name="appLogo">@drawable/app_logo_metro_dark</item>
         <item name="colorSurface">@color/metro_dark_bg</item>
         <item name="colorOnSurface">#FFFFFF</item>
         <item name="colorSurfaceVariant">@color/metro_dark_panel</item>

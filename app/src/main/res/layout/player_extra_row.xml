@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player: previous station, record, next station. Added by PlayerExtras so that every
+     player layout gets the same row; the icons come from the theme. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/player_extra_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp"
+    android:visibility="gone">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+        <ImageButton
+            android:id="@+id/prev_station_button"
+            style="?attr/playerExtraButtonStyle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/station_previous"
+            android:src="?attr/ic_station_prev" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/record_group"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.4"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/record_button"
+            style="?attr/playerExtraButtonStyle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/record_start"
+            android:src="?attr/ic_record" />
+
+        <TextView
+            android:id="@+id/record_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:importantForAccessibility="no"
+            android:singleLine="true"
+            android:text="@string/record_start"
+            android:textAppearance="?attr/playerTimeTextAppearance"
+            android:textColor="?attr/playerTimeTextColor" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+        <ImageButton
+            android:id="@+id/next_station_button"
+            style="?attr/playerExtraButtonStyle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/station_next"
+            android:src="?attr/ic_station_next" />
+    </FrameLayout>
+
+</LinearLayout>

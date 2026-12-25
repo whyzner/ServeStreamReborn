@@ -43,6 +43,12 @@ public class NativePlayer extends AbstractMediaPlayer {
 	@Override
 	public void setDataSource(String path) throws IOException,
 			IllegalArgumentException, SecurityException, IllegalStateException {
+		Context context = net.sourceforge.servestream.ServeStreamApp.context();
+		if (path != null && path.startsWith("content://") && context != null) {
+			// a recording on Android 10, which may only be opened through the media store
+			mMediaPlayer.setDataSource(context, android.net.Uri.parse(path));
+			return;
+		}
 		mMediaPlayer.setDataSource(path);
 	}
 

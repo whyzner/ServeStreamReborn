@@ -117,10 +117,19 @@ RESULTS="$RESULTS\n$res  multi-window support ($rm)"
 # --- Android Auto: connect like the car does (media browser), list stations, play
 TESTAPK=$(find testapk -name '*.apk' | head -1)
 $T adb install -r -g "$TESTAPK"
+# a virtual SD card for the recording test
+$T adb shell sm set-virtual-disk true; sleep 8
+DISK=$($T adb shell sm list-disks | tr -d '\r' | head -1)
+[ -n "$DISK" ] && $T adb shell sm partition "$DISK" public && sleep 10
+$T adb shell sm list-volumes all
 for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list with images" \
          "b_playFromStationList Android Auto: play a station from the list" \
          "c_playFromVoiceSearch Android Auto: play by voice search" \
-         "d_skipButtonsSwitchStations Android Auto: skip buttons switch saved stations" \
+         "d_skipButtonsSwitchStations Skip buttons: saved stations in Android Auto, tracks elsewhere" \
+         "RecorderTest#recordsPlaysAndDeletes Recording: internal storage, goes on while paused, plays back, deleted" \
+         "RecorderTest#recordsToTheSdCard Recording: SD card" \
+         "RecorderTest#buttonsInEveryTheme Player: station and record icons of every theme" \
+         "RecorderTest#openingSomethingElseEndsTheRecording Recording: another station ends it and keeps the file" \
          "BackupImageTest#imageComesBackAfterRemovingIt Backup: image restored after removing it" \
          "BackupImageTest#imageComesBackWithDeletedStation Backup: deleted station restored with image" \
          "BackupImageTest#imageComesBackWhenALeftoverFileExists Backup: image restored over a leftover file" \
@@ -192,13 +201,13 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
-for n in classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
+for n in recording_player buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done
 # home screen icon of the classic theme as the launcher draws it (list of all apps)
 $T adb shell pm enable $PKG/$PKG.LauncherClassic >/dev/null 2>&1
-for a in Default Dark Metro Platinum Real; do $T adb shell pm disable $PKG/$PKG.Launcher$a >/dev/null 2>&1; done
+for a in Default Dark Metro MetroDark Platinum Real; do $T adb shell pm disable $PKG/$PKG.Launcher$a >/dev/null 2>&1; done
 $T adb shell input keyevent KEYCODE_HOME; sleep 3
 size=$($T adb shell wm size | tr -d '\r' | awk '{print $NF}' | tail -1); w=${size%x*}; h=${size#*x}
 $T adb shell input swipe $((w/2)) $((h*85/100)) $((w/2)) $((h*20/100)) 300

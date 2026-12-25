@@ -64,6 +64,8 @@ public class MainActivity extends AppCompatActivity implements
 			net.sourceforge.servestream.fragment.MetroRowsFragment.Host {
 	
 	private static final String STATE_SELECTED_NAVIGATION_ITEM = "selected_navigation_item";
+	/** The folder browser: shown when a station address turns out to be a folder of files. */
+	private static final String BROWSE_TAG = "browse";
 	
 	private final static int MY_PERMISSIONS_REQUEST_READ_EXTERNAL_STORAGE = 0;
 
@@ -257,7 +259,8 @@ public class MainActivity extends AppCompatActivity implements
 		// Metro: the title bar names the section (Stations, Browse, Alarm)
 		if (isMetro() && getSupportActionBar() != null) {
 			if ("0".equals(mTag)) getSupportActionBar().setTitle(R.string.metro_tile_stations);
-			else if ("1".equals(mTag)) getSupportActionBar().setTitle(R.string.browse_label);
+			else if ("1".equals(mTag)) getSupportActionBar().setTitle(R.string.recordings_label);
+			else if (BROWSE_TAG.equals(mTag)) getSupportActionBar().setTitle(R.string.browse_label);
 			else if ("2".equals(mTag)) getSupportActionBar().setTitle(R.string.metro_tile_alarm);
 		}
 	}
@@ -370,8 +373,8 @@ public class MainActivity extends AppCompatActivity implements
             	fragment = new UrlListFragment();
             	fragment.setArguments(new Bundle());
             } else if (position == 1) {
-            	fragment = new BrowseFragment();
-            	fragment.setArguments(new Bundle());
+            	// the recorded broadcasts (this place used to hold the folder browser)
+            	fragment = new net.sourceforge.servestream.fragment.RecordingsFragment();
             } else if (position == 2) {
             	fragment = new AlarmClockFragment();
             }
@@ -517,7 +520,8 @@ public class MainActivity extends AppCompatActivity implements
 			return;
 		}
 		leaveMetroHome();
-		mCurrentSelectedPosition = 1;
+		// a folder is browsed over the station list it was opened from
+		mCurrentSelectedPosition = 0;
 		
 		Bundle args = new Bundle();
 		args.putString(UrlListFragment.ARG_TARGET_URI, uri.toString());
@@ -529,7 +533,7 @@ public class MainActivity extends AppCompatActivity implements
     		fragmentManager.beginTransaction().detach(fragment).commit();
     	}
     	
-    	String tag = String.valueOf(1);
+    	String tag = BROWSE_TAG;
     	fragment = getSupportFragmentManager().findFragmentByTag(tag);
     	
     	if (fragment == null) {
@@ -545,7 +549,7 @@ public class MainActivity extends AppCompatActivity implements
     	updateMetroChrome();
 
 		NavigationView navigationView = (NavigationView) findViewById(R.id.nav_view);
-		navigationView.setCheckedItem(R.id.nav_browse);
+		navigationView.setCheckedItem(R.id.nav_urls);
 	}
 
 	@Override
@@ -579,7 +583,12 @@ public class MainActivity extends AppCompatActivity implements
 			if (drawer != null && drawer.isDrawerOpen(GravityCompat.START)) {
 				drawer.closeDrawer(GravityCompat.START);
 			} else if (fragment instanceof BrowseFragment) {
-				((BrowseFragment) fragment).onBackKeyPressed();
+				if (((BrowseFragment) fragment).canGoUp()) {
+					((BrowseFragment) fragment).onBackKeyPressed();
+				} else {
+					// top of the folder: back to the station list it was opened from
+					selectItem(0);
+				}
 			} else if (isMetro() && !MetroHomeFragment.TAG.equals(mTag)) {
 				// Metro: back from a section goes to the tile home
 				showMetroHome();

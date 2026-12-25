@@ -2,6 +2,10 @@
 
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
+## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
+- 내용은 CHANGELOG 2.16.8. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
+- GitHub 에뮬레이터 검사는 이 기능에 한해 사용자가 허용함 (2026-12-25). 다른 작업은 계속 빌드·게시만
+
 ## 기존 작업과 브랜치
 
 | 대상 | 확인한 내용 |

@@ -78,6 +78,8 @@ public class MetroRowsFragment extends Fragment {
                             if (getActivity() instanceof Host) ((Host) getActivity()).metroShowFavorites();
                         }
                     });
+            add(inflater, rows, R.drawable.ic_m3_mic, R.string.recordings_label, R.string.metro_explore_recordings_sub,
+                    new Intent(getActivity(), net.sourceforge.servestream.activity.RecordingsActivity.class), null);
         } else {
             Intent settings = new Intent(getActivity(), SettingsActivity.class);
             add(inflater, rows, R.drawable.ic_m3_settings, R.string.pref_ui_category, R.string.metro_set_display_sub, settings, null);

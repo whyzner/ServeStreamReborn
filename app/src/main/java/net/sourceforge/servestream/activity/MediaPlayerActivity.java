@@ -70,6 +70,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
@@ -206,6 +207,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         mNextButton.setOnClickListener(mNextListener);
         mNextButton.setRepeatListener(mFfwdListener, 260);
         seekmethod = 1;
+
+        // previous station / record / next station, above the seek bar
+        View controller = findViewById(R.id.player_controller);
+        mExtras = new PlayerExtras(this, controller instanceof ViewGroup ? (ViewGroup) controller : null, 0);
 
         mDeviceHasDpad = (getResources().getConfiguration().navigation ==
             Configuration.NAVIGATION_DPAD);
@@ -363,6 +368,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         f.addAction(MediaPlaybackService.START_DIALOG);
         f.addAction(MediaPlaybackService.STOP_DIALOG);
         net.sourceforge.servestream.utils.Compat.register(this, mStatusListener, new IntentFilter(f));
+        mExtras.onStart();
         updateTrackInfo();
         long next = refreshNow();
         queueNextRefresh(next);
@@ -392,6 +398,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         unregisterReceiver(mStatusListener);
         MusicUtils.unbindFromService(mToken);
         mService = null;
+        mExtras.onStop();
         super.onStop();
     }
     
@@ -894,6 +901,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     private ServiceConnection osc = new ServiceConnection() {
             public void onServiceConnected(ComponentName classname, IBinder obj) {
                 mService = IMediaPlaybackService.Stub.asInterface(obj);
+                mExtras.setService(mService);
                 startPlayback();
                 try {
                     // Assume something is playing when the service says it is,
@@ -1177,6 +1185,18 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         }
     };
     
+    private PlayerExtras mExtras;
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PlayerExtras.REQUEST_RECORDING_PERMISSION) {
+            // Android 6 - 9: the storage permission that the record button asked for
+            mExtras.onPermissionResult(grantResults.length > 0
+                    && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        }
+    }
+
     private void updateTrackInfo() {
         if (mService == null) {
             return;

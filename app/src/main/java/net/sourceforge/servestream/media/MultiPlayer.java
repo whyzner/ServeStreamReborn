@@ -174,9 +174,10 @@ public final class MultiPlayer implements HTTPRequestListener {
             if (isLocalFile) {
             	player = getDownloadPlayer();
             } else {
-            	if (useFFmpegPlayer) {
+            	if (useFFmpegPlayer && !path.startsWith("content://")) {
             		player = getFFmpegPlayer();
             	} else {
+            		// (a media store entry can only be opened by the system player)
             		player = getMediaPlayer(path);
             	}
             }
@@ -192,7 +193,15 @@ public final class MultiPlayer implements HTTPRequestListener {
                 mMediaPlayer.setDataSource(context, id);
             	mMediaPlayer.prepareAsync();
             } else {
-                mMediaPlayer.setDataSource(URLUtils.encodeURL(path));
+                String source = URLUtils.encodeURL(path);
+                if (mMediaPlayer instanceof FFmpegMediaPlayer && path.startsWith(File.getProtocolName() + "://")) {
+                	// FFmpeg opens a file by its plain path, not by an encoded address
+                	String plain = android.net.Uri.parse(source).getPath();
+                	if (plain != null) {
+                		source = plain;
+                	}
+                }
+                mMediaPlayer.setDataSource(source);
             	mMediaPlayer.prepareAsync();
             }
             armPrepareWatchdog();
@@ -293,8 +302,10 @@ public final class MultiPlayer implements HTTPRequestListener {
         	
         	// Retry a failed network stream once with the other player
         	mMainHandler.removeCallbacks(mPrepareTimeout);
+        	// (also a file: a recording in a format the system player does not know)
         	if (!mFallbackTried && mStreamPath != null &&
-        			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName()))) {
+        			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName())
+        					|| mStreamPath.startsWith(File.getProtocolName() + "://"))) {
         		mFallbackTried = true;
         		final String path = mStreamPath;
         		debugToast("Retrying with " + (wasFFmpeg ? "system" : "FFmpeg") + " player");

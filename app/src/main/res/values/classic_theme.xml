@@ -86,6 +86,11 @@
         <item name="ic_action_volume_on">@drawable/classic_volume</item>
         <item name="ic_action_overflow">@drawable/classic_overflow</item>
         <item name="ic_play_queue">@drawable/classic_play_queue</item>
+        <item name="ic_station_prev">@drawable/station_prev_classic</item>
+        <item name="ic_station_next">@drawable/station_next_classic</item>
+        <item name="ic_record">@drawable/record_classic</item>
+        <item name="ic_record_stop">@drawable/record_stop_classic</item>
+        <item name="playerExtraButtonStyle">@style/Widget.ServeStream.Classic.PlayerButton</item>
         <item name="ic_reorder_handle">@drawable/classic_reorder</item>
         <item name="ic_av_repeat">@drawable/classic_av_repeat</item>
         <item name="ic_av_repeat_all">@drawable/classic_av_repeat_all</item>

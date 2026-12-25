@@ -288,5 +288,29 @@
     <string name="metro_set_backup_sub">Copia y restauración JSON</string>
     <string name="metro_set_about_sub">Versión y licencias</string>
     <string name="no_app_for_action">Ninguna aplicación de este dispositivo puede hacerlo.</string>
-</resources>
 
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">Grabaciones</string>
+    <string name="recordings_empty">Aún no hay grabaciones.\n\nPulsa Grabar en la pantalla de reproducción para guardar la emisión que estás escuchando.</string>
+    <string name="recording_delete_confirm">¿Eliminar «%1$s»?</string>
+    <string name="recording_delete_failed">No se pudo eliminar esta grabación.</string>
+    <string name="recording_menu">Opciones</string>
+    <string name="recording_storage_internal">Almacenamiento interno</string>
+    <string name="recording_storage_sd">Tarjeta SD</string>
+    <string name="pref_recording_storage_title">Guardar grabaciones en</string>
+    <string name="station_previous">Emisora anterior</string>
+    <string name="station_next">Emisora siguiente</string>
+    <string name="record_start">Grabar</string>
+    <string name="recording_connecting">Conectando…</string>
+    <string name="recording_in_progress">Grabando</string>
+    <string name="recording_stop">Detener grabación</string>
+    <string name="recording_saved">Grabación guardada</string>
+    <string name="recording_saved_interrupted">La grabación se interrumpió. Se guardó la parte grabada hasta ese momento.</string>
+    <string name="recording_failed">No se pudo grabar</string>
+    <string name="recording_failed_connection">No se pudo conectar con la emisión.</string>
+    <string name="recording_failed_storage">No se pudo escribir el archivo. Comprueba el espacio libre o la tarjeta SD.</string>
+    <string name="recording_failed_unavailable">La grabación no está disponible en este dispositivo.</string>
+    <string name="recording_no_sd_card">No se encontró ninguna tarjeta SD; se guardó en el almacenamiento interno.</string>
+    <string name="recording_permission_denied">Para guardar en la carpeta Música se necesita el permiso de almacenamiento.</string>
+    <string name="metro_explore_recordings_sub">Escucha tus emisiones grabadas</string>
+</resources>

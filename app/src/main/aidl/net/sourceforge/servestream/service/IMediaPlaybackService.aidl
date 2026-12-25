@@ -56,4 +56,13 @@ interface IMediaPlaybackService
     String getTrackNumber();
     void setSleepTimerMode(int sleepmode);
     int getSleepTimerMode();
+    // stations: move to the previous (-1) or next (1) saved station
+    boolean switchStation(int direction);
+    boolean canSwitchStation();
+    // recording of the broadcast that is playing
+    boolean canRecord();
+    void startRecording();
+    void stopRecording();
+    boolean isRecording();
+    long getRecordingStart();
 }

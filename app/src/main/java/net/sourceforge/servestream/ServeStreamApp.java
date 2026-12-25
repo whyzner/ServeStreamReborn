@@ -23,9 +23,17 @@ import android.app.Application;
 /** Main application class. */
 public class ServeStreamApp extends Application {
 
+	private static ServeStreamApp sInstance;
+
+	/** The application, for the few places that are created without a context (may be null in tests). */
+	public static android.content.Context context() {
+		return sInstance;
+	}
+
 	@Override
 	public void onCreate() {
 		super.onCreate();
+		sInstance = this;
 		net.sourceforge.servestream.utils.CrashReporter.install(this);
 		net.sourceforge.servestream.utils.EdgeToEdge.install(this);
 		// wallpaper colours, except in the classic and Metro looks which have fixed colours

@@ -107,7 +107,12 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 
 		holder.nickname.setText(uri.getNickname());
 
+		// Classic look: no pictures in the list, as in ServeStream Classic
+		boolean classic = net.sourceforge.servestream.utils.AppearanceSettings.isClassic();
 		if (holder.image != null) {
+			holder.image.setVisibility(classic ? View.GONE : View.VISIBLE);
+		}
+		if (holder.image != null && !classic) {
 			android.graphics.Bitmap bmp = net.sourceforge.servestream.utils.StationImages.load(mContext, uri.getId());
 			if (bmp != null) {
 				holder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -142,7 +147,7 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 			// Metro drags by the station picture; keep a small start margin instead of the handle
 			handle.setVisibility(metro ? View.INVISIBLE : View.VISIBLE);
 			android.view.ViewGroup.LayoutParams lp = handle.getLayoutParams();
-			int w = (int) (mContext.getResources().getDisplayMetrics().density * (metro ? 8 : 48));
+			int w = (int) (mContext.getResources().getDisplayMetrics().density * (metro ? 8 : classic ? 36 : 48));
 			if (lp.width != w) {
 				lp.width = w;
 				handle.setLayoutParams(lp);

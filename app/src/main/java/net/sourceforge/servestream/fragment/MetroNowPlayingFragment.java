@@ -42,6 +42,7 @@ public class MetroNowPlayingFragment extends Fragment {
     private SeekBar mSeek;
     private boolean mDragging;
     private String mArtUri;
+    private net.sourceforge.servestream.activity.PlayerExtras mExtras;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mRefresh = new Runnable() {
         public void run() {
@@ -60,6 +61,16 @@ public class MetroNowPlayingFragment extends Fragment {
         boolean side = c.screenWidthDp > 0 && c.screenWidthDp >= c.screenHeightDp * 0.8f;
         View v = inflater.inflate(side ? R.layout.fragment_metro_now_playing_side
                 : R.layout.fragment_metro_now_playing, container, false);
+        // previous station / record / next station, above the round buttons
+        mExtras = null;
+        View previous = v.findViewById(R.id.metro_np_prev);
+        if (previous != null && previous.getParent() instanceof View
+                && ((View) previous.getParent()).getParent() instanceof ViewGroup) {
+            View transport = (View) previous.getParent();
+            ViewGroup column = (ViewGroup) transport.getParent();
+            mExtras = new net.sourceforge.servestream.activity.PlayerExtras(getActivity(), column,
+                    column.indexOfChild(transport));
+        }
         mTitle = v.findViewById(R.id.metro_np_title);
         mBy = v.findViewById(R.id.metro_np_by);
         mArt = v.findViewById(R.id.metro_np_art);
@@ -168,6 +179,9 @@ public class MetroNowPlayingFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mArtUri = null;
+        if (mExtras != null) {
+            mExtras.onStart();
+        }
         mHandler.post(mRefresh);
     }
 
@@ -175,11 +189,17 @@ public class MetroNowPlayingFragment extends Fragment {
     public void onPause() {
         super.onPause();
         mHandler.removeCallbacks(mRefresh);
+        if (mExtras != null) {
+            mExtras.onStop();
+        }
     }
 
     private void refresh() {
         if (mTitle == null || getActivity() == null) return;
         IMediaPlaybackService s = MusicUtils.sService;
+        if (mExtras != null) {
+            mExtras.setService(s);
+        }
         String path = null, title = null, artist = null, uri = null;
         boolean playing = false;
         long pos = 0, dur = 0;

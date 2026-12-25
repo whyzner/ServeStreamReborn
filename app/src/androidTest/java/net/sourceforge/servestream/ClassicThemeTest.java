@@ -229,7 +229,7 @@ public class ClassicThemeTest {
     public void homeScreenIconFollowsTheTheme() {
         android.content.Context c = inst.getTargetContext();
         String[][] cases = {{"dark", "Dark"}, {"classic", "Classic"}, {"light", "Default"},
-                {"metro_dark", "Metro"}, {"metro_light", "Metro"},
+                {"metro_dark", "MetroDark"}, {"metro_light", "Metro"},
                 // values of themes offered up to 2.15.8 only
                 {"platinum", "Default"}, {"real", "Default"}, {"system", systemIsDark() ? "Dark" : "Default"},
                 // values of the test builds 2.16.3 and 2.16.4

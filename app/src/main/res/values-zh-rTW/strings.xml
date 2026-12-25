@@ -167,4 +167,29 @@
     <string name="metro_set_backup_sub">JSON 備份與還原</string>
     <string name="metro_set_about_sub">版本與授權</string>
     <string name="no_app_for_action">此裝置上沒有可執行此操作的應用程式。</string>
+
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">錄音檔</string>
+    <string name="recordings_empty">還沒有錄音。\n\n在播放畫面按「錄音」即可儲存正在收聽的廣播。</string>
+    <string name="recording_delete_confirm">要刪除「%1$s」嗎？</string>
+    <string name="recording_delete_failed">無法刪除此錄音。</string>
+    <string name="recording_menu">選項</string>
+    <string name="recording_storage_internal">內部儲存空間</string>
+    <string name="recording_storage_sd">SD 卡</string>
+    <string name="pref_recording_storage_title">錄音儲存位置</string>
+    <string name="station_previous">上一個電台</string>
+    <string name="station_next">下一個電台</string>
+    <string name="record_start">錄音</string>
+    <string name="recording_connecting">連線中…</string>
+    <string name="recording_in_progress">錄音中</string>
+    <string name="recording_stop">停止錄音</string>
+    <string name="recording_saved">錄音已儲存</string>
+    <string name="recording_saved_interrupted">錄音中途中斷。中斷前錄下的部分已儲存。</string>
+    <string name="recording_failed">無法錄音</string>
+    <string name="recording_failed_connection">無法連線到該廣播。</string>
+    <string name="recording_failed_storage">無法寫入檔案。請檢查剩餘空間或 SD 卡。</string>
+    <string name="recording_failed_unavailable">此裝置無法錄音。</string>
+    <string name="recording_no_sd_card">找不到 SD 卡，已儲存到內部儲存空間。</string>
+    <string name="recording_permission_denied">儲存到「音樂」資料夾需要儲存空間權限。</string>
+    <string name="metro_explore_recordings_sub">收聽已錄製的廣播</string>
 </resources>

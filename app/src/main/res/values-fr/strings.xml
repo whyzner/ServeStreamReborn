@@ -288,5 +288,29 @@
     <string name="metro_set_backup_sub">Sauvegarde et restauration JSON</string>
     <string name="metro_set_about_sub">Version et licences</string>
     <string name="no_app_for_action">Aucune application de cet appareil ne peut le faire.</string>
-</resources>
 
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">Enregistrements</string>
+    <string name="recordings_empty">Aucun enregistrement pour le moment.\n\nAppuyez sur Enregistrer dans l\'écran de lecture pour sauvegarder l\'émission en cours.</string>
+    <string name="recording_delete_confirm">Supprimer « %1$s » ?</string>
+    <string name="recording_delete_failed">Cet enregistrement n\'a pas pu être supprimé.</string>
+    <string name="recording_menu">Options</string>
+    <string name="recording_storage_internal">Stockage interne</string>
+    <string name="recording_storage_sd">Carte SD</string>
+    <string name="pref_recording_storage_title">Enregistrer dans</string>
+    <string name="station_previous">Station précédente</string>
+    <string name="station_next">Station suivante</string>
+    <string name="record_start">Enregistrer</string>
+    <string name="recording_connecting">Connexion…</string>
+    <string name="recording_in_progress">Enregistrement en cours</string>
+    <string name="recording_stop">Arrêter l\'enregistrement</string>
+    <string name="recording_saved">Enregistrement sauvegardé</string>
+    <string name="recording_saved_interrupted">L\'enregistrement a été interrompu. La partie enregistrée jusque-là a été sauvegardée.</string>
+    <string name="recording_failed">Enregistrement impossible</string>
+    <string name="recording_failed_connection">L\'émission est injoignable.</string>
+    <string name="recording_failed_storage">Le fichier n\'a pas pu être écrit. Vérifiez l\'espace libre ou la carte SD.</string>
+    <string name="recording_failed_unavailable">L\'enregistrement n\'est pas disponible sur cet appareil.</string>
+    <string name="recording_no_sd_card">Aucune carte SD trouvée : sauvegardé dans le stockage interne.</string>
+    <string name="recording_permission_denied">L\'enregistrement dans le dossier Musique nécessite l\'autorisation de stockage.</string>
+    <string name="metro_explore_recordings_sub">Écouter vos émissions enregistrées</string>
+</resources>

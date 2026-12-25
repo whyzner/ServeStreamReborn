@@ -117,7 +117,7 @@ public final class AppearanceSettings {
     }
 
     /** Home screen icons, one per look (activity-alias .Launcher<name> in the manifest). */
-    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro"};
+    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro", "MetroDark"};
     /**
      * Icons of looks that are gone: Platinum and Real (offered up to 2.15.8), LiquidLight and
      * LiquidDark (test builds 2.16.3 and 2.16.4 only). They stay in the manifest with the normal
@@ -194,7 +194,8 @@ public final class AppearanceSettings {
         String wanted = "Default";
         if ("dark".equals(theme)) wanted = "Dark";
         else if ("classic".equals(theme)) wanted = "Classic";
-        else if ("metro_dark".equals(theme) || "metro_light".equals(theme)) wanted = "Metro";
+        else if ("metro_dark".equals(theme)) wanted = "MetroDark";
+        else if ("metro_light".equals(theme)) wanted = "Metro";
         android.content.pm.PackageManager pm = c.getPackageManager();
         if ("Default".equals(wanted)) {
             // the icon of a removed look already shows the normal icon: keep it, so the

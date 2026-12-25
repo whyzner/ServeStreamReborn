@@ -245,11 +245,21 @@ public class AutoBrowseTest {
 
         controller.getTransportControls().playFromMediaId(AutoLibrary.mediaIdFor(station.getId()), null);
         waitForStation(station, 60000);
+        // outside the car the skip buttons stay with the station that plays
         controller.getTransportControls().skipToNext();
-        waitForStation(next, 60000);
-        controller.getTransportControls().skipToPrevious();
+        SystemClock.sleep(5000);
         waitForStation(station, 60000);
-        controller.getTransportControls().skipToPrevious();
-        waitForStation(prev, 60000);
+        // in Android Auto they move through the saved stations
+        MediaPlaybackService.sCarForTest = true;
+        try {
+            controller.getTransportControls().skipToNext();
+            waitForStation(next, 60000);
+            controller.getTransportControls().skipToPrevious();
+            waitForStation(station, 60000);
+            controller.getTransportControls().skipToPrevious();
+            waitForStation(prev, 60000);
+        } finally {
+            MediaPlaybackService.sCarForTest = false;
+        }
     }
 }

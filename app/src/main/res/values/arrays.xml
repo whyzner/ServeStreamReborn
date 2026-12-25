@@ -53,4 +53,14 @@
         <item>es</item>
         <item>pl</item>
     </string-array>
+
+    <string-array name="recording_storage_entries">
+        <item>@string/recording_storage_internal</item>
+        <item>@string/recording_storage_sd</item>
+    </string-array>
+    <!-- RecordingStore.INTERNAL, RecordingStore.SD_CARD -->
+    <string-array name="recording_storage_values" translatable="false">
+        <item>internal</item>
+        <item>sdcard</item>
+    </string-array>
 </resources>

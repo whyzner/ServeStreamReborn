@@ -167,4 +167,29 @@
     <string name="metro_set_backup_sub">JSON バックアップと復元</string>
     <string name="metro_set_about_sub">バージョンとライセンス</string>
     <string name="no_app_for_action">この端末にはこの操作ができるアプリがありません。</string>
+
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">録音ファイル</string>
+    <string name="recordings_empty">録音はまだありません。\n\n再生画面の録音ボタンを押すと、聞いている放送を保存します。</string>
+    <string name="recording_delete_confirm">「%1$s」を削除しますか？</string>
+    <string name="recording_delete_failed">この録音は削除できません。</string>
+    <string name="recording_menu">オプション</string>
+    <string name="recording_storage_internal">内部ストレージ</string>
+    <string name="recording_storage_sd">SDカード</string>
+    <string name="pref_recording_storage_title">録音の保存先</string>
+    <string name="station_previous">前の放送局</string>
+    <string name="station_next">次の放送局</string>
+    <string name="record_start">録音</string>
+    <string name="recording_connecting">接続中…</string>
+    <string name="recording_in_progress">録音中</string>
+    <string name="recording_stop">録音を停止</string>
+    <string name="recording_saved">録音を保存しました</string>
+    <string name="recording_saved_interrupted">録音が途中で切れました。それまでに録音した部分は保存しました。</string>
+    <string name="recording_failed">録音できませんでした</string>
+    <string name="recording_failed_connection">放送に接続できません。</string>
+    <string name="recording_failed_storage">ファイルに書き込めません。空き容量またはSDカードを確認してください。</string>
+    <string name="recording_failed_unavailable">この端末では録音できません。</string>
+    <string name="recording_no_sd_card">SDカードが見つからないため、内部ストレージに保存しました。</string>
+    <string name="recording_permission_denied">ミュージックフォルダに保存するにはストレージの権限が必要です。</string>
+    <string name="metro_explore_recordings_sub">録音した放送を聞く</string>
 </resources>

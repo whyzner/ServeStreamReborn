@@ -291,5 +291,29 @@
     <string name="metro_set_backup_sub">Резервная копия JSON</string>
     <string name="metro_set_about_sub">Версия и лицензии</string>
     <string name="no_app_for_action">На этом устройстве нет приложения для этого действия.</string>
-</resources>
 
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">Записи</string>
+    <string name="recordings_empty">Записей пока нет.\n\nНажмите «Запись» на экране воспроизведения, чтобы сохранить передачу, которую вы слушаете.</string>
+    <string name="recording_delete_confirm">Удалить «%1$s»?</string>
+    <string name="recording_delete_failed">Не удалось удалить эту запись.</string>
+    <string name="recording_menu">Параметры</string>
+    <string name="recording_storage_internal">Внутренняя память</string>
+    <string name="recording_storage_sd">SD-карта</string>
+    <string name="pref_recording_storage_title">Сохранять записи в</string>
+    <string name="station_previous">Предыдущая станция</string>
+    <string name="station_next">Следующая станция</string>
+    <string name="record_start">Запись</string>
+    <string name="recording_connecting">Подключение…</string>
+    <string name="recording_in_progress">Идёт запись</string>
+    <string name="recording_stop">Остановить запись</string>
+    <string name="recording_saved">Запись сохранена</string>
+    <string name="recording_saved_interrupted">Запись прервалась. Часть, записанная до этого момента, сохранена.</string>
+    <string name="recording_failed">Не удалось записать</string>
+    <string name="recording_failed_connection">Не удалось подключиться к трансляции.</string>
+    <string name="recording_failed_storage">Не удалось записать файл. Проверьте свободное место или SD-карту.</string>
+    <string name="recording_failed_unavailable">Запись недоступна на этом устройстве.</string>
+    <string name="recording_no_sd_card">SD-карта не найдена, запись сохранена во внутренней памяти.</string>
+    <string name="recording_permission_denied">Для сохранения в папку «Музыка» нужно разрешение на доступ к памяти.</string>
+    <string name="metro_explore_recordings_sub">Слушать записанные передачи</string>
+</resources>

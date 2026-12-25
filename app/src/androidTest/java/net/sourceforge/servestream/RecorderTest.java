@@ -1,0 +1,373 @@
+package net.sourceforge.servestream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.net.Uri;
+import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.preference.PreferenceManager;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import net.sourceforge.servestream.activity.MediaPlayerActivity;
+import net.sourceforge.servestream.activity.RecordingsActivity;
+import net.sourceforge.servestream.bean.UriBean;
+import net.sourceforge.servestream.database.StreamDatabase;
+import net.sourceforge.servestream.preference.PreferenceConstants;
+import net.sourceforge.servestream.recorder.RecordingStore;
+import net.sourceforge.servestream.recorder.RecordingStore.Recording;
+import net.sourceforge.servestream.service.IMediaPlaybackService;
+import net.sourceforge.servestream.service.MediaPlaybackService;
+import net.sourceforge.servestream.transport.TransportFactory;
+import net.sourceforge.servestream.utils.MusicUtils;
+
+import org.junit.After;
+import org.junit.Assume;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/** Records an endless local MP3 broadcast and plays the recording back. */
+@RunWith(AndroidJUnit4.class)
+public class RecorderTest {
+    private static final String NAME = "녹음 시험 Radio";
+
+    private Context ctx;
+    private Broadcast server;
+    private IMediaPlaybackService service;
+    private ServiceConnection connection;
+
+    /** Sends the same ten seconds for ever, a little ahead of real time, like a radio server. */
+    private static final class Broadcast extends Thread {
+        final ServerSocket socket;
+        final byte[] sound;
+
+        Broadcast(byte[] sound) throws Exception {
+            this.sound = sound;
+            socket = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"));
+            setDaemon(true);
+        }
+
+        @Override
+        public void run() {
+            while (!socket.isClosed()) {
+                try {
+                    final Socket s = socket.accept();
+                    Thread t = new Thread(new Runnable() {
+                        public void run() {
+                            serve(s);
+                        }
+                    });
+                    t.setDaemon(true);
+                    t.start();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        private void serve(Socket s) {
+            try {
+                s.getInputStream().read(new byte[4096]);
+                OutputStream out = s.getOutputStream();
+                out.write("HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\nicy-name: Test\r\n\r\n".getBytes("UTF-8"));
+                long start = SystemClock.elapsedRealtime();
+                long sent = 0;
+                int pos = 0;
+                while (true) {
+                    int n = Math.min(4096, sound.length - pos);
+                    out.write(sound, pos, n);
+                    pos = (pos + n) % sound.length;
+                    sent += n;
+                    // 128 kbit/s = 16 bytes a millisecond, five seconds ahead
+                    long ahead = sent / 16 - 5000 - (SystemClock.elapsedRealtime() - start);
+                    if (ahead > 0) SystemClock.sleep(ahead);
+                }
+            } catch (Exception ignored) {
+            } finally {
+                try {
+                    s.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    @Before
+    public void setUp() throws Exception {
+        ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("tone10.mp3");
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bytes.write(buf, 0, n);
+        in.close();
+        server = new Broadcast(bytes.toByteArray());
+        server.start();
+
+        final CountDownLatch connected = new CountDownLatch(1);
+        connection = new ServiceConnection() {
+            public void onServiceConnected(ComponentName name, IBinder binder) {
+                service = IMediaPlaybackService.Stub.asInterface(binder);
+                connected.countDown();
+            }
+
+            public void onServiceDisconnected(ComponentName name) {
+            }
+        };
+        assertTrue(ctx.bindService(new Intent(ctx, MediaPlaybackService.class), connection, Context.BIND_AUTO_CREATE));
+        assertTrue("service did not connect", connected.await(30, TimeUnit.SECONDS));
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        storage(RecordingStore.INTERNAL);
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.stop();
+            }
+        });
+        SystemClock.sleep(1000);
+        ctx.unbindService(connection);
+        server.socket.close();
+        for (Recording r : RecordingStore.list(ctx)) {
+            if (r.name.startsWith(NAME)) RecordingStore.delete(ctx, r);
+        }
+        StreamDatabase db = new StreamDatabase(ctx);
+        for (UriBean u : db.getUris()) {
+            if (NAME.equals(u.getNickname())) db.deleteUri(u);
+        }
+        db.close();
+    }
+
+    private interface Call {
+        void run() throws Exception;
+    }
+
+    private static void onMain(final Call call) throws Exception {
+        final Exception[] error = new Exception[1];
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            public void run() {
+                try {
+                    call.run();
+                } catch (Exception e) {
+                    error[0] = e;
+                }
+            }
+        });
+        if (error[0] != null) throw error[0];
+    }
+
+    private interface Check {
+        boolean ok() throws Exception;
+    }
+
+    private static void await(String what, long ms, Check check) throws Exception {
+        long end = SystemClock.elapsedRealtime() + ms;
+        while (SystemClock.elapsedRealtime() < end) {
+            if (check.ok()) return;
+            SystemClock.sleep(200);
+        }
+        throw new AssertionError("timed out: " + what);
+    }
+
+    private void storage(String where) {
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit()
+                .putString(PreferenceConstants.RECORDING_STORAGE, where).commit();
+    }
+
+    private void open(String address) throws Exception {
+        final long[] list = MusicUtils.storeFile(ctx, address);
+        assertEquals(1, list.length);
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.open(list, 0);
+            }
+        });
+    }
+
+    private void playBroadcast() throws Exception {
+        String address = "http://127.0.0.1:" + server.socket.getLocalPort() + "/live.mp3";
+        StreamDatabase db = new StreamDatabase(ctx);
+        UriBean station = TransportFactory.getTransport("http").createUri(Uri.parse(address));
+        station.setNickname(NAME);
+        db.saveUri(station);
+        db.close();
+        open(address);
+        await("the broadcast plays", 40000, new Check() {
+            public boolean ok() throws Exception {
+                return service.isPlaying() && service.position() > 500;
+            }
+        });
+    }
+
+    private void startRecording() throws Exception {
+        assertTrue(service.canRecord());
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.startRecording();
+            }
+        });
+        await("the file starts to fill", 40000, new Check() {
+            public boolean ok() throws Exception {
+                return service.getRecordingStart() > 0;
+            }
+        });
+    }
+
+    private void awaitEnd() throws Exception {
+        await("the recording ends", 10000, new Check() {
+            public boolean ok() throws Exception {
+                return !service.isRecording();
+            }
+        });
+    }
+
+    private Recording newest() {
+        for (Recording r : RecordingStore.list(ctx)) {
+            if (r.name.startsWith(NAME)) return r;
+        }
+        return null;
+    }
+
+    private void shot(String name) throws Exception {
+        SystemClock.sleep(2000);
+        ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("screencap -p /sdcard/Download/" + name + ".png");
+        FileInputStream in = new FileInputStream(pfd.getFileDescriptor());
+        byte[] buf = new byte[1024];
+        while (in.read(buf) > 0) { }
+        in.close();
+        pfd.close();
+    }
+
+    private Activity show(Class<?> screen) {
+        return InstrumentationRegistry.getInstrumentation().startActivitySync(
+                new Intent(ctx, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    private void recordAndCheck(boolean sd) throws Exception {
+        playBroadcast();
+        startRecording();
+        Activity player = show(MediaPlayerActivity.class);
+        shot(sd ? "recording_player_sd" : "recording_player");
+        player.finish();
+        SystemClock.sleep(3000);
+        // pausing the player does not end the recording
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.pause();
+            }
+        });
+        SystemClock.sleep(3000);
+        assertTrue("the recording ended when the player was paused", service.isRecording());
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.stopRecording();
+            }
+        });
+        awaitEnd();
+
+        final Recording r = newest();
+        assertNotNull("the recording is not in the list", r);
+        assertTrue(r.name, r.name.endsWith(".mp3"));
+        assertTrue("size " + r.size, r.size > 6000 * 16);
+        assertEquals("storage", sd, r.onSdCard);
+        Activity list = show(RecordingsActivity.class);
+        shot(sd ? "recordings_sd" : "recordings_list");
+        list.finish();
+
+        open(r.playUri());
+        await("the recording plays", 20000, new Check() {
+            public boolean ok() throws Exception {
+                return service.isPlaying() && service.position() > 500 && service.duration() > 5000;
+            }
+        });
+        assertFalse("a file must not offer recording", service.canRecord());
+
+        assertTrue("delete", RecordingStore.delete(ctx, r));
+        assertTrue("still listed after deleting", newest() == null);
+    }
+
+    @Test
+    public void recordsPlaysAndDeletes() throws Exception {
+        storage(RecordingStore.INTERNAL);
+        recordAndCheck(false);
+    }
+
+    @Test
+    public void recordsToTheSdCard() throws Exception {
+        Assume.assumeTrue("no SD card here", RecordingStore.hasSdCard(ctx));
+        storage(RecordingStore.SD_CARD);
+        recordAndCheck(true);
+    }
+
+    /** Every look brings its own station and record icons (light and dark, and the two Metros, share a set). */
+    @Test
+    public void buttonsInEveryTheme() throws Exception {
+        playBroadcast();
+        String[][] looks = {{"light", "material"}, {"dark", "material"}, {"classic", "classic"},
+                {"metro_dark", "metro"}, {"metro_light", "metro"}};
+        int[] attrs = {R.attr.ic_station_prev, R.attr.ic_station_next, R.attr.ic_record, R.attr.ic_record_stop};
+        try {
+            for (final String[] look : looks) {
+                theme(look[0]);
+                final Activity player = show(MediaPlayerActivity.class);
+                for (int a : attrs) {
+                    String icon = ctx.getResources().getResourceEntryName(
+                            net.sourceforge.servestream.utils.Utils.getThemedIcon(player, a));
+                    assertTrue(look[0] + ": " + icon, icon.endsWith("_" + look[1]));
+                }
+                await("record button in " + look[0], 10000, new Check() {
+                    public boolean ok() {
+                        return player.findViewById(R.id.record_button).isShown();
+                    }
+                });
+                shot("buttons_" + look[0]);
+                player.finish();
+                SystemClock.sleep(800);
+            }
+        } finally {
+            theme("light");
+        }
+    }
+
+    private void theme(final String value) throws Exception {
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit()
+                .putString(net.sourceforge.servestream.utils.AppearanceSettings.KEY_THEME, value).commit();
+        onMain(new Call() {
+            public void run() {
+                net.sourceforge.servestream.utils.AppearanceSettings.applyTheme(value);
+            }
+        });
+    }
+
+    @Test
+    public void openingSomethingElseEndsTheRecording() throws Exception {
+        playBroadcast();
+        startRecording();
+        SystemClock.sleep(3000);
+        open("http://127.0.0.1:" + server.socket.getLocalPort() + "/other.mp3");
+        awaitEnd();
+        assertNotNull("what was recorded until then is kept", newest());
+    }
+}

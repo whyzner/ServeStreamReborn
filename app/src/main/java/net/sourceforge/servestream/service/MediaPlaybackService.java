@@ -121,6 +121,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final String META_RETRIEVED = "net.sourceforge.servestream.meta_retrieved";
     public static final String ART_CHANGED = "net.sourceforge.servestream.artchanged";
     public static final String QUEUE_CHANGED = "net.sourceforge.servestream.queuechanged";
+    /** A recording started, began to fill its file or ended ("finished", "saved", "result", "name"). */
+    public static final String RECORDING_CHANGED = "net.sourceforge.servestream.recordingchanged";
     private static final String AVRCP_PLAYSTATE_CHANGED = "com.android.music.playstatechanged";
     private static final String AVRCP_META_CHANGED = "com.android.music.metachanged";
     
@@ -134,6 +136,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final String CMDNAME = "command";
     public static final String CMDTOGGLEPAUSE = "togglepause";
     public static final String CMDSTOP = "stop";
+    public static final String CMDSTOPRECORDING = "stoprecording";
     public static final String CMDPAUSE = "pause";
     public static final String CMDPLAY = "play";
     public static final String CMDPREVIOUS = "previous";
@@ -461,9 +464,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             String action = intent.getAction();
             String cmd = intent.getStringExtra("command");
             if (CMDNEXT.equals(cmd) || NEXT_ACTION.equals(action)) {
-                userNext();
+                gotoNext(true);
             } else if (CMDPREVIOUS.equals(cmd) || PREVIOUS_ACTION.equals(action)) {
-                userPrev();
+                prev();
             } else if (CMDTOGGLEPAUSE.equals(cmd) || TOGGLEPAUSE_ACTION.equals(action)) {
             	if (intent.getBooleanExtra("from_connectivity_receiver", false)) {
             		// the network is back: resume only what a network drop paused, and
@@ -500,6 +503,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             } else if (CMDPLAY.equals(cmd)) {
                 play();
             } else if (CMDSTOP.equals(cmd)) {
+                stopRecording();
                 pause(true);
                 mPausedByTransientLossOfFocus = false;
                 seek(0);
@@ -524,9 +528,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 //MusicUtils.debugLog("onStartCommand " + action + " / " + cmd);
 
                 if (CMDNEXT.equals(cmd) || NEXT_ACTION.equals(action)) {
-                    userNext();
+                    gotoNext(true);
                 } else if (CMDPREVIOUS.equals(cmd) || PREVIOUS_ACTION.equals(action)) {
-                    userPrev();
+                    prev();
                 } else if (CMDTOGGLEPAUSE.equals(cmd) || TOGGLEPAUSE_ACTION.equals(action)) {
                     if (intent.getBooleanExtra("from_connectivity_receiver", false)) {
                         // resume only what a network drop paused (see the receiver above)
@@ -562,6 +566,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 } else if (CMDPLAY.equals(cmd)) {
                     play();
                 } else if (CMDSTOP.equals(cmd)) {
+                    stopRecording();
                     pause(true);
                     mPausedByTransientLossOfFocus = false;
                     seek(0);
@@ -591,16 +596,27 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             mPausedByTransientLossOfFocus = false;
         }
 
+        // Android Auto has no room for separate station buttons: there (and only
+        // there) the skip buttons move through the saved stations. Everywhere
+        // else they skip tracks, and stations are switched with their own buttons.
         @Override
         public void onSkipToNext() {
             if (mPlayer == null) return;
-            userNext();
+            if (skipCameFromCar()) {
+                userNext();
+            } else {
+                gotoNext(true);
+            }
         }
 
         @Override
         public void onSkipToPrevious() {
             if (mPlayer == null) return;
-            userPrev();
+            if (skipCameFromCar()) {
+                userPrev();
+            } else {
+                prev();
+            }
         }
 
         @Override
@@ -636,6 +652,30 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             return true;
         }
         return mCarBrowserSeenAt != 0 && SystemClock.elapsedRealtime() - mCarBrowserSeenAt < 60000;
+    }
+
+    /** Set by the device tests, which cannot be Android Auto. */
+    public static volatile boolean sCarForTest;
+
+    /** True when the skip button that is being handled was pressed in Android Auto. */
+    private boolean skipCameFromCar() {
+        if (sCarForTest) {
+            return true;
+        }
+        try {
+            androidx.media.MediaSessionManager.RemoteUserInfo who = mediaSession.getCurrentControllerInfo();
+            String name = who != null ? who.getPackageName() : null;
+            if (ANDROID_AUTO_PACKAGE.equals(name)) {
+                return true;
+            }
+            if (name == null || androidx.media.MediaSessionManager.RemoteUserInfo.LEGACY_CONTROLLER.equals(name)) {
+                // Android 5 - 6 do not say who pressed the button
+                return isInCar();
+            }
+        } catch (RuntimeException e) {
+            Log.w(LOGTAG, "could not tell where a skip came from", e);
+        }
+        return false;
     }
 
     private static boolean isBrowserIntent(Intent intent) {
@@ -675,14 +715,14 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
     private DetermineActionTask mStationTask;
 
-    /** Next button: next track, or the next saved station while a single station plays. */
+    /** Android Auto's next button: next track, or the next saved station while a single station plays. */
     public void userNext() {
         if (!switchStation(1)) {
             gotoNext(true);
         }
     }
 
-    /** Previous button: previous track, or the previous saved station while a single station plays. */
+    /** Android Auto's previous button: previous track, or the previous saved station while a single station plays. */
     public void userPrev() {
         if (!switchStation(-1)) {
             prev();
@@ -694,37 +734,46 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      * through the saved station list in its on-screen order, wrapping around.
      * Returns false when the queue holds a real playlist or nothing saved is playing.
      */
-    private boolean switchStation(int direction) {
-        if (mPlayListLen > 1) {
-            return false;
-        }
-        UriBean current = net.sourceforge.servestream.utils.StationImages.findStation(this, getMediaUri());
-        if (current == null) {
-            return false;
-        }
-        List<UriBean> stations;
-        StreamDatabase db = new StreamDatabase(this);
-        try {
-            stations = db.getUris();
-        } finally {
-            db.close();
-        }
-        if (stations.size() < 2) {
-            return false;
-        }
-        int index = -1;
-        for (int i = 0; i < stations.size(); i++) {
-            if (stations.get(i).getId() == current.getId()) {
-                index = i;
-                break;
-            }
-        }
+    public boolean switchStation(int direction) {
+        List<UriBean> stations = new ArrayList<UriBean>();
+        int index = stationIndex(stations);
         if (index < 0) {
             return false;
         }
         int size = stations.size();
         playStation(stations.get(((index + direction) % size + size) % size));
         return true;
+    }
+
+    /** True when the station buttons have somewhere to go: one saved station plays and there are others. */
+    public boolean canSwitchStation() {
+        return stationIndex(new ArrayList<UriBean>()) >= 0;
+    }
+
+    /** Fills in the saved stations and returns the place of the one that plays, or -1. */
+    private int stationIndex(List<UriBean> out) {
+        if (mPlayListLen > 1) {
+            return -1;
+        }
+        UriBean current = net.sourceforge.servestream.utils.StationImages.findStation(this, getMediaUri());
+        if (current == null) {
+            return -1;
+        }
+        StreamDatabase db = new StreamDatabase(this);
+        try {
+            out.addAll(db.getUris());
+        } finally {
+            db.close();
+        }
+        if (out.size() < 2) {
+            return -1;
+        }
+        for (int i = 0; i < out.size(); i++) {
+            if (out.get(i).getId() == current.getId()) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** Opens a saved station the same way tapping it in the app's list does. */
@@ -762,6 +811,251 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     }
                 });
         mStationTask.execute();
+    }
+
+    // ---- recording ------------------------------------------------------------
+
+    private static final int RECORDING_STATUS = 3;
+    private static final int RECORDING_RESULT_STATUS = 4;
+
+    private net.sourceforge.servestream.recorder.Recorder mRecorder;
+    private boolean mDestroyed;
+
+    /** The address the player has open, when it is a broadcast or a file on the network. */
+    private String recordingSource() {
+        String path;
+        synchronized (this) {
+            path = mFileToPlay != null ? mFileToPlay : getMediaUri();
+        }
+        if (path == null) {
+            return null;
+        }
+        String lower = path.toLowerCase(java.util.Locale.US);
+        if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("mms://")
+                || lower.startsWith("mmsh://") || lower.startsWith("mmst://") || lower.startsWith("rtsp://")
+                || lower.startsWith("rtmp://") || lower.startsWith("rtmps://")
+                || lower.startsWith("rtmpt://") || lower.startsWith("rtmpts://")) {
+            return path;
+        }
+        return null;
+    }
+
+    public boolean canRecord() {
+        return recordingSource() != null;
+    }
+
+    public boolean isRecording() {
+        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+        return recorder != null && recorder.isActive();
+    }
+
+    /** SystemClock.elapsedRealtime() at which the file started to fill; 0 while it connects or when nothing is recorded. */
+    public long getRecordingStart() {
+        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+        return recorder != null && recorder.isActive() ? recorder.startedAt() : 0;
+    }
+
+    /**
+     * Records the broadcast that is playing, over a connection of its own:
+     * the system player does not hand out what it receives. The recording
+     * goes on while the player is paused and ends when it is stopped, when
+     * another station or track is opened, or when playback is closed.
+     */
+    public void startRecording() {
+        if (mDestroyed || isRecording()) {
+            return;
+        }
+        String source = recordingSource();
+        if (source == null) {
+            return;
+        }
+        if (source.toLowerCase(java.util.Locale.US).startsWith("mms://")) {
+            source = "mmsh://" + source.substring("mms://".length());
+        }
+
+        String name = null;
+        try {
+            UriBean station = net.sourceforge.servestream.utils.StationImages.findStation(this, getMediaUri());
+            if (station != null) {
+                name = station.getNickname();
+            }
+        } catch (RuntimeException e) {
+            Log.w(LOGTAG, "could not look up the station name", e);
+        }
+        if (name == null || name.trim().length() == 0) {
+            name = getTrackName();
+        }
+        if (name == null || name.trim().length() == 0 || name.equals(Media.UNKNOWN_STRING)) {
+            name = Uri.parse(source).getHost();
+        }
+
+        // keep running without the app on screen, and in the foreground also while paused
+        net.sourceforge.servestream.utils.ServiceStarter.startServiceSafely(this,
+                new Intent(this, MediaPlaybackService.class));
+        if (!isPlaying()) {
+            mDelayedStopHandler.removeCallbacksAndMessages(null);
+            updateNotification(false);
+        }
+
+        mRecorder = new net.sourceforge.servestream.recorder.Recorder(this,
+                net.sourceforge.servestream.utils.URLUtils.encodeURL(source),
+                "ServeStream/" + net.sourceforge.servestream.BuildConfig.VERSION_NAME,
+                name, getAudioId(), mRecorderListener);
+        mRecorder.start();
+        updateRecordingNotification();
+        notifyRecordingChanged(null);
+    }
+
+    public void stopRecording() {
+        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+        if (recorder != null) {
+            recorder.stop();
+        }
+    }
+
+    private final net.sourceforge.servestream.recorder.Recorder.Listener mRecorderListener =
+            new net.sourceforge.servestream.recorder.Recorder.Listener() {
+        @Override
+        public void onRecorderChanged(net.sourceforge.servestream.recorder.Recorder recorder) {
+            if (recorder != mRecorder) {
+                return;
+            }
+            if (recorder.isActive()) {
+                if (!mDestroyed) {
+                    updateRecordingNotification();
+                    notifyRecordingChanged(null);
+                }
+                return;
+            }
+            mRecorder = null;
+            updateRecordingNotification();
+            showRecordingResult(recorder);
+            notifyRecordingChanged(recorder);
+            if (mDestroyed || isPlaying()) {
+                return;
+            }
+            // nothing holds the service in the foreground any more, unless a station is being opened
+            if (mPausedByTransientLossOfFocus) {
+                stopForeground(false);
+            } else if (mFileToPlay == null || mPlayer == null || mPlayer.isInitialized()) {
+                gotoIdleState();
+            }
+        }
+    };
+
+    private void notifyRecordingChanged(net.sourceforge.servestream.recorder.Recorder finished) {
+        Intent i = new Intent(RECORDING_CHANGED);
+        i.putExtra("recording", isRecording());
+        if (finished != null) {
+            i.putExtra("finished", true);
+            i.putExtra("saved", finished.saved());
+            i.putExtra("result", finished.result());
+            i.putExtra("name", finished.name());
+            i.putExtra("fellback", finished.fellBack());
+        }
+        sendBroadcast(i);
+    }
+
+    private PendingIntent recordingContentIntent(Class<?> activity, int requestCode) {
+        Intent intent = new Intent(this, activity)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(this, requestCode, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private void cancelRecordingNotification() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(RECORDING_STATUS);
+            }
+        } catch (RuntimeException e) {
+            Log.w(LOGTAG, "could not remove the recording notification", e);
+        }
+    }
+
+    /** Its own notification: the time recorded so far and a button that stops the recording. */
+    private void updateRecordingNotification() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            return;
+        }
+        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+        try {
+            if (recorder == null || !recorder.isActive()) {
+                nm.cancel(RECORDING_STATUS);
+                return;
+            }
+            ensureNotificationChannel();
+            boolean running = recorder.state() == net.sourceforge.servestream.recorder.Recorder.RECORDING;
+            androidx.core.app.NotificationCompat.Builder builder =
+                    new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(getString(running ? R.string.recording_in_progress : R.string.recording_connecting))
+                    .setContentText(recorder.station())
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(running)
+                    .setUsesChronometer(running)
+                    .setContentIntent(recordingContentIntent(MediaPlayerActivity.class, 5))
+                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.recording_stop),
+                            createPendingIntent(4, CMDSTOPRECORDING));
+            if (running) {
+                builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recorder.startedAt()));
+            }
+            nm.notify(RECORDING_STATUS, builder.build());
+        } catch (RuntimeException e) {
+            Log.w(LOGTAG, "could not update the recording notification", e);
+        }
+    }
+
+    /** Tells where the recording went, or why there is none. */
+    private void showRecordingResult(net.sourceforge.servestream.recorder.Recorder recorder) {
+        String title;
+        String text;
+        int result = recorder.result();
+        if (recorder.saved()) {
+            boolean whole = result == net.sourceforge.servestream.recorder.Recorder.RESULT_STOPPED
+                    || result == net.sourceforge.servestream.recorder.Recorder.RESULT_ENDED;
+            title = getString(whole ? R.string.recording_saved : R.string.recording_saved_interrupted);
+            text = recorder.name() + "\n" + getString(recorder.onSdCard()
+                    ? R.string.recording_storage_sd : R.string.recording_storage_internal)
+                    + " \u203A " + net.sourceforge.servestream.recorder.RecordingStore.folderName(this, recorder.onSdCard());
+            if (recorder.fellBack()) {
+                text += "\n" + getString(R.string.recording_no_sd_card);
+            }
+        } else if (result == net.sourceforge.servestream.recorder.Recorder.RESULT_NO_STORAGE) {
+            title = getString(R.string.recording_failed);
+            text = getString(R.string.recording_failed_storage);
+        } else if (result == net.sourceforge.servestream.recorder.Recorder.RESULT_UNAVAILABLE) {
+            title = getString(R.string.recording_failed);
+            text = getString(R.string.recording_failed_unavailable);
+        } else if (result == net.sourceforge.servestream.recorder.Recorder.RESULT_NO_CONNECTION
+                || result == net.sourceforge.servestream.recorder.Recorder.RESULT_INTERRUPTED) {
+            title = getString(R.string.recording_failed);
+            text = getString(R.string.recording_failed_connection);
+        } else {
+            return; // stopped before anything was recorded
+        }
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            return;
+        }
+        try {
+            ensureNotificationChannel();
+            androidx.core.app.NotificationCompat.Builder builder =
+                    new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+                    .setAutoCancel(true)
+                    .setContentIntent(recordingContentIntent(
+                            net.sourceforge.servestream.activity.RecordingsActivity.class, 6));
+            nm.notify(RECORDING_RESULT_STATUS, builder.build());
+        } catch (RuntimeException e) {
+            Log.w(LOGTAG, "could not show the recording result", e);
+        }
     }
 
     private void setErrorStatus(String message) {
@@ -934,6 +1228,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public void onCreate() {
         super.onCreate();
 
+        // left behind when the app was killed while it recorded
+        cancelRecordingNotification();
+
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {
             mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ServeStream:playback");
@@ -1065,6 +1362,13 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
     @Override
     public void onDestroy() {
+        mDestroyed = true;
+        net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+        if (recorder != null) {
+            // close the file before the process may go away
+            recorder.stopAndWait(1500);
+        }
+        cancelRecordingNotification();
         mMediaplayerHandler.removeMessages(WAKELOCK_REFRESH);
         if (mWakeLock != null && mWakeLock.isHeld()) {
             mWakeLock.release();
@@ -1384,12 +1688,12 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                         updateNotification(true);
                     }
                 }
+            } else if (CMDSTOPRECORDING.equals(cmd)) {
+                stopRecording();
             } else if (CMDNEXT.equals(cmd) || NEXT_ACTION.equals(action)) {
-                userNext();
+                gotoNext(true);
             } else if (CMDPREVIOUS.equals(cmd) || PREVIOUS_ACTION.equals(action)) {
-                if (switchStation(-1)) {
-                    // a single radio station: previous saved station
-                } else if (position() < 2000) {
+                if (position() < 2000) {
                     prev();
                 } else {
                     seek(0);
@@ -1413,6 +1717,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             } else if (CMDPLAY.equals(cmd)) {
                 play();
             } else if (CMDSTOP.equals(cmd)) {
+                stopRecording();
                 pause(true);
                 mPausedByTransientLossOfFocus = false;
                 seek(0);
@@ -1461,7 +1766,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         // Take a snapshot of the current playlist
         saveQueue(true);
         
-        if (isPlaying() || mPausedByTransientLossOfFocus) {
+        if (isPlaying() || mPausedByTransientLossOfFocus || isRecording()) {
             // something is currently playing, or will be playing once 
             // an in-progress action requesting audio focus ends, so don't stop the service now.
             return true;
@@ -1486,7 +1791,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         public void handleMessage(Message msg) {
             // Check again to make sure nothing is playing right now
             if (isPlaying() || mPausedByTransientLossOfFocus || mServiceInUse
-                    || mMediaplayerHandler.hasMessages(TRACK_ENDED)) {
+                    || mMediaplayerHandler.hasMessages(TRACK_ENDED) || isRecording()) {
                 return;
             }
             // save the queue again, because it might have changed
@@ -1504,6 +1809,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      */
     public void closeExternalStorageFiles(String storagePath) {
         // stop playback and clean up if the SD card is going to be unmounted.
+        stopRecording();
         stop(true);
         notifyChange(QUEUE_CHANGED);
         notifyChange(META_CHANGED);
@@ -1562,6 +1868,14 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      * or that the play-state changed (paused/resumed).
      */
     private void notifyChange(String what) {
+
+        if (META_CHANGED.equals(what) || QUEUE_CHANGED.equals(what)) {
+            // a recording belongs to one broadcast: another station or track ends it
+            net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
+            if (recorder != null && recorder.isActive() && recorder.trackId() != getAudioId()) {
+                recorder.stop();
+            }
+        }
 
         Intent i = new Intent(what);
         i.putExtra("id", Long.valueOf(getAudioId()));
@@ -2157,6 +2471,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      * Stops playback.
      */
     public void stop() {
+        stopRecording();
         stop(true);
     }
 
@@ -2171,7 +2486,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 mPlayer.pause();
                 mIsSupposedToBePlaying = false;
                 updateWakeLock();
-                if (mKeepForegroundOnPause) {
+                if (mKeepForegroundOnPause || isRecording()) {
+                    // a recording goes on while the player is paused and needs the service in the foreground
                     updateNotification(true);
                 } else if (remove_status_icon) {
                     gotoIdleState();
@@ -2354,6 +2670,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     }
     
     private void gotoIdleState() {
+        if (isRecording()) {
+            // the recording keeps the service in the foreground; it goes idle when the file is closed
+            mDelayedStopHandler.removeCallbacksAndMessages(null);
+            return;
+        }
         mDelayedStopHandler.removeCallbacksAndMessages(null);
         Message msg = mDelayedStopHandler.obtainMessage();
         mDelayedStopHandler.sendMessageDelayed(msg, IDLE_DELAY);
@@ -2770,10 +3091,31 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             mService.get().play();
         }
         public void prev() {
-            mService.get().userPrev();
+            mService.get().prev();
         }
         public void next() {
-            mService.get().userNext();
+            mService.get().gotoNext(true);
+        }
+        public boolean switchStation(int direction) {
+            return mService.get().switchStation(direction);
+        }
+        public boolean canSwitchStation() {
+            return mService.get().canSwitchStation();
+        }
+        public boolean canRecord() {
+            return mService.get().canRecord();
+        }
+        public void startRecording() {
+            mService.get().startRecording();
+        }
+        public void stopRecording() {
+            mService.get().stopRecording();
+        }
+        public boolean isRecording() {
+            return mService.get().isRecording();
+        }
+        public long getRecordingStart() {
+            return mService.get().getRecordingStart();
         }
         public String getTrackName() {
             return mService.get().getTrackName();

@@ -1,0 +1,333 @@
+/*
+ * ServeStream: A HTTP stream browser/player for Android
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package net.sourceforge.servestream.activity;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.RemoteException;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.app.ActivityCompat;
+
+import net.sourceforge.servestream.R;
+import net.sourceforge.servestream.recorder.Recorder;
+import net.sourceforge.servestream.recorder.RecordingStore;
+import net.sourceforge.servestream.service.IMediaPlaybackService;
+import net.sourceforge.servestream.service.MediaPlaybackService;
+import net.sourceforge.servestream.utils.MusicUtils;
+import net.sourceforge.servestream.utils.Utils;
+
+/**
+ * A row of the player: previous station, record, next station. The skip
+ * buttons of the player move through the tracks of a playlist; saved
+ * stations are switched here.
+ *
+ * The station buttons show while one saved station plays and there are other
+ * saved stations; the record button shows while a broadcast from the network
+ * plays (or is being recorded). The row is not there when neither applies.
+ *
+ * Used by the player screen and by the Metro "now playing" page, which put it
+ * into their own layouts.
+ */
+public final class PlayerExtras {
+    private static final String TAG = "PlayerExtras";
+
+    /** Android 6 - 9: the storage permission for Music on the internal storage. */
+    public static final int REQUEST_RECORDING_PERMISSION = 71;
+
+    private final Activity mActivity;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private View mRow;
+    private ImageButton mPrevious;
+    private ImageButton mNext;
+    private ImageButton mRecord;
+    private View mRecordGroup;
+    private TextView mRecordLabel;
+    private int mRecordIcon;
+    private IMediaPlaybackService mService;
+    private boolean mStarted;
+    private boolean mRecording;
+    private long mRecordingStart;
+
+    private final BroadcastReceiver mListener = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            update();
+            if (MediaPlaybackService.RECORDING_CHANGED.equals(intent.getAction())) {
+                showResult(intent);
+            }
+        }
+    };
+
+    private final Runnable mTick = new Runnable() {
+        @Override
+        public void run() {
+            IMediaPlaybackService service = mService;
+            if (!mRecording || service == null) {
+                return;
+            }
+            try {
+                // it may have started to fill its file, or ended, since the last look
+                mRecording = service.isRecording();
+                mRecordingStart = service.getRecordingStart();
+            } catch (RemoteException | RuntimeException e) {
+                mRecording = false;
+            }
+            showRecordLabel();
+            if (mRecording) {
+                mHandler.postDelayed(this, 1000);
+            }
+        }
+    };
+
+    /**
+     * @param parent a vertical layout of the player, or null (no row then)
+     * @param index  where in that layout the row goes
+     */
+    public PlayerExtras(Activity activity, ViewGroup parent, int index) {
+        mActivity = activity;
+        if (activity == null || parent == null) {
+            return;
+        }
+        mRow = LayoutInflater.from(activity).inflate(R.layout.player_extra_row, parent, false);
+        parent.addView(mRow, Math.max(0, Math.min(index, parent.getChildCount())));
+        mPrevious = (ImageButton) mRow.findViewById(R.id.prev_station_button);
+        mNext = (ImageButton) mRow.findViewById(R.id.next_station_button);
+        mRecord = (ImageButton) mRow.findViewById(R.id.record_button);
+        mRecordGroup = mRow.findViewById(R.id.record_group);
+        mRecordLabel = (TextView) mRow.findViewById(R.id.record_label);
+        mPrevious.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                switchStation(-1);
+            }
+        });
+        mNext.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                switchStation(1);
+            }
+        });
+        mRecord.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleRecording();
+            }
+        });
+        showRecordLabel();
+    }
+
+    /** The screen became visible: follow the player service from now on. */
+    public void onStart() {
+        if (mRow == null || mStarted) {
+            return;
+        }
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(MediaPlaybackService.META_CHANGED);
+        filter.addAction(MediaPlaybackService.QUEUE_CHANGED);
+        filter.addAction(MediaPlaybackService.RECORDING_CHANGED);
+        net.sourceforge.servestream.utils.Compat.register(mActivity, mListener, filter);
+        mStarted = true;
+        update();
+    }
+
+    /** The screen is gone: let go of the service. */
+    public void onStop() {
+        mHandler.removeCallbacks(mTick);
+        mService = null;
+        if (mStarted) {
+            mStarted = false;
+            try {
+                mActivity.unregisterReceiver(mListener);
+            } catch (IllegalArgumentException e) {
+                // was not registered
+            }
+        }
+    }
+
+    /** The service the row asks and tells; may be given again and again. */
+    public void setService(IMediaPlaybackService service) {
+        if (service == mService) {
+            return;
+        }
+        mService = service;
+        update();
+    }
+
+    /** The answer to the storage permission that the record button asked for. */
+    public void onPermissionResult(boolean granted) {
+        if (mRow == null) {
+            return;
+        }
+        if (granted) {
+            startRecording();
+        } else {
+            Toast.makeText(mActivity, R.string.recording_permission_denied, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Another track or station, a recording started or ended. */
+    private void update() {
+        if (mRow == null) {
+            return;
+        }
+        boolean stations = false;
+        boolean record = false;
+        boolean recording = false;
+        long start = 0;
+        IMediaPlaybackService service = mService;
+        if (service != null) {
+            try {
+                stations = service.canSwitchStation();
+                recording = service.isRecording();
+                record = recording || service.canRecord();
+                start = service.getRecordingStart();
+            } catch (RemoteException | RuntimeException e) {
+                Log.w(TAG, "could not ask the player service", e);
+            }
+        }
+        mRecording = recording;
+        mRecordingStart = start;
+        mPrevious.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
+        mNext.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
+        mRecordGroup.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
+        mRow.setVisibility(stations || record ? View.VISIBLE : View.GONE);
+        showRecordLabel();
+        mHandler.removeCallbacks(mTick);
+        if (recording && mStarted) {
+            mHandler.postDelayed(mTick, 1000);
+        }
+    }
+
+    private void showRecordLabel() {
+        if (mRecord == null) {
+            return;
+        }
+        String text;
+        String description;
+        if (!mRecording) {
+            text = mActivity.getString(R.string.record_start);
+            description = mActivity.getString(R.string.record_start);
+        } else if (mRecordingStart <= 0) {
+            text = mActivity.getString(R.string.recording_connecting);
+            description = mActivity.getString(R.string.recording_stop);
+        } else {
+            long seconds = Math.max(0, (SystemClock.elapsedRealtime() - mRecordingStart) / 1000);
+            text = MusicUtils.makeTimeString(mActivity, seconds);
+            description = mActivity.getString(R.string.recording_stop);
+        }
+        mRecordLabel.setText(text);
+        // each look has its own record and stop signs
+        int icon = Utils.getThemedIcon(mActivity, mRecording ? R.attr.ic_record_stop : R.attr.ic_record);
+        if (icon != mRecordIcon) {
+            mRecordIcon = icon;
+            mRecord.setImageResource(icon);
+        }
+        mRecord.setContentDescription(description);
+    }
+
+    private void switchStation(int direction) {
+        IMediaPlaybackService service = mService;
+        if (service == null) {
+            return;
+        }
+        try {
+            service.switchStation(direction);
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "could not switch the station", e);
+        }
+    }
+
+    private void toggleRecording() {
+        IMediaPlaybackService service = mService;
+        if (service == null) {
+            return;
+        }
+        boolean recording;
+        try {
+            recording = service.isRecording();
+            if (recording) {
+                service.stopRecording();
+                return;
+            }
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "could not stop the recording", e);
+            return;
+        }
+        if (RecordingStore.needsPermission(mActivity)) {
+            // the answer comes to the activity (onPermissionResult)
+            ActivityCompat.requestPermissions(mActivity,
+                    new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE }, REQUEST_RECORDING_PERMISSION);
+            return;
+        }
+        startRecording();
+    }
+
+    private void startRecording() {
+        IMediaPlaybackService service = mService;
+        if (service == null) {
+            return;
+        }
+        try {
+            service.startRecording();
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "could not start the recording", e);
+        }
+    }
+
+    /** Says in the app what the notification says: where the recording went, or why there is none. */
+    private void showResult(Intent intent) {
+        if (!intent.getBooleanExtra("finished", false)) {
+            return;
+        }
+        int result = intent.getIntExtra("result", Recorder.RESULT_STOPPED);
+        String message;
+        if (intent.getBooleanExtra("saved", false)) {
+            boolean whole = result == Recorder.RESULT_STOPPED || result == Recorder.RESULT_ENDED;
+            message = mActivity.getString(whole ? R.string.recording_saved : R.string.recording_saved_interrupted)
+                    + "\n" + intent.getStringExtra("name");
+            if (intent.getBooleanExtra("fellback", false)) {
+                message += "\n" + mActivity.getString(R.string.recording_no_sd_card);
+            }
+        } else if (result == Recorder.RESULT_NO_STORAGE) {
+            message = mActivity.getString(R.string.recording_failed) + "\n"
+                    + mActivity.getString(R.string.recording_failed_storage);
+        } else if (result == Recorder.RESULT_UNAVAILABLE) {
+            message = mActivity.getString(R.string.recording_failed) + "\n"
+                    + mActivity.getString(R.string.recording_failed_unavailable);
+        } else if (result == Recorder.RESULT_NO_CONNECTION || result == Recorder.RESULT_INTERRUPTED) {
+            message = mActivity.getString(R.string.recording_failed) + "\n"
+                    + mActivity.getString(R.string.recording_failed_connection);
+        } else {
+            return;
+        }
+        Toast.makeText(mActivity, message, Toast.LENGTH_LONG).show();
+    }
+}

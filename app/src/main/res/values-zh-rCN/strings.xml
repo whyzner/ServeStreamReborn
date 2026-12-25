@@ -167,4 +167,29 @@
     <string name="metro_set_backup_sub">JSON 备份与恢复</string>
     <string name="metro_set_about_sub">版本与许可</string>
     <string name="no_app_for_action">此设备上没有可执行此操作的应用。</string>
+
+    <!-- recordings, station buttons -->
+    <string name="recordings_label">录音文件</string>
+    <string name="recordings_empty">还没有录音。\n\n在播放界面按“录音”即可保存正在收听的广播。</string>
+    <string name="recording_delete_confirm">要删除“%1$s”吗？</string>
+    <string name="recording_delete_failed">无法删除此录音。</string>
+    <string name="recording_menu">选项</string>
+    <string name="recording_storage_internal">内部存储</string>
+    <string name="recording_storage_sd">SD 卡</string>
+    <string name="pref_recording_storage_title">录音保存位置</string>
+    <string name="station_previous">上一个电台</string>
+    <string name="station_next">下一个电台</string>
+    <string name="record_start">录音</string>
+    <string name="recording_connecting">正在连接…</string>
+    <string name="recording_in_progress">正在录音</string>
+    <string name="recording_stop">停止录音</string>
+    <string name="recording_saved">录音已保存</string>
+    <string name="recording_saved_interrupted">录音中途中断。中断前录下的部分已保存。</string>
+    <string name="recording_failed">无法录音</string>
+    <string name="recording_failed_connection">无法连接到该广播。</string>
+    <string name="recording_failed_storage">无法写入文件。请检查剩余空间或 SD 卡。</string>
+    <string name="recording_failed_unavailable">此设备无法录音。</string>
+    <string name="recording_no_sd_card">未找到 SD 卡，已保存到内部存储。</string>
+    <string name="recording_permission_denied">保存到“音乐”文件夹需要存储权限。</string>
+    <string name="metro_explore_recordings_sub">收听已录制的广播</string>
 </resources>
