@@ -713,7 +713,6 @@ int MediaPlayer::initAudioTrack(int sampleRateInHz, int channelConfig, int fromT
 
 void MediaPlayer::writeAudio(int16_t *samples, int frame_size_ptr, int fromThread)
 {
-	__android_log_write(ANDROID_LOG_VERBOSE, LOG_TAG, "MediaPlayer::writeAudio");
     
     MediaPlayerListener* listener = mListener;
 
