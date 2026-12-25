@@ -189,6 +189,7 @@
     <string name="recording_keep_why">この端末は、画面オフのとき音を出していないアプリを停止します。その間は録音されません。</string>
     <string name="recording_keep_how">次の画面で「許可」を選ぶと、録音が続きます。</string>
     <string name="recording_keep_how_settings">次の画面で「バッテリー」を開き、ServeStream がバックグラウンドで電力を制限なく使えるようにすると、録音が途切れません。</string>
+    <string name="recording_keep_how_vivo">@string/recording_keep_how_settings</string>
     <string name="recording_keep_done">画面オフでも録音が続くようになりました。</string>
     <string name="recording_keep_not_done">まだ許可されていません。画面オフの間、録音が抜けることがあります。</string>
     <string name="recording_keep_continue">続ける</string>

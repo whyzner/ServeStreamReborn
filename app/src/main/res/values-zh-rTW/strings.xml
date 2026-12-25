@@ -189,6 +189,7 @@
     <string name="recording_keep_why">此手機在螢幕關閉時會停止沒有聲音的應用程式，這段時間不會錄音。</string>
     <string name="recording_keep_how">在下一個視窗中選擇「允許」，錄音就不會中斷。</string>
     <string name="recording_keep_how_settings">在下一個畫面開啟「電池」，允許 ServeStream 在背景不受限制地使用電力，錄音就不會中斷。</string>
+    <string name="recording_keep_how_vivo">@string/recording_keep_how_settings</string>
     <string name="recording_keep_done">現在關閉螢幕後也會繼續錄音。</string>
     <string name="recording_keep_not_done">尚未允許。關閉螢幕時錄音可能會缺漏。</string>
     <string name="recording_keep_continue">繼續</string>
