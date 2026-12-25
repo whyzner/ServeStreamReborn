@@ -127,11 +127,12 @@ public final class BackgroundPermission {
         }
         // Android's question is enough, unless the phone is known not to care, or has just shown it
         final boolean bySettings = strictPhone() || allowed(activity);
+        int how = strictPhone() ? R.string.recording_keep_how_vivo
+                : bySettings ? R.string.recording_keep_how_settings : R.string.recording_keep_how;
         try {
             AlertDialog window = new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.recording_keep_title)
-                    .setMessage(why + "\n\n" + activity.getString(bySettings
-                            ? R.string.recording_keep_how_settings : R.string.recording_keep_how))
+                    .setMessage(why + "\n\n" + activity.getString(how))
                     .setPositiveButton(R.string.recording_keep_continue, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {

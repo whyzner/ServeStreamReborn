@@ -500,7 +500,7 @@ public class RecorderTest {
                     }
                 });
                 assertNotNull(look, window[0]);
-                assertSays(window[0], R.string.recording_keep_how_settings);
+                assertSays(window[0], R.string.recording_keep_how_vivo);
                 shot("background_" + look);
                 assertTrue(look, window[0].isShowing());
                 assertReadable(look, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
@@ -521,7 +521,29 @@ public class RecorderTest {
                 player.finish();
                 SystemClock.sleep(800);
             }
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                // Korean names the entries of the vivo screens, which makes the longest text
+                shell("cmd locale set-app-locales " + ctx.getPackageName() + " --locales ko-KR");
+                SystemClock.sleep(1500);
+                theme("metro_dark");
+                final Activity player = show(MediaPlayerActivity.class);
+                onMain(new Call() {
+                    public void run() {
+                        window[0] = BackgroundPermission.askAfterGap(player,
+                                player.getString(R.string.recording_lost, "5:54:12"));
+                    }
+                });
+                assertNotNull("korean", window[0]);
+                shot("background_korean");
+                String said = String.valueOf(((android.widget.TextView) window[0].findViewById(android.R.id.message)).getText());
+                assertTrue(said, said.contains("백그라운드 전력 제어"));
+                answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
+                player.finish();
+            }
         } finally {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                shell("cmd locale set-app-locales " + ctx.getPackageName());
+            }
             BackgroundPermission.sStrictPhoneForTest = false;
             forgetBackgroundAnswers();
             theme("light");
