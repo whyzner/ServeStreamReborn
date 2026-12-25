@@ -44,4 +44,11 @@ public class AuditTestRunner extends AndroidJUnitRunner {
                 .build());
         super.callApplicationOnCreate(app);
     }
+
+    /** A crash of the app ends the run without a trace in the log: write it down first. */
+    @Override
+    public boolean onException(Object obj, Throwable e) {
+        android.util.Log.e("AuditTestRunner", "crash in " + obj, e);
+        return super.onException(obj, e);
+    }
 }

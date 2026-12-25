@@ -7,6 +7,10 @@ on:
         description: Run the device tests on GitHub emulators (off by default - GitHub builds and publishes only, by the owner's instruction of 2026-12-22)
         type: boolean
         default: false
+      only:
+        description: With tests - run only the device tests whose name matches this pattern (for example RecorderTest|AutoBrowse)
+        type: string
+        default: ''
       live_radio:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
@@ -169,6 +173,8 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/smoke.sh
+        env:
+          SMOKE_ONLY: ${{ inputs.only }}
 
   live-radio:
     name: Live radio (${{ matrix.station }})

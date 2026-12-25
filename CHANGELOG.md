@@ -21,6 +21,7 @@
 - 녹음은 재생과 별도로 방송에 한 번 더 접속해서 받음 (듣는 동안 데이터를 두 배로 씀). 재생을 일시정지해도 계속되고, 녹음 중지·재생 닫기·다른 방송 열기에서 끝남. 알림에 경과 시간과 중지 버튼
 - 네이티브 녹음기 `jni/recorder`(stream_recorder.c), 자바 `recorder` 패키지. FFmpeg 빌드에 muxer mp3·adts·ogg·matroska·flac·mp2 추가
 - 방송국 주소가 폴더로 밝혀졌을 때 여는 폴더 화면은 유지. 맨 위에서 뒤로 가면 방송국 목록으로 돌아감
+- 검사: 튕김을 로그에 남기고(CrashReporter, AuditTestRunner), 고른 기기 테스트만 돌리는 입력 `only` 추가. 가상 SD 카드는 SD 카드 테스트 직전에 연결
 - 홈 화면 아이콘 별칭 LauncherMetroDark 추가 (메트로 라이트는 LauncherMetro 그대로)
 
 ### 테스트 결과

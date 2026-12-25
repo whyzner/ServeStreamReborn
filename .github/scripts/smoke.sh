@@ -66,6 +66,8 @@ $T adb install -r -g "$APK" || exit 1
 $T adb shell appops set $PKG POST_NOTIFICATION allow
 $T adb logcat -c
 
+# SMOKE_ONLY (a pattern): only the device tests whose name matches, nothing else
+if [ -z "$SMOKE_ONLY" ]; then
 # --- phone portrait, station list
 $T adb shell am start -n $PKG/.activity.MainActivity
 shot phone_main 8
@@ -114,14 +116,27 @@ res="FAIL"; case "$rm" in *UNRESIZEABLE*|"") ;; *RESIZEABLE*) res="PASS" ;; esac
 echo "CHECK multi-window support ($rm): -> $res"
 RESULTS="$RESULTS\n$res  multi-window support ($rm)"
 
+fi # SMOKE_ONLY
+
 # --- Android Auto: connect like the car does (media browser), list stations, play
 TESTAPK=$(find testapk -name '*.apk' | head -1)
 $T adb install -r -g "$TESTAPK"
-# a virtual SD card for the recording test
-$T adb shell sm set-virtual-disk true; sleep 8
-DISK=$($T adb shell sm list-disks | tr -d '\r' | head -1)
-[ -n "$DISK" ] && $T adb shell sm partition "$DISK" public && sleep 10
-$T adb shell sm list-volumes all
+# a virtual SD card, put in right before the test that needs it (mounting a card can close running apps)
+sd_card() {
+  $T adb shell sm set-virtual-disk true; sleep 8
+  local disk; disk=$($T adb shell sm list-disks | tr -d '\r' | head -1)
+  echo "virtual disk: $disk"
+  [ -n "$disk" ] || return
+  $T adb shell sm partition "$disk" public; sleep 8
+  local k v
+  for k in 1 2 3 4 5 6; do
+    v=$($T adb shell sm list-volumes public | tr -d '\r' | head -1)
+    echo "volume: $v"
+    case "$v" in *" mounted "*) break ;; public*) $T adb shell sm mount "${v%% *}" ;; esac
+    sleep 5
+  done
+  sleep 10
+}
 for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list with images" \
          "b_playFromStationList Android Auto: play a station from the list" \
          "c_playFromVoiceSearch Android Auto: play by voice search" \
@@ -178,7 +193,9 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "DevicesTest#unusualSampleRatesPlayAtTheRightSpeed Audio: 384 / 96 / 48 / 44.1 / 22.05 / 3 kHz files play at the right speed" \
          "DevicesTest#releaseWhilePlayingDoesNotCrash Audio: closing or switching the player while it decodes (no crash)" \
          "DevicesTest#letsEncryptSitesOpen HTTPS: Let's Encrypt sites open, expired certificate refused"; do
+  if [ -n "$SMOKE_ONLY" ] && ! grep -qE "$SMOKE_ONLY" <<< "$t"; then continue; fi
   set -- $t; m=$1; shift
+  case "$m" in *recordsToTheSdCard*) sd_card ;; esac
   case "$m" in *#*) ;; *) m="AutoBrowseTest#$m" ;; esac
   case "$m" in *bluetoothOptions*) $T adb shell pm revoke $PKG android.permission.BLUETOOTH_CONNECT ;; esac
   $T adb logcat -c
@@ -195,16 +212,19 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
   if [ "$res" = FAIL ]; then
-    $T adb logcat -d -v brief | grep -E "DevicesTest|AndroidRuntime|FATAL|Fatal signal|ActivityManager: (Killing|Force|Process .* has died)|WebView|FFmpeg|TAG  " | tail -60
+    $T adb logcat -d -v brief | grep -E "DevicesTest|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime" | tail -90
+    $T adb shell dumpsys activity exit-info $PKG | grep -m3 -A6 "ApplicationExitInfo #"
   fi
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
 for n in recording_player buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
+  $T adb shell ls /sdcard/Download/$n.png >/dev/null 2>&1 || continue
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done
+if [ -z "$SMOKE_ONLY" ]; then
 # home screen icon of the classic theme as the launcher draws it (list of all apps)
 $T adb shell pm enable $PKG/$PKG.LauncherClassic >/dev/null 2>&1
 for a in Default Dark Metro MetroDark Platinum Real; do $T adb shell pm disable $PKG/$PKG.Launcher$a >/dev/null 2>&1; done
@@ -267,6 +287,8 @@ $T adb logcat -d | grep -iE "ServiceStarter|not allowed|MediaButton|startForegro
 echo "CHECK media button while idle: audio_started=$idle_play service_records=$svc refused=$refused"
 RESULTS="$RESULTS\nINFO  media button while the app is idle: playing=$idle_play, service records=$svc, refused starts in log=$refused"
 $T adb shell input keyevent KEYCODE_MEDIA_PAUSE
+
+fi # SMOKE_ONLY
 
 $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
 echo "=====STRICTMODE BEGIN====="

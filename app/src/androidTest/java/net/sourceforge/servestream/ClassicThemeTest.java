@@ -248,6 +248,9 @@ public class ClassicThemeTest {
     public void iconOfARemovedThemeStaysUntilAnotherThemeIsChosen() {
         android.content.Context c = inst.getTargetContext();
         android.content.pm.PackageManager pm = c.getPackageManager();
+        // whatever an earlier test left on
+        AppearanceSettings.applyIcon(c, "dark");
+        AppearanceSettings.applyIcon(c, "light");
         for (String old : new String[] {"Platinum", "Real", "LiquidLight", "LiquidDark"}) {
             // as left by 2.15.8 with that theme chosen
             pm.setComponentEnabledSetting(new android.content.ComponentName(c, c.getPackageName() + ".Launcher" + old),
