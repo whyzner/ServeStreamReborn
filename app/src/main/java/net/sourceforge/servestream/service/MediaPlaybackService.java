@@ -158,6 +158,7 @@ public class MediaPlaybackService extends Service implements
     public static final int ERROR = 9;
     public static final int INFO = 10;
     private static final int RECONNECT_LIVE_STREAM = 11;
+    public static final int PLAYER_GONE = 12;
     private static final int MAX_HISTORY_SIZE = 100;
     
     private MultiPlayer mPlayer;
@@ -325,6 +326,9 @@ public class MediaPlaybackService extends Service implements
                     } else if (!scheduleLiveReconnect()) {
                         handleError();
                     }
+                    break;
+                case PLAYER_GONE:
+                    // paused or at its end, and the system took the player away: play() opens it again
                     break;
                 case RECONNECT_LIVE_STREAM:
                     if (mIsSupposedToBePlaying) {

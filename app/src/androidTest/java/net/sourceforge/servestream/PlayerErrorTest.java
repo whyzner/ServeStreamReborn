@@ -47,4 +47,78 @@ public class PlayerErrorTest {
         assertTrue("Playback error was not delivered", received.await(5, TimeUnit.SECONDS));
         assertEquals(MediaPlaybackService.ERROR, messageType.get());
     }
+
+    // ---- a player that dies while nobody listens ----
+
+    /** Ten seconds of quiet as a WAV file: every player can open it. */
+    private static File quiet(Context context) throws Exception {
+        int rate = 8000;
+        int bytes = rate * 2 * 10;
+        java.nio.ByteBuffer wav = java.nio.ByteBuffer.allocate(44 + bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        wav.put("RIFF".getBytes("US-ASCII")).putInt(36 + bytes).put("WAVEfmt ".getBytes("US-ASCII")).putInt(16)
+                .putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2)
+                .putShort((short) 2).putShort((short) 16).put("data".getBytes("US-ASCII")).putInt(bytes);
+        File file = new File(context.getCacheDir(), "quiet.wav");
+        java.io.FileOutputStream out = new java.io.FileOutputStream(file);
+        out.write(wav.array());
+        out.close();
+        return file;
+    }
+
+    private static Object field(Object owner, String name) throws Exception {
+        java.lang.reflect.Field f = owner.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(owner);
+    }
+
+    /** What the system says when it takes a player away: error 100, "media server died". */
+    private static void takePlayerAway(final MultiPlayer player) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                ((net.sourceforge.servestream.media.AbstractMediaPlayer.OnErrorListener)
+                        field(player, "onErrorListener")).onError(
+                        (net.sourceforge.servestream.media.AbstractMediaPlayer) field(player, "mMediaPlayer"),
+                        android.media.MediaPlayer.MEDIA_ERROR_SERVER_DIED, 2);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    /**
+     * A vivo phone took the player of a recording away long after it had been heard to its end,
+     * and the recording started to play again on its own.
+     */
+    @Test
+    public void idlePlayerIsNotOpenedAgain() throws Exception {
+        final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        final File file = quiet(context);
+        final AtomicInteger prepared = new AtomicInteger();
+        final AtomicInteger gone = new AtomicInteger();
+        final MultiPlayer[] player = new MultiPlayer[1];
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            player[0] = new MultiPlayer(context);
+            player[0].setHandler(new Handler(Looper.getMainLooper(), message -> {
+                if (message.what == MediaPlaybackService.PREPARED) prepared.incrementAndGet();
+                if (message.what == MediaPlaybackService.PLAYER_GONE) gone.incrementAndGet();
+                return true;
+            }));
+            player[0].setDataSource("file://" + file.getAbsolutePath(), false);
+        });
+        try {
+            for (int i = 0; i < 100 && prepared.get() == 0; i++) android.os.SystemClock.sleep(100);
+            assertEquals("opened", 1, prepared.get());
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> player[0].start());
+            android.os.SystemClock.sleep(1500);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> player[0].pause());
+            takePlayerAway(player[0]);
+            android.os.SystemClock.sleep(4000);
+            assertEquals("told the service", 1, gone.get());
+            assertEquals("opened again on its own", 1, prepared.get());
+            assertTrue("still counts as open", !player[0].isInitialized());
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> player[0].release());
+            file.delete();
+        }
+    }
 }
