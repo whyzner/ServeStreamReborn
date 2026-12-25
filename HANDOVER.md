@@ -3,7 +3,7 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
-- 내용은 CHANGELOG 2.19.0. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
+- 내용은 CHANGELOG 2.19.1. 녹음기는 `app/src/main/jni/recorder`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
 - GitHub 에뮬레이터 검사는 이 기능에 한해 사용자가 허용함 (2026-12-25). 다른 작업은 계속 빌드·게시만
 - 시험판 `apk-test-20261225`: Modern 2.18.6(2.18.1에서 에뮬레이터 검사 31 통과, 그 뒤 바뀐 부분은 2.18.6에서 녹음·재생기 14개 다시 검사), Classic 1.0.12(빌드만, 브랜치 `fix/player-20261225`). "녹음 시험 확인 전까지 빌드하지 않음"은 사용자가 2026-12-25 15:43에 풀었음. 정식 발행은 사용자가 말할 때
 - 빌드 전에 할 일: CHANGELOG 제목의 번호를 그 커밋의 실제 버전으로 고치기. 검사는 `only=RecorderTest|PlayerErrorTest|ClassicThemeTest|_station|_playFrom|_skipButtons`로 (약 13분)

@@ -607,6 +607,7 @@ public class RecorderTest {
             answer(window[0], android.content.DialogInterface.BUTTON_POSITIVE);
             await("the page of the app in the settings", 10000, appPage);
             assertTrue(shown.ok());
+            SystemClock.sleep(1500); // the page is still empty at first
             shot("background_settings");
             shell("input keyevent 4");
             await("the player", 10000, playerAgain);
@@ -615,6 +616,7 @@ public class RecorderTest {
                     return !prefs.getBoolean("recording_background_settings", false);
                 }
             });
+            SystemClock.sleep(1000); // the message comes a moment later
             shot("background_not_done");
 
             // the next recording asks again; this time the choice is made

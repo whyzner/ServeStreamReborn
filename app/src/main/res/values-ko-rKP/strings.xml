@@ -231,13 +231,13 @@
     <string name="metro_tile_stations_sub">내 방송 목록</string>
     <string name="metro_tile_browse">탐색</string>
     <string name="metro_tile_browse_sub">방송 찾기 및 추가</string>
-    <string name="metro_tile_alarm">알람</string>
+    <string name="metro_tile_alarm">자명종</string>
     <string name="metro_tile_alarm_sub">예약 재생</string>
-    <string name="metro_tile_now_playing">지금 재생 중</string>
-    <string name="metro_tile_now_playing_none">재생 중인 방송 없음</string>
+    <string name="metro_tile_now_playing">지금 재생중</string>
+    <string name="metro_tile_now_playing_none">재생중인 방송 없음</string>
     <string name="metro_tile_settings">설정</string>
     <string name="metro_tile_about">프로그람 정보</string>
-    <string name="metro_nothing_playing">지금 재생 중인 방송이 없습니다</string>
+    <string name="metro_nothing_playing">지금 재생중인 방송이 없습니다</string>
     <string name="metro_tab_all">전체</string>
     <string name="metro_tab_favorites">즐겨찾기</string>
     <string name="metro_tab_recent">최근 재생</string>
@@ -253,7 +253,7 @@
     <string name="metro_volume">소리 크기</string>
     <string name="metro_explore_add_sub">새 방송국 추가</string>
     <string name="metro_explore_search_sub">이름이나 주소로 찾기</string>
-    <string name="metro_explore_fav_sub">저장한 방송국</string>
+    <string name="metro_explore_fav_sub">보관한 방송국</string>
     <string name="metro_by">by %1$s</string>
     <string name="metro_set_display_sub">주제, 언어</string>
     <string name="metro_set_general_sub">URL 자동 보관</string>
