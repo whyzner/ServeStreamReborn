@@ -69,7 +69,7 @@ public class MetroNowPlayingFragment extends Fragment {
             View transport = (View) previous.getParent();
             ViewGroup column = (ViewGroup) transport.getParent();
             mExtras = new net.sourceforge.servestream.activity.PlayerExtras(getActivity(), column,
-                    column.indexOfChild(transport), transport);
+                    column.indexOfChild(transport), transport, v.findViewById(R.id.metro_np_elapsed));
         }
         mTitle = v.findViewById(R.id.metro_np_title);
         mBy = v.findViewById(R.id.metro_np_by);

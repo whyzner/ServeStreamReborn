@@ -211,7 +211,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         // previous station / record / next station, above the seek bar
         View controller = findViewById(R.id.player_controller);
         mExtras = new PlayerExtras(this, controller instanceof ViewGroup ? (ViewGroup) controller : null, 0,
-                (View) mPrevButton.getParent());
+                (View) mPrevButton.getParent(), findViewById(R.id.position_text));
 
         mDeviceHasDpad = (getResources().getConfiguration().navigation ==
             Configuration.NAVIGATION_DPAD);

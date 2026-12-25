@@ -59,6 +59,7 @@ import net.sourceforge.servestream.utils.Utils;
  */
 public final class PlayerExtras {
     private static final String TAG = "PlayerExtras";
+    private static final int METRO_RED = 0xFFE51400;
 
     /** Android 6 - 9: the storage permission for Music on the internal storage. */
     public static final int REQUEST_RECORDING_PERMISSION = 71;
@@ -71,6 +72,7 @@ public final class PlayerExtras {
     private ImageButton mRecord;
     private View mRecordGroup;
     private TextView mRecordLabel;
+    private boolean mMetroLabel;
     private int mRecordIcon;
     private IMediaPlaybackService mService;
     private boolean mStarted;
@@ -114,8 +116,11 @@ public final class PlayerExtras {
      * @param transport the row of previous / play / next below it, or null. The Metro look
      *               lines everything up at the left edge: there each button goes
      *               straight above its neighbour in that row.
+     * @param time   the text with the playing time, or null. The Metro look says things in
+     *               type, not next to buttons: "REC 0:12" follows the playing time while a
+     *               recording runs, and the record button stands without a label.
      */
-    public PlayerExtras(Activity activity, ViewGroup parent, int index, View transport) {
+    public PlayerExtras(Activity activity, ViewGroup parent, int index, View transport, View time) {
         mActivity = activity;
         if (activity == null || parent == null) {
             return;
@@ -129,6 +134,7 @@ public final class PlayerExtras {
         mRecordLabel = (TextView) mRow.findViewById(R.id.record_label);
         if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro() && transport instanceof ViewGroup) {
             alignWith((ViewGroup) transport);
+            labelAfter(time);
         }
         mPrevious.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -165,11 +171,6 @@ public final class PlayerExtras {
                 return;
             }
         }
-        // the label moves behind the last button, out of the columns
-        ViewGroup row = (ViewGroup) mRow;
-        ((ViewGroup) mRecordGroup).removeView(mRecordLabel);
-        row.addView(mRecordLabel);
-
         int size = transport.getChildAt(0).getLayoutParams().width;
         View[] cells = {(View) mPrevious.getParent(), mRecordGroup, (View) mNext.getParent()};
         View[] buttons = {mPrevious, mRecord, mNext};
@@ -192,6 +193,23 @@ public final class PlayerExtras {
             start += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginStart();
         }
         mRow.setPaddingRelative(start, mRow.getPaddingTop(), 0, 0);
+    }
+
+    private void labelAfter(View time) {
+        if (!(time instanceof TextView) || !(time.getParent() instanceof LinearLayout)) {
+            return;
+        }
+        LinearLayout line = (LinearLayout) time.getParent();
+        ((ViewGroup) mRecordGroup).removeView(mRecordLabel);
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        at.setMarginStart(Math.round(14 * mActivity.getResources().getDisplayMetrics().density));
+        line.addView(mRecordLabel, line.indexOfChild(time) + 1, at);
+        mRecordLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ((TextView) time).getTextSize());
+        mRecordLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        mRecordLabel.setTextColor(METRO_RED);
+        mRecordLabel.setVisibility(View.GONE);
+        mMetroLabel = true;
     }
 
     /** The screen became visible: follow the player service from now on. */
@@ -268,7 +286,7 @@ public final class PlayerExtras {
         mPrevious.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
         mNext.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
         mRecordGroup.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
-        mRecordLabel.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
+        mRecordLabel.setVisibility((mMetroLabel ? recording : record) ? View.VISIBLE : View.GONE);
         mRow.setVisibility(stations || record ? View.VISIBLE : View.GONE);
         showRecordLabel();
         mHandler.removeCallbacks(mTick);
@@ -293,6 +311,11 @@ public final class PlayerExtras {
             long seconds = Math.max(0, (SystemClock.elapsedRealtime() - mRecordingStart) / 1000);
             text = MusicUtils.makeTimeString(mActivity, seconds);
             description = mActivity.getString(R.string.recording_stop);
+        }
+        if (mMetroLabel) {
+            text = mRecordingStart > 0 ? mActivity.getString(R.string.metro_rec) + "  " + text
+                    : mActivity.getString(R.string.metro_rec) + " \u2026";
+            mRecordLabel.setVisibility(mRecording ? View.VISIBLE : View.GONE);
         }
         mRecordLabel.setText(text);
         // each look has its own record and stop signs

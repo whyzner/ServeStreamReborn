@@ -297,6 +297,7 @@
     <string name="metro_empty_search">No matching stations</string>
     <string name="metro_player_header" translatable="false">servestream</string>
     <string name="metro_live">LIVE</string>
+    <string name="metro_rec" translatable="false">REC</string>
     <string name="metro_np_hint">Tap a station to play it</string>
     <string name="metro_more">More options</string>
     <string name="metro_volume">Volume</string>
