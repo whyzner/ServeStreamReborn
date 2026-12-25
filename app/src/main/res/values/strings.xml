@@ -342,7 +342,7 @@
     <string name="recording_keep_how">Choose “Allow” in the next window, and the recording goes on.</string>
     <string name="recording_keep_how_settings">In the next screen, open “Battery” and let ServeStream use power in the background without limits. Then the recording goes on.</string>
     <!-- vivo and iQOO, with the names on their screens where they are known (Korean and English: X300 Ultra,
-         OriginOS). The other languages point to the text above, or they would get this English one. -->
+         OriginOS). The other languages say the same without quoting names nobody has seen there. -->
     <string name="recording_keep_how_vivo">In the next screen, tap “Battery”, then “Background power control” at the bottom, and choose “Allow background power usage”. Then the recording goes on.</string>
     <string name="recording_keep_done">Recording now goes on while the screen is off.</string>
     <string name="recording_keep_not_done">Not allowed yet. Part of the recording may be missing while the screen is off.</string>

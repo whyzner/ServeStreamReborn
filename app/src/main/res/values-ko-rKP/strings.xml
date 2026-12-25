@@ -286,7 +286,7 @@
     <string name="recording_keep_why">이 손전화기는 화면이 꺼지고 소리가 나지 않으면 응용프로그람을 멈춥니다. 그동안은 록음되지 않습니다.</string>
     <string name="recording_keep_how">다음 창문에서 《허용》을 누르면 록음이 끊어지지 않습니다.</string>
     <string name="recording_keep_how_settings">다음 화면에서 《배터리》를 열고 ServeStream이 배경에서 전력을 제한없이 쓰도록 바꾸면 록음이 끊어지지 않습니다.</string>
-    <string name="recording_keep_how_vivo">다음 화면에서 《배터리》를 누르고, 맨 아래 《백그라운드 전력 제어》에서 《백그라운드 전력 사용 허용》을 고르면 록음이 끊어지지 않습니다.</string>
+    <string name="recording_keep_how_vivo">다음 화면에서 《배터리》(전지)를 누르고, 맨아래의 《백그라운드 전력 제어》(배경전력조종)에 들어가 《백그라운드 전력 사용 허용》을 고르십시오. 그러면 록음이 끊어지지 않습니다.</string>
     <string name="recording_keep_done">이제는 화면이 꺼져도 계속 록음합니다.</string>
     <string name="recording_keep_not_done">아직 허용되지 않았습니다. 화면이 꺼지면 록음이 빠질수 있습니다.</string>
     <string name="recording_keep_continue">계속</string>

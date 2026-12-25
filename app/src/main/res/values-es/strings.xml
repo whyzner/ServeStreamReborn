@@ -310,7 +310,7 @@
     <string name="recording_keep_why">Este teléfono detiene las aplicaciones que no emiten sonido con la pantalla apagada. Entonces falta parte de la grabación.</string>
     <string name="recording_keep_how">Elige «Permitir» en la ventana siguiente y la grabación continuará.</string>
     <string name="recording_keep_how_settings">En la pantalla siguiente, abre «Batería» y deja que ServeStream use energía en segundo plano sin restricciones. Así la grabación continuará.</string>
-    <string name="recording_keep_how_vivo">@string/recording_keep_how_settings</string>
+    <string name="recording_keep_how_vivo">En la pantalla siguiente, toca «Batería» y, abajo del todo, el control del consumo de energía en segundo plano. Elige la opción que lo permite y la grabación continuará.</string>
     <string name="recording_keep_done">La grabación continúa ahora con la pantalla apagada.</string>
     <string name="recording_keep_not_done">Aún no está permitido. Con la pantalla apagada puede faltar parte de la grabación.</string>
     <string name="recording_keep_continue">Continuar</string>

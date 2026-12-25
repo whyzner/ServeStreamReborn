@@ -522,23 +522,32 @@ public class RecorderTest {
                 SystemClock.sleep(800);
             }
             if (android.os.Build.VERSION.SDK_INT >= 33) {
-                // Korean names the entries of the vivo screens, which makes the longest text
-                shell("cmd locale set-app-locales " + ctx.getPackageName() + " --locales ko-KR");
-                SystemClock.sleep(1500);
+                // in every language: its own text, and room for it
+                final String english = ctx.getString(R.string.recording_keep_how_vivo);
                 theme("metro_dark");
-                final Activity player = show(MediaPlayerActivity.class);
-                onMain(new Call() {
-                    public void run() {
-                        window[0] = BackgroundPermission.askAfterGap(player,
-                                player.getString(R.string.recording_lost, "5:54:12"));
-                    }
-                });
-                assertNotNull("korean", window[0]);
-                shot("background_korean");
-                String said = String.valueOf(((android.widget.TextView) window[0].findViewById(android.R.id.message)).getText());
-                assertTrue(said, said.contains("백그라운드 전력 제어"));
-                answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
-                player.finish();
+                for (String language : new String[] {"ko-KR", "ko-KP", "ja-JP", "zh-CN", "zh-TW", "de-DE", "es-ES",
+                        "fr-FR", "pl-PL", "ru-RU"}) {
+                    shell("cmd locale set-app-locales " + ctx.getPackageName() + " --locales " + language);
+                    SystemClock.sleep(1500);
+                    final Activity player = show(MediaPlayerActivity.class);
+                    onMain(new Call() {
+                        public void run() {
+                            window[0] = BackgroundPermission.askAfterGap(player,
+                                    player.getString(R.string.recording_lost, "5:54:12"));
+                        }
+                    });
+                    assertNotNull(language, window[0]);
+                    shot("background_" + language);
+                    String said = String.valueOf(((android.widget.TextView)
+                            window[0].findViewById(android.R.id.message)).getText());
+                    assertTrue(language + ": " + said, said.endsWith(player.getString(R.string.recording_keep_how_vivo)));
+                    assertFalse(language + " is not translated", said.endsWith(english));
+                    assertReadable(language, window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE));
+                    assertReadable(language, window[0].getButton(android.content.DialogInterface.BUTTON_NEGATIVE));
+                    answer(window[0], android.content.DialogInterface.BUTTON_NEGATIVE);
+                    player.finish();
+                    SystemClock.sleep(500);
+                }
             }
         } finally {
             if (android.os.Build.VERSION.SDK_INT >= 33) {

@@ -313,7 +313,7 @@
     <string name="recording_keep_why">Этот телефон останавливает приложения, которые не издают звук при выключенном экране. Тогда часть записи теряется.</string>
     <string name="recording_keep_how">Выберите «Разрешить» в следующем окне, и запись не прервётся.</string>
     <string name="recording_keep_how_settings">На следующем экране откройте «Батарея» и разрешите ServeStream расходовать заряд в фоне без ограничений. Тогда запись не прервётся.</string>
-    <string name="recording_keep_how_vivo">@string/recording_keep_how_settings</string>
+    <string name="recording_keep_how_vivo">На следующем экране откройте «Батарея», затем в самом низу — контроль фонового энергопотребления, и выберите вариант, который его разрешает. Тогда запись не прервётся.</string>
     <string name="recording_keep_done">Теперь запись продолжается и при выключенном экране.</string>
     <string name="recording_keep_not_done">Ещё не разрешено. При выключенном экране часть записи может потеряться.</string>
     <string name="recording_keep_continue">Продолжить</string>
