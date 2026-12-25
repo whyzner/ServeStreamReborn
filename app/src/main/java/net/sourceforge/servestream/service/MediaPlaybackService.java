@@ -1358,8 +1358,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
     private void updateMediaSessionMetadata() {
         MediaMetadataCompat.Builder builder = new MediaMetadataCompat.Builder();
-        builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, getArtistName());
-        builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, getAlbumName());
+        builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, knownOrNull(getArtistName()));
+        builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, knownOrNull(getAlbumName()));
         builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, getTrackName());
         builder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, getDuration());
         UriBean saved = net.sourceforge.servestream.utils.StationImages.findStation(this, getMediaUri());
@@ -2376,6 +2376,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
     }
 
+    /** null for a tag that is missing or empty. */
+    private static String knownOrNull(String tag) {
+        return tag == null || tag.trim().length() == 0 || tag.equals(Media.UNKNOWN_STRING) ? null : tag;
+    }
+
     private void updateNotification(boolean updateNotification) {
         ensureNotificationChannel();
         String contentText;
@@ -2385,16 +2390,15 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             trackName = getMediaUri();
         }
 
-        String artist = getArtistName();
-        if (artist == null || artist.equals(Media.UNKNOWN_STRING)) {
-            artist = getString(R.string.unknown_artist_name);
-        }
-
-        String album = getAlbumName();
-        if (album == null || album.equals(Media.UNKNOWN_STRING)) {
+        // Radio stations rarely say who plays: then there is only the station's name.
+        String artist = knownOrNull(getArtistName());
+        String album = knownOrNull(getAlbumName());
+        if (artist != null && album != null) {
+            contentText = getString(R.string.notification_artist_album, artist, album);
+        } else if (artist != null) {
             contentText = getString(R.string.notification_alt_info, artist);
         } else {
-            contentText = getString(R.string.notification_artist_album, artist, album);
+            contentText = album;
         }
 
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(this);

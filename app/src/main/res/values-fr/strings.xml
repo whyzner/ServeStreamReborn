@@ -33,7 +33,6 @@
     <!-- Other -->
     <string name="confirm_label">Confirmer</string>
     <string name="cancel_label">Annuler</string>
-    <string name="unknown_artist_name">Artiste inconnu</string>
    	<string name="opening_url_message">Ouverture de l\'URL&#8230;</string>
     <string name="url_not_opened_message">L\'URL saisie ne peut être ouverte.</string>
    	<string name="rate_application">&quot;Voulez-vous rédiger un avis sur Google Play ? Les commentaires sont appréciés.&quot;</string>

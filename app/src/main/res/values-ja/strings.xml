@@ -14,7 +14,6 @@
     <string name="confirm_label">OK</string>
     <string name="cancel_label">キャンセル</string>
     <string name="store_playlist_entries">プレイリストの項目を個別に保存</string>
-    <string name="unknown_artist_name">不明なアーティスト</string>
     <string name="url_not_opened_message">URLを開けませんでした。</string>
     <string name="list_menu_effects">サウンドエフェクト</string>
     <string name="list_menu_search">検索</string>

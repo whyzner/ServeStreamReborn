@@ -37,7 +37,6 @@
     <string name="confirm_label">Potwierdź</string>
     <string name="cancel_label">Anuluj</string>
     <string name="store_playlist_entries">Przechowuj pojedyncze elementy listy odtwarzania</string>
-    <string name="unknown_artist_name">Nieznany wykonawca</string>
     <string name="url_not_opened_message">Adres nie mógł zostać otwarty.</string>
     <string name="rate_application">Czy chciałbyś ocenić tą aplikację w sklepie Play? Uwagi mile widziane.</string>
 	<string name="rate_pos">"Tak, zabierz mnie do sklepu"</string>

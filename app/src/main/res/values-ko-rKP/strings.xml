@@ -19,7 +19,6 @@
     <string name="confirm_label">확인</string>
     <string name="cancel_label">취소</string>
     <string name="store_playlist_entries">재생목록 항목을 하나씩 따로 보관</string>
-    <string name="unknown_artist_name">알수 없는 가수</string>
     <string name="url_not_opened_message">주소를 열수 없습니다.</string>
     <string name="rate_application">이 응용프로그람을 평가해주겠습니까? 의견을 주면 큰 도움이 됩니다.</string>
     <string name="rate_pos">예, 상점으로 가기</string>

@@ -37,7 +37,6 @@
   <string name="confirm_label">Bestätigen</string>
   <string name="cancel_label">Abbrechen</string>
   <string name="store_playlist_entries">Speichern sie individuelle Wiedergabelisteneinträge</string>
-  <string name="unknown_artist_name">Unbekannter Künstler</string>
   <string name="url_not_opened_message">Die URL konnte nicht geöffnet werden.</string>
   <string name="rate_application">Möchten sie diese Anwendung im Android Markt bewerten? Feedback ist erwünscht.</string>
   <string name="rate_pos">Ja, in den Markt weiterleiten.</string>

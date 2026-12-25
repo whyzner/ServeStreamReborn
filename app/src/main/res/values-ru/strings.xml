@@ -33,7 +33,6 @@
     <!-- Other -->
     <string name="confirm_label">Подтвердить</string>
     <string name="cancel_label">Отменить</string>
-    <string name="unknown_artist_name">Неизвестный артист</string>
     <string name="opening_url_message">Открываю URL&#8230;</string>
     <string name="url_not_opened_message">Не могу открыть этот URL.</string>
   	<string name="rate_application">Хотите повлиять на рейтинг программы на Маркете? Ваш отзыв важен.</string>

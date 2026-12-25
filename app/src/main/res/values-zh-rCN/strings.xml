@@ -14,7 +14,6 @@
     <string name="confirm_label">确定</string>
     <string name="cancel_label">取消</string>
     <string name="store_playlist_entries">分别保存播放列表条目</string>
-    <string name="unknown_artist_name">未知艺术家</string>
     <string name="url_not_opened_message">无法打开该 URL。</string>
     <string name="list_menu_effects">音效</string>
     <string name="list_menu_search">搜索</string>
