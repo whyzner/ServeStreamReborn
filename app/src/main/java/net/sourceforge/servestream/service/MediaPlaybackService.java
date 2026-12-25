@@ -1006,11 +1006,14 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 return;
             }
             ensureNotificationChannel();
-            // Station on top, state and time below, like the player's own card. The time is written
-            // by us: some makers squeeze Android's running clock in next to the title.
-            String state = getString(R.string.recording_connecting);
+            // Android's running clock stands next to the app's name (Samsung, Pixel). vivo squeezes it
+            // in next to the title: there the station is on top and we write the time below it.
+            boolean ownClock = "vivo".equalsIgnoreCase(android.os.Build.MANUFACTURER)
+                    || "vivo".equalsIgnoreCase(android.os.Build.BRAND)
+                    || "iqoo".equalsIgnoreCase(android.os.Build.BRAND);
             boolean running = recorder.state() == net.sourceforge.servestream.recorder.Recorder.RECORDING;
-            if (running) {
+            String state = getString(running ? R.string.recording_in_progress : R.string.recording_connecting);
+            if (running && ownClock) {
                 state = getString(R.string.recording_in_progress) + "  "
                         + net.sourceforge.servestream.utils.MusicUtils.makeTimeString(this,
                                 Math.max(0, (SystemClock.elapsedRealtime() - recorder.startedAt()) / 1000));
@@ -1020,14 +1023,18 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             androidx.core.app.NotificationCompat.Builder builder =
                     new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(recorder.station())
-                    .setContentText(state)
+                    .setContentTitle(ownClock ? recorder.station() : state)
+                    .setContentText(ownClock ? state : recorder.station())
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setShowWhen(false)
+                    .setShowWhen(running && !ownClock)
+                    .setUsesChronometer(running && !ownClock)
                     .setContentIntent(recordingContentIntent(MediaPlayerActivity.class, 5))
                     .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.recording_stop),
                             createPendingIntent(4, CMDSTOPRECORDING));
+            if (running && !ownClock) {
+                builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recorder.startedAt()));
+            }
             nm.notify(RECORDING_STATUS, builder.build());
         } catch (RuntimeException e) {
             Log.w(LOGTAG, "could not update the recording notification", e);
