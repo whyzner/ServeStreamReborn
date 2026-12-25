@@ -146,6 +146,9 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#buttonsInEveryTheme Player: station and record icons of every theme" \
          "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \
          "RecorderTest#openingSomethingElseEndsTheRecording Recording: another station ends it and keeps the file" \
+         "RecorderTest#recordingOutlivesALongPause Recording: goes on when the player stays paused (Android 15+ ends a paused player's service)" \
+         "RecorderTest#asksToRunInTheBackground Recording: asks once to run in the background, in every theme, and opens Android's question" \
+         "RecorderTest#volumeBarOnlyFollows Player: the volume bar follows the phone's volume and does not write it back" \
          "BackupImageTest#imageComesBackAfterRemovingIt Backup: image restored after removing it" \
          "BackupImageTest#imageComesBackWithDeletedStation Backup: deleted station restored with image" \
          "BackupImageTest#imageComesBackWhenALeftoverFileExists Backup: image restored over a leftover file" \
@@ -170,6 +173,8 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "FixesTest#bluetoothOptionsWithoutPermission Bluetooth options without permission: no crash" \
          "FixesTest#openingUrlFinishesInTheBackground Opening URL that finishes after leaving the app does not crash" \
          "PlayerErrorTest#failedOpenSendsPlaybackErrorMessage Player errors reach the playback service (live stream retry)" \
+         "PlayerErrorTest#idlePlayerIsNotOpenedAgain Player: one that dies while paused is not opened again on its own" \
+         "PlayerErrorTest#pausedPlayerComesBackWhereItWas Player: stays silent when it dies while paused, play goes on where it was" \
          "FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable Image cache falls back to internal storage" \
          "Tier3Test#listScrollPositionSurvivesRecreation Tier 3: list scroll position kept" \
          "Tier3Test#typedTextSurvivesRecreation Tier 3: typed text kept" \
@@ -220,7 +225,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
 done
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
-for n in recording_player buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
+for n in recording_player background_light background_dark background_classic background_metro_dark background_metro_light background_question buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
   $T adb shell ls /sdcard/Download/$n.png >/dev/null 2>&1 || continue
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="

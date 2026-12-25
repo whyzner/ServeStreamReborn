@@ -166,6 +166,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final int ERROR = 9;
     public static final int INFO = 10;
     private static final int RECONNECT_LIVE_STREAM = 11;
+    public static final int PLAYER_GONE = 12;
     private static final int MAX_HISTORY_SIZE = 100;
     
     private MultiPlayer mPlayer;
@@ -279,6 +280,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     if (scheduleLiveReconnect()) {
                         break;
                     }
+                    mPausedAt = 0;
                     if (mRepeatMode == REPEAT_CURRENT) {
                         seek(0);
                         play();
@@ -299,6 +301,12 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                         mPreparedDuration = mPlayer.duration();
                     } catch (RuntimeException e) {
                         mPreparedDuration = -1;
+                    }
+                    if (mPlayerGone) {
+                        mPlayerGone = false;
+                        if (mPausedAt > 0 && mPausedAt < mPreparedDuration && mPausedId == getAudioId()) {
+                            seek(mPausedAt);
+                        }
                     }
                     play();
                     notifyChange(META_CHANGED);
@@ -325,6 +333,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     } else if (!scheduleLiveReconnect()) {
                         handleError();
                     }
+                    break;
+                case PLAYER_GONE:
+                    // paused or at its end, and the system took the player away: play() opens
+                    // it again, and one that was paused goes on where it was
+                    mPlayerGone = true;
                     break;
                 case RECONNECT_LIVE_STREAM:
                     if (mIsSupposedToBePlaying) {
@@ -964,7 +977,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             if (mPausedByTransientLossOfFocus) {
                 updateNotification(true); // the card stays: take the recording off it
                 stopForeground(false);
-            } else if (mFileToPlay == null || mPlayer == null || mPlayer.isInitialized()) {
+            } else if (mFileToPlay == null || mPlayer == null || mPlayer.isInitialized() || mPlayerGone) {
                 gotoIdleState();
             }
         }
@@ -1257,6 +1270,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         // posts a stray "invalid operation" error (-38) that ended playback.
         return mPreparedDuration <= 0;
     }
+
+    /** The system took the player away while nothing was playing (see MultiPlayer). */
+    private boolean mPlayerGone;
+    private long mPausedAt;
+    private long mPausedId = -1;
 
     /** Length reported when the current item started; -1 until it has started. */
     private long mPreparedDuration = -1;
@@ -2147,6 +2165,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      */
     public void open(long [] list, int position) {
         synchronized (this) {
+            mPausedAt = 0; // chosen anew: from the beginning
             long oldId = getAudioId();
             int listlength = list.length;
             boolean newlist = true;
@@ -2620,6 +2639,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             mMediaplayerHandler.removeMessages(FADEUP);
             mMediaplayerHandler.removeMessages(RECONNECT_LIVE_STREAM);
             if (isPlaying()) {
+                mPausedAt = position();
+                mPausedId = getAudioId();
                 mPlayer.pause();
                 mIsSupposedToBePlaying = false;
                 updateWakeLock();

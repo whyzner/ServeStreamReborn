@@ -38,6 +38,7 @@ import android.widget.Toast;
 import androidx.core.app.ActivityCompat;
 
 import net.sourceforge.servestream.R;
+import net.sourceforge.servestream.recorder.BackgroundPermission;
 import net.sourceforge.servestream.recorder.Recorder;
 import net.sourceforge.servestream.recorder.RecordingStore;
 import net.sourceforge.servestream.service.IMediaPlaybackService;
@@ -373,7 +374,10 @@ public final class PlayerExtras {
             service.startRecording();
         } catch (RemoteException | RuntimeException e) {
             Log.w(TAG, "could not start the recording", e);
+            return;
         }
+        // the recording is running already: nobody has to answer first
+        BackgroundPermission.askWithFirstRecording(mActivity);
     }
 
     /** Says in the app what the notification says: where the recording went, or why there is none. */
@@ -394,6 +398,7 @@ public final class PlayerExtras {
             String lost = intent.getStringExtra("lost");
             if (lost != null) {
                 message += "\n" + lost;
+                BackgroundPermission.askAfterGap(mActivity, lost);
             }
         } else if (result == Recorder.RESULT_NO_STORAGE) {
             message = mActivity.getString(R.string.recording_failed) + "\n"

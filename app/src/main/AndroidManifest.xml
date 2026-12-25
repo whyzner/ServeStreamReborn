@@ -47,6 +47,8 @@
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 	<!-- a recording that goes on while the player is paused -->
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+	<!-- to ask whether the app may run in the background: some phones (vivo) stop it in the middle of a recording -->
+	<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 	<!-- exact alarms are granted by the user ("Alarms & reminders"); without it the alarm may ring a little late -->

@@ -306,6 +306,11 @@
     <string name="recording_saved">Enregistrement sauvegardé</string>
     <string name="recording_saved_interrupted">L\'enregistrement a été interrompu. La partie enregistrée jusque-là a été sauvegardée.</string>
     <string name="recording_lost">Il manque %1$s. Le téléphone a arrêté l\'application pour économiser l\'énergie.</string>
+    <string name="recording_keep_title">Continuer l\'enregistrement écran éteint ?</string>
+    <string name="recording_keep_why">Ce téléphone arrête les applications qui n\'émettent aucun son lorsque l\'écran est éteint. Il manque alors une partie de l\'enregistrement.</string>
+    <string name="recording_keep_how">Choisissez « Autoriser » dans la fenêtre suivante et l\'enregistrement continuera.</string>
+    <string name="recording_keep_continue">Continuer</string>
+    <string name="recording_keep_later">Plus tard</string>
     <string name="recording_failed">Enregistrement impossible</string>
     <string name="recording_failed_connection">L\'émission est injoignable.</string>
     <string name="recording_failed_storage">Le fichier n\'a pas pu être écrit. Vérifiez l\'espace libre ou la carte SD.</string>

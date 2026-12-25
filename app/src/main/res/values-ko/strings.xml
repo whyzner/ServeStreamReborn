@@ -281,6 +281,11 @@
     <string name="recording_saved">녹음을 저장했습니다</string>
     <string name="recording_saved_interrupted">녹음이 중간에 끊겼습니다. 끊기기 전까지 녹음한 부분은 저장했습니다.</string>
     <string name="recording_lost">%1$s 분량이 빠졌습니다. 휴대폰이 전력을 아끼려고 앱을 멈췄습니다.</string>
+    <string name="recording_keep_title">화면이 꺼져도 계속 녹음할까요?</string>
+    <string name="recording_keep_why">이 휴대폰은 화면이 꺼지고 소리가 나지 않으면 앱을 멈춥니다. 그동안은 녹음되지 않습니다.</string>
+    <string name="recording_keep_how">다음 창에서 ‘허용’을 누르면 녹음이 끊기지 않습니다.</string>
+    <string name="recording_keep_continue">계속</string>
+    <string name="recording_keep_later">나중에</string>
     <string name="recording_failed">녹음하지 못했습니다</string>
     <string name="recording_failed_connection">방송에 연결할 수 없습니다.</string>
     <string name="recording_failed_storage">파일을 쓸 수 없습니다. 남은 공간이나 SD 카드를 확인해 주세요.</string>

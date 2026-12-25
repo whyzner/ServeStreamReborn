@@ -24,6 +24,7 @@ import net.sourceforge.servestream.activity.RecordingsActivity;
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.database.StreamDatabase;
 import net.sourceforge.servestream.preference.PreferenceConstants;
+import net.sourceforge.servestream.recorder.BackgroundPermission;
 import net.sourceforge.servestream.recorder.RecordingStore;
 import net.sourceforge.servestream.recorder.RecordingStore.Recording;
 import net.sourceforge.servestream.service.IMediaPlaybackService;
@@ -476,15 +477,99 @@ public class RecorderTest {
         }
     }
 
+    /** "Keep recording while the screen is off?" leads to Android's own question, once, and in every look. */
+    @Test
+    public void asksToRunInTheBackground() throws Exception {
+        Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 23);
+        final android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
+        shell("dumpsys deviceidle whitelist -" + ctx.getPackageName());
+        SystemClock.sleep(500);
+        assertFalse(BackgroundPermission.allowed(ctx));
+        playBroadcast(); // the player screen closes when there is nothing to play
+        final android.app.AlertDialog[] window = new android.app.AlertDialog[1];
+        try {
+            for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
+                theme(look);
+                prefs.edit().remove("recording_background_asked").remove("recording_background_asked_gap").commit();
+                final Activity player = show(MediaPlayerActivity.class);
+                onMain(new Call() {
+                    public void run() {
+                        BackgroundPermission.sStrictPhoneForTest = false;
+                        assertTrue("asked on a phone that lets apps run",
+                                BackgroundPermission.askWithFirstRecording(player) == null);
+                        assertTrue("asked without a gap", BackgroundPermission.askAfterGap(player, null) == null);
+                        BackgroundPermission.sStrictPhoneForTest = true;
+                        window[0] = BackgroundPermission.askWithFirstRecording(player);
+                    }
+                });
+                assertNotNull(look, window[0]);
+                shot("background_" + look);
+                assertTrue(look, window[0].isShowing());
+                onMain(new Call() {
+                    public void run() {
+                        window[0].dismiss();
+                    }
+                });
+                SystemClock.sleep(500);
+                onMain(new Call() {
+                    public void run() {
+                        assertTrue("asked twice", BackgroundPermission.askWithFirstRecording(player) == null);
+                        window[0] = BackgroundPermission.askAfterGap(player, "Missing: 24:36.");
+                    }
+                });
+                assertNotNull("not asked after a gap", window[0]);
+                if ("metro_light".equals(look)) {
+                    onMain(new Call() {
+                        public void run() {
+                            window[0].getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+                        }
+                    });
+                    await("Android's own question", 10000, new Check() {
+                        public boolean ok() throws Exception {
+                            return shell("dumpsys activity activities").contains("RequestIgnoreBatteryOptimizations");
+                        }
+                    });
+                    shot("background_question");
+                    shell("input keyevent 4");
+                } else {
+                    onMain(new Call() {
+                        public void run() {
+                            window[0].dismiss();
+                        }
+                    });
+                }
+                player.finish();
+                SystemClock.sleep(800);
+            }
+            // nothing to ask any more once it is allowed
+            shell("dumpsys deviceidle whitelist +" + ctx.getPackageName());
+            SystemClock.sleep(500);
+            assertTrue(BackgroundPermission.allowed(ctx));
+        } finally {
+            BackgroundPermission.sStrictPhoneForTest = false;
+            shell("dumpsys deviceidle whitelist -" + ctx.getPackageName());
+            prefs.edit().remove("recording_background_asked").remove("recording_background_asked_gap").commit();
+            theme("light");
+        }
+    }
+
     /** The volume bar of the player shows the volume of the phone and must not write it back. */
     @Test
     public void volumeBarOnlyFollows() throws Exception {
         final android.media.AudioManager audio = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         final int before = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+        playBroadcast(); // the player screen closes when there is nothing to play
         final Activity player = show(MediaPlayerActivity.class);
         try {
-            final android.widget.SeekBar bar = (android.widget.SeekBar) player.findViewById(R.id.volume_bar);
-            Assume.assumeTrue("no volume bar in this look", bar != null);
+            // it sits in the menu of the title bar
+            final java.lang.reflect.Field field = MediaPlayerActivity.class.getDeclaredField("mVolume");
+            field.setAccessible(true);
+            await("volume bar", 10000, new Check() {
+                public boolean ok() throws Exception {
+                    return field.get(player) != null;
+                }
+            });
+            final android.widget.SeekBar bar = (android.widget.SeekBar) field.get(player);
             audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 5, 0);
             SystemClock.sleep(1500);
             assertEquals(audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC), bar.getMax());

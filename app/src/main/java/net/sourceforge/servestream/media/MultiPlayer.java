@@ -53,6 +53,8 @@ public final class MultiPlayer implements HTTPRequestListener {
     private boolean mIsInitialized = false;
     private String mStreamPath = null;
     private boolean mFallbackTried = false;
+    private boolean mStarted = false;        // start() was called, and no pause, stop or end since
+    private boolean mAwaitingStart = false;  // just prepared: the service is about to call start()
 
     /**
      * Results of background work (the content-type check, a retry with the
@@ -228,10 +230,14 @@ public final class MultiPlayer implements HTTPRequestListener {
     }
 
     public void start() {
+        mAwaitingStart = false;
+        mStarted = true;
         mMediaPlayer.start();
     }
 
     public void stop() {
+        mStarted = false;
+        mAwaitingStart = false;
         // whatever an earlier open still has running must not start playback now
         mGeneration++;
         mMainHandler.removeCallbacks(mPrepareTimeout);
@@ -266,6 +272,7 @@ public final class MultiPlayer implements HTTPRequestListener {
     }
         
     public void pause() {
+        mStarted = false;
         mMediaPlayer.pause();
     }
     
@@ -279,6 +286,8 @@ public final class MultiPlayer implements HTTPRequestListener {
 			mMainHandler.removeCallbacks(mPrepareTimeout);
 			
 	        mIsInitialized = true;
+	        mStarted = false;
+	        mAwaitingStart = true;
 	        mHandler.sendEmptyMessage(MediaPlaybackService.PREPARED);
 		}
     };
@@ -286,6 +295,7 @@ public final class MultiPlayer implements HTTPRequestListener {
     private AbstractMediaPlayer.OnCompletionListener onCompletionListener = new AbstractMediaPlayer.OnCompletionListener() {
         public void onCompletion(AbstractMediaPlayer mp) {
         	Log.i(TAG, "onCompletionListener called");
+        	mStarted = false;
         	
             if (mIsInitialized) {
                 mHandler.sendEmptyMessage(MediaPlaybackService.TRACK_ENDED);
@@ -299,6 +309,22 @@ public final class MultiPlayer implements HTTPRequestListener {
         	Log.d(TAG, "Error: " + what + "," + extra);
         	final boolean wasFFmpeg = mp instanceof FFmpegMediaPlayer;
         	debugToast("Player error " + what + "," + extra + " (" + (wasFFmpeg ? "FFmpeg" : "system") + " player)");
+
+        	if (mIsInitialized && !mStarted && !mAwaitingStart) {
+        		// Paused, or at its end: nobody is listening. The system takes the player away
+        		// from an app that was stopped for a while (error 100, on a vivo phone long
+        		// after a recording had been played). Whatever is opened starts to play, so it
+        		// is not opened again before somebody presses play.
+        		Log.i(TAG, "The idle player is gone (" + what + "," + extra + ")");
+        		if (what == MediaPlayer.MEDIA_ERROR_SERVER_DIED) {
+        			releasePlayers();
+        			mNativeMediaPlayer = new NativePlayer();
+        			mMediaPlayer = mNativeMediaPlayer;
+        		}
+        		mIsInitialized = false;
+        		mHandler.sendEmptyMessage(MediaPlaybackService.PLAYER_GONE);
+        		return true;
+        	}
         	
         	// Retry a failed network stream once with the other player
         	mMainHandler.removeCallbacks(mPrepareTimeout);

@@ -115,21 +115,29 @@ jobs:
       - name: Check 16 KB page alignment
         run: bash .github/scripts/check16k.sh
 
-      - name: Upload APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ServeStream-debug
-          path: '**/build/outputs/apk/debug/*.apk'
-          if-no-files-found: error
+      # The APKs reach the later jobs through the cache, not as artifacts: artifacts count
+      # towards the Actions storage of the account (2 GB a month), the cache of a repository
+      # has room of its own and is never billed. A build is kept by publishing it.
+      - name: Collect the APKs for the later jobs
+        shell: bash
+        run: |
+          set -eu
+          mapfile -d '' -t apks < <(find . -type f -path '*/build/outputs/apk/debug/*.apk' -print0)
+          if (( ${#apks[@]} != 1 )); then echo "Expected one APK, found ${#apks[@]}" >&2; exit 1; fi
+          mkdir -p apk testapk
+          cp -- "${apks[0]}" apk/
+          if [ -d app/build/outputs/apk/androidTest/debug ]; then
+            find app/build/outputs/apk/androidTest/debug -type f -name '*.apk' -exec cp -- {} testapk/ \;
+          fi
+          ls -l apk testapk
 
-      - name: Upload test APK
-        if: ${{ success() && inputs.tests }}
-        uses: actions/upload-artifact@v4
+      - name: Hand over the APKs
+        uses: actions/cache/save@v4
         with:
-          name: ServeStream-test
-          path: app/build/outputs/apk/androidTest/debug/*.apk
-          if-no-files-found: error
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Static audit (lint, dependencies, advisories, APK)
         if: ${{ inputs.audit }}
@@ -145,17 +153,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get the APKs
+        uses: actions/cache/restore@v4
         with:
-          name: ServeStream-debug
-          path: apk
-
-      - name: Download test APK
-        uses: actions/download-artifact@v4
-        with:
-          name: ServeStream-test
-          path: testapk
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apks-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
       - name: Enable KVM
         run: |
@@ -191,11 +197,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get the APKs
+        uses: actions/cache/restore@v4
         with:
-          name: ServeStream-debug
-          path: apk
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apks-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
       - name: Enable KVM
         run: |
@@ -252,17 +262,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get the APKs
+        uses: actions/cache/restore@v4
         with:
-          name: ServeStream-debug
-          path: apk
-
-      - name: Download test APK
-        uses: actions/download-artifact@v4
-        with:
-          name: ServeStream-test
-          path: testapk
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apks-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
       - name: Enable KVM
         run: |
@@ -291,11 +299,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get the APKs
+        uses: actions/cache/restore@v4
         with:
-          name: ServeStream-debug
-          path: apk
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apks-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
       - name: Enable KVM
         run: |
@@ -330,11 +342,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get the APKs
+        uses: actions/cache/restore@v4
         with:
-          name: ServeStream-debug
-          path: apk
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apks-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
       - name: Publish to the test pre-release
         env:
@@ -387,11 +403,15 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get the APKs
+        uses: actions/cache/restore@v4
         with:
-          name: ServeStream-debug
-          path: apk
+          path: |
+            apk
+            testapk
+          key: apks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: apks-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
       - name: Publish release (versioned APK)
         env:
