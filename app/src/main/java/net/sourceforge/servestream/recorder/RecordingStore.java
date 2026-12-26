@@ -18,7 +18,6 @@ package net.sourceforge.servestream.recorder;
 
 import java.io.File;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -230,36 +229,10 @@ public final class RecordingStore {
         return "audio/x-matroska";
     }
 
-    /** A file name made of the station name and the time, without characters file systems refuse. */
-    static String fileName(String station, String extension) {
-        StringBuilder name = new StringBuilder();
-        if (station != null) {
-            for (int i = 0; i < station.length() && name.length() < 80; i++) {
-                char c = station.charAt(i);
-                if (c < 0x20 || c == 0x7f || "\\/:*?\"<>|#%+".indexOf(c) >= 0) {
-                    c = ' ';
-                }
-                if (c == ' ' && (name.length() == 0 || name.charAt(name.length() - 1) == ' ')) {
-                    continue;
-                }
-                name.append(c);
-            }
-        }
-        String base = name.toString().trim();
-        while (base.startsWith(".")) {
-            base = base.substring(1).trim();
-        }
-        if (base.length() == 0) {
-            base = "ServeStream";
-        }
-        return base + " " + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.US).format(new Date())
-                + "." + extension;
-    }
-
     /** Creates the file a recording is written to. */
     static Target create(Context context, String station, String extension) throws IOException {
         Target target = new Target();
-        target.name = fileName(station, extension);
+        target.name = RecordingName.of(station, new Date(), extension);
         String chosen = chosen(context);
         if (USB.equals(chosen)) {
             try {

@@ -176,7 +176,7 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 				mCoverart.setImageDrawable(getResources().getDrawable(R.drawable.albumart_mp_unknown_list));
 
 				android.graphics.Bitmap station = net.sourceforge.servestream.utils.StationImages
-						.forStream(getActivity(), mService.getMediaUri());
+						.forPlaying(getActivity(), mService.getMediaUri(), mService.getTrackName());
 				if (station != null) {
 					mCoverart.setImageBitmap(station);
 					mCoverart.setVisibility(View.VISIBLE);

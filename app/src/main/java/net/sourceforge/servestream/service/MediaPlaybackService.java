@@ -1460,7 +1460,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI,
                     AutoLibrary.iconFor(this, saved.getId()).toString());
         }
-        Bitmap station = net.sourceforge.servestream.utils.StationImages.forStream(this, getMediaUri());
+        Bitmap station = net.sourceforge.servestream.utils.StationImages.forPlaying(this, getMediaUri(), getTrackName());
         if (station != null) {
             builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, station);
         } else if (mPreferences.getBoolean(PreferenceConstants.RETRIEVE_ALBUM_ART, false)) {
@@ -2522,7 +2522,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.albumart_mp_unknown_expanded));
                 //.setColor(Color.BLACK);
 
-        Bitmap stationImage = net.sourceforge.servestream.utils.StationImages.forStream(this, getMediaUri());
+        Bitmap stationImage = net.sourceforge.servestream.utils.StationImages.forPlaying(this, getMediaUri(), getTrackName());
         if (stationImage != null) {
             builder.setLargeIcon(stationImage);
         }

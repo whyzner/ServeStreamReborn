@@ -10,6 +10,7 @@ import androidx.collection.LruCache;
 
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.database.StreamDatabase;
+import net.sourceforge.servestream.recorder.RecordingName;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -196,6 +197,54 @@ public final class StationImages {
     public static Bitmap forStream(Context c, String streamUri) {
         UriBean bean = findStation(c, streamUri);
         return bean == null ? null : load(c, bean.getId());
+    }
+
+    /**
+     * Image for what is being played: of the saved station with this address or, for a recording,
+     * of the station it was made of. Null when there is none.
+     *
+     * @param title of the track; the name of a recording whose address does not tell it
+     */
+    public static Bitmap forPlaying(Context c, String uri, String title) {
+        Bitmap image = forStream(c, uri);
+        return image != null ? image : forRecording(c, uri, title);
+    }
+
+    /** A recording has the name of its station; the picture is the one the station has now. */
+    static Bitmap forRecording(Context c, String uri, String title) {
+        if (uri == null) {
+            return null;
+        }
+        Uri address = Uri.parse(uri);
+        String scheme = address.getScheme();
+        if (scheme != null && !"file".equalsIgnoreCase(scheme) && !"content".equalsIgnoreCase(scheme)) {
+            return null; // a stream
+        }
+        String station = RecordingName.stationOf(address.getLastPathSegment());
+        if (station == null) {
+            station = RecordingName.stationOf(title);
+        }
+        if (station == null) {
+            return null;
+        }
+        StreamDatabase db = null;
+        try {
+            db = new StreamDatabase(c);
+            for (UriBean bean : db.getUris()) {
+                String name = bean.getNickname();
+                if (name != null && name.trim().length() > 0 && station.equals(RecordingName.base(name))) {
+                    Bitmap image = load(c, bean.getId());
+                    if (image != null) {
+                        return image;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "station of a recording not found", e);
+        } finally {
+            if (db != null) db.close();
+        }
+        return null;
     }
 
     public static UriBean findStation(Context c, String streamUri) {

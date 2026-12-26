@@ -3,6 +3,7 @@ package net.sourceforge.servestream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -34,6 +35,7 @@ import net.sourceforge.servestream.service.IMediaPlaybackService;
 import net.sourceforge.servestream.service.MediaPlaybackService;
 import net.sourceforge.servestream.transport.TransportFactory;
 import net.sourceforge.servestream.utils.MusicUtils;
+import net.sourceforge.servestream.utils.StationImages;
 
 import org.junit.After;
 import org.junit.Assume;
@@ -491,6 +493,94 @@ public class RecorderTest {
         Assume.assumeTrue("no SD card here", RecordingStore.hasSdCard(ctx));
         storage(RecordingStore.SD_CARD);
         recordAndCheck(true);
+    }
+
+    private static boolean isBlue(int colour) {
+        return android.graphics.Color.blue(colour) > 150 && android.graphics.Color.red(colour) < 70;
+    }
+
+    /** A recording shows the picture of the station it was made of, on the player in every theme and on the card. */
+    @Test
+    public void recordingShowsItsStation() throws Exception {
+        playBroadcast();
+        startRecording();
+        SystemClock.sleep(6000);
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.stopRecording();
+            }
+        });
+        awaitEnd();
+        final Recording r = newest();
+        assertNotNull("the recording is not in the list", r);
+
+        UriBean station = null;
+        StreamDatabase db = new StreamDatabase(ctx);
+        for (UriBean u : db.getUris()) {
+            if (NAME.equals(u.getNickname())) station = u;
+        }
+        db.close();
+        assertNotNull(station);
+        assertNull("a picture nobody chose", StationImages.forPlaying(ctx, r.playUri(), r.title()));
+        android.graphics.Bitmap picture = android.graphics.Bitmap.createBitmap(480, 480, android.graphics.Bitmap.Config.ARGB_8888);
+        picture.eraseColor(0xFF1040C0);
+        android.graphics.Paint white = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        white.setColor(0xFFFFFFFF);
+        white.setTextSize(300);
+        white.setTextAlign(android.graphics.Paint.Align.CENTER);
+        new android.graphics.Canvas(picture).drawText("R", 240, 345, white);
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        picture.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, jpeg);
+        assertTrue(StationImages.saveBytes(ctx, station.getId(), jpeg.toByteArray()));
+        try {
+            open(r.playUri());
+            await("the recording plays", 20000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.isPlaying() && service.duration() > 5000;
+                }
+            });
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                final android.app.NotificationManager nm = (android.app.NotificationManager)
+                        ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                await("the picture on the card", 10000, new Check() {
+                    public boolean ok() {
+                        for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
+                            if (n.getId() == 4) continue; // the result of the recording
+                            android.graphics.drawable.Icon icon = n.getNotification().getLargeIcon();
+                            android.graphics.drawable.Drawable d = icon == null ? null : icon.loadDrawable(ctx);
+                            if (d instanceof android.graphics.drawable.BitmapDrawable
+                                    && isBlue(((android.graphics.drawable.BitmapDrawable) d).getBitmap().getPixel(9, 9))) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                });
+            }
+            for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
+                theme(look);
+                final Activity player = show(MediaPlayerActivity.class);
+                await("the picture on the player in " + look, 10000, new Check() {
+                    public boolean ok() {
+                        android.graphics.drawable.Drawable d =
+                                ((android.widget.ImageView) player.findViewById(R.id.album_art)).getDrawable();
+                        return d instanceof android.graphics.drawable.BitmapDrawable
+                                && isBlue(((android.graphics.drawable.BitmapDrawable) d).getBitmap().getPixel(9, 9));
+                    }
+                });
+                shot("recording_picture_" + look);
+                player.finish();
+                SystemClock.sleep(800);
+            }
+            // a file the media store gave a number, and an address that does not tell the name
+            assertNotNull(StationImages.forPlaying(ctx, "content://media/external/audio/media/5", r.title() + " (1)"));
+            // a stream with a name like that is no recording
+            assertNull(StationImages.forPlaying(ctx, "http://127.0.0.1/" + Uri.encode(r.name), r.title()));
+        } finally {
+            theme("light");
+            StationImages.delete(ctx, station.getId());
+        }
+        assertNull("the picture was removed", StationImages.forPlaying(ctx, r.playUri(), r.title()));
     }
 
     /** Every look brings its own station and record icons (light and dark, and the two Metros, share a set). */

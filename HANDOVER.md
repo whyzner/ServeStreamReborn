@@ -3,7 +3,7 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
-- 내용은 CHANGELOG 2.19.4. 녹음기는 `app/src/main/jni/recorder`(한 파일을 begin으로 시작하고, 끊기면 open과 copy를 되풀이해 이어 씀), 다시 여는 쪽은 `recorder/Recorder`와 `Retry`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
+- 내용은 CHANGELOG 2.19.7. 녹음기는 `app/src/main/jni/recorder`(한 파일을 begin으로 시작하고, 끊기면 open과 copy를 되풀이해 이어 씀), 다시 여는 쪽은 `recorder/Recorder`와 `Retry`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
 - GitHub 에뮬레이터 검사는 이 기능에 한해 사용자가 허용함 (2026-12-25). 다른 작업은 계속 빌드·게시만
 - 녹음기는 재생기와 따로 접속하므로 재생기가 주소를 다루는 방식을 그대로 따라야 함: 등록 주소가 방송 주소를 알려 주기만 하는 방송(SBS 등, `StreamPointer`)에서 빠뜨려 2.18.6까지 녹음이 안 됐음. `Recorder.lookUp()`이 `HTTPRequestTask`를 같이 씀
 - FFmpeg 재생기(`ffmpeg_mediaplayer.c`)는 아직 `reconnect_streamed`를 씀. 녹음기에서 확인한 것처럼 길이를 알려 주지 않는 파일을 재생하면 끝에서 처음으로 돌아갈 수 있음(재생기에서는 확인하지 않음)

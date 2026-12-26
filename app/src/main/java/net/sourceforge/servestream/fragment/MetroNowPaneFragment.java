@@ -88,7 +88,7 @@ public class MetroNowPaneFragment extends Fragment {
         String key = uri == null ? "" : uri;
         if (key.equals(mShownUri)) return;
         mShownUri = key;
-        Bitmap picture = uri == null ? null : stationPicture(uri);
+        Bitmap picture = uri == null ? null : stationPicture(uri, name);
         if (picture != null) {
             mArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
             mArt.clearColorFilter();
@@ -109,8 +109,8 @@ public class MetroNowPaneFragment extends Fragment {
         }
     }
 
-    /** Picture of the saved station whose address is being played. */
-    private Bitmap stationPicture(String uri) {
+    /** Picture of the saved station whose address is being played, or that this recording was made of. */
+    private Bitmap stationPicture(String uri, String title) {
         StreamDatabase db = new StreamDatabase(getActivity());
         try {
             for (UriBean u : db.getUris()) {
@@ -124,6 +124,6 @@ public class MetroNowPaneFragment extends Fragment {
         } finally {
             db.close();
         }
-        return null;
+        return StationImages.forPlaying(getActivity(), uri, title);
     }
 }

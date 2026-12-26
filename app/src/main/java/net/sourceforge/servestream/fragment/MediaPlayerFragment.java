@@ -66,7 +66,7 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 			if (mService != null && getActivity() != null) {
 				try {
 					android.graphics.Bitmap station = net.sourceforge.servestream.utils.StationImages
-							.forStream(getActivity(), mService.getMediaUri());
+							.forPlaying(getActivity(), mService.getMediaUri(), mService.getTrackName());
 					if (station != null) {
 						mAlbum.setImageBitmap(station);
 						return;
