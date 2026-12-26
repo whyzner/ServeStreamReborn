@@ -311,6 +311,7 @@
     <string name="recording_saved">Aufnahme gespeichert</string>
     <string name="recording_saved_interrupted">Die Aufnahme wurde unterbrochen. Der bis dahin aufgenommene Teil wurde gespeichert.</string>
     <string name="recording_lost">Es fehlen %1$s. Das Telefon hat die App angehalten, um Strom zu sparen.</string>
+    <string name="recording_lost_connection">Es fehlen %1$s. In dieser Zeit war die Sendung nicht erreichbar.</string>
     <string name="recording_keep_title">Bei ausgeschaltetem Bildschirm weiter aufnehmen?</string>
     <string name="recording_keep_why">Dieses Telefon hält Apps an, die bei ausgeschaltetem Bildschirm keinen Ton ausgeben. Dann fehlt ein Teil der Aufnahme.</string>
     <string name="recording_keep_how">Wähle im nächsten Fenster „Zulassen“, dann läuft die Aufnahme weiter.</string>

@@ -79,6 +79,7 @@ public final class PlayerExtras {
     private boolean mStarted;
     private boolean mRecording;
     private long mRecordingStart;
+    private Toast mResult;
 
     private final BroadcastReceiver mListener = new BroadcastReceiver() {
         @Override
@@ -386,6 +387,10 @@ public final class PlayerExtras {
             Log.w(TAG, "could not start the recording", e);
             return;
         }
+        if (mResult != null) {
+            mResult.cancel(); // about an earlier try, perhaps of another station
+            mResult = null;
+        }
         // the recording is running already: nobody has to answer first
         BackgroundPermission.askWithRecording(mActivity);
     }
@@ -408,7 +413,9 @@ public final class PlayerExtras {
             String lost = intent.getStringExtra("lost");
             if (lost != null) {
                 message += "\n" + lost;
-                BackgroundPermission.askAfterGap(mActivity, lost);
+                if (intent.getBooleanExtra("asleep", false)) {
+                    BackgroundPermission.askAfterGap(mActivity, lost);
+                }
             }
         } else if (result == Recorder.RESULT_NO_STORAGE) {
             message = mActivity.getString(R.string.recording_failed) + "\n"
@@ -422,6 +429,12 @@ public final class PlayerExtras {
         } else {
             return;
         }
-        Toast.makeText(mActivity, message, Toast.LENGTH_LONG).show();
+        // Messages wait for each other: after several tries on a station that could not be
+        // recorded, the last ones still came up while another station was being recorded.
+        if (mResult != null) {
+            mResult.cancel();
+        }
+        mResult = Toast.makeText(mActivity, message, Toast.LENGTH_LONG);
+        mResult.show();
     }
 }

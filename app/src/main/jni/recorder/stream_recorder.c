@@ -24,32 +24,78 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <libavformat/avformat.h>
 #include <libavformat/avio.h>
 #include <libavutil/avutil.h>
+#include <libavutil/crc.h>
 #include <libavutil/dict.h>
 #include <libavutil/mathematics.h>
 #include <libavutil/mem.h>
+#include <libavutil/opt.h>
 #include <libavutil/time.h>
 
 #include "stream_recorder.h"
 
 #define SR_IO_BUFFER      (32 * 1024)
 #define SR_FLUSH_USEC     (2 * 1000000LL)   /* what a kill can lose at most */
+#define SR_OVERLAP_USEC   (600 * 1000000LL) /* how far back an HLS playlist may start after a break */
+#define SR_CATCH_UP_USEC  (20 * 1000000LL)  /* how long skipping what is in the file already may take */
+#define SR_HEARD          2048              /* packets to compare with after a break, 40 s or more */
 
 struct SRContext {
+    /* the connection; opened again after a break */
     AVFormatContext *ic;
     int stream;             /* the audio stream that is recorded */
+    int started;            /* the first packet came */
+    int64_t first_ts;       /* its timestamp, */
+    int64_t first_at;       /* and when that was */
+    int64_t offset;         /* from the timestamps of the stream to those of the file */
+    int live;               /* see sr_is_live() */
+
+    /* the file, from sr_begin() to sr_finish() */
     const char *muxer;      /* FFmpeg muxer name */
     const char *ext;        /* file extension */
+    AVFormatContext *oc;
+    AVIOContext *pb;
+    AVCodecParameters *par; /* of the stream it was begun with */
     int fd;
+    int header;             /* written: the file needs its trailer */
     int write_error;        /* first error of write(), an AVERROR code */
+    int64_t next;           /* where the next packet belongs */
+    int64_t last;           /* the last timestamp that was written */
+
+    /* what goes on after a break has to fit what came before it */
+    int joining;
+    int64_t joining_since;
+    int64_t source_end;     /* where the last recorded packet ended, in the timestamps of the stream */
+    AVRational source_base;
+    int64_t heard_at;       /* and when it came */
+    uint32_t heard[SR_HEARD]; /* the last packets, as checksums */
+    int64_t packets;        /* how many were recorded */
+    int64_t echo;           /* the first of them that may come again now */
+
+    /* how much is missing */
+    int64_t begun_at;
+    int64_t lead;           /* how far this connection got the file ahead of the clock at best */
+    int64_t lead_before;    /* and the one before it, */
+    int settling;           /* when only the difference tells what was missed */
+
     atomic_int stop;
     atomic_llong bytes;
     atomic_llong media_ms;
+    atomic_llong gap_us;
 };
+
+/* Microseconds, also while the phone sleeps. */
+static int64_t sr_now(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_BOOTTIME, &t);
+    return t.tv_sec * 1000000LL + t.tv_nsec / 1000;
+}
 
 static int sr_interrupt(void *opaque)
 {
@@ -66,9 +112,11 @@ SRContext *sr_create(void)
     c->fd = -1;
     c->muxer = "matroska";
     c->ext = "mka";
+    c->last = c->source_end = c->first_ts = AV_NOPTS_VALUE;
     atomic_init(&c->stop, 0);
     atomic_init(&c->bytes, 0);
     atomic_init(&c->media_ms, 0);
+    atomic_init(&c->gap_us, 0);
     return c;
 }
 
@@ -124,25 +172,83 @@ static void sr_pick_format(SRContext *c, const AVCodecParameters *par)
     }
 }
 
+static int sr_same_bytes(const uint8_t *a, int na, const uint8_t *b, int nb)
+{
+    return na == nb && (na <= 0 || !memcmp(a, b, (size_t) na));
+}
+
+/* The setup header of Vorbis, the last of the three; the one before it holds the title of the song. */
+static int sr_vorbis_setup(const AVCodecParameters *par)
+{
+    int i;
+    for (i = par->extradata_size - 7; i >= 0; i--) {
+        if (!memcmp(par->extradata + i, "\x05vorbis", 7)) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+/* Whether the file can go on with this stream: it was begun with the one before the break. */
+static int sr_fits(const SRContext *c, const AVCodecParameters *par)
+{
+    const AVCodecParameters *old = c->par;
+    int from = 0, old_from = 0;
+
+    if (par->codec_id != old->codec_id) {
+        return 0;
+    }
+    if (par->codec_id == AV_CODEC_ID_MP3 || par->codec_id == AV_CODEC_ID_MP2) {
+        return 1; /* every frame says what it is */
+    }
+    /* so does AAC, or else its extradata; the sample rate found for HE-AAC differs from time to time */
+    if (par->codec_id != AV_CODEC_ID_AAC && (par->sample_rate != old->sample_rate
+            || par->ch_layout.nb_channels != old->ch_layout.nb_channels)) {
+        return 0;
+    }
+    if (par->codec_id == AV_CODEC_ID_OPUS || par->codec_id == AV_CODEC_ID_FLAC) {
+        return 1;
+    }
+    if (par->codec_id == AV_CODEC_ID_VORBIS) {
+        from = sr_vorbis_setup(par);
+        old_from = sr_vorbis_setup(old);
+    }
+    return sr_same_bytes(par->extradata + from, par->extradata_size - from,
+            old->extradata + old_from, old->extradata_size - old_from);
+}
+
 int sr_open(SRContext *c, const char *url, const char *user_agent)
 {
     AVDictionary *options = NULL;
     unsigned int i;
     int ret;
 
-    if (!c || !url || !url[0] || c->ic) {
+    if (!c || !url || !url[0]) {
         return AVERROR(EINVAL);
     }
+    if (c->ic) {
+        avformat_close_input(&c->ic); /* the connection that broke off */
+    }
+    c->stream = -1;
 
-    /* the same network settings as the FFmpeg player */
     if (user_agent && user_agent[0]) {
         av_dict_set(&options, "user_agent", user_agent, 0);
     }
     av_dict_set(&options, "rw_timeout", "15000000", 0);
+    /*
+     * A file goes on where it broke off. Not so a broadcast (reconnect_streamed):
+     * the caller opens it again and knows what is missing, and FFmpeg would load
+     * a file that comes without its length again and again.
+     */
     av_dict_set(&options, "reconnect", "1", 0);
-    av_dict_set(&options, "reconnect_streamed", "1", 0);
-    av_dict_set(&options, "reconnect_on_network_error", "1", 0);
     av_dict_set(&options, "reconnect_delay_max", "30", 0);
+    if (!c->oc) {
+        av_dict_set(&options, "reconnect_on_network_error", "1", 0);
+    } else {
+        /* an HLS playlist still lists some of what was sent during the break; segments last 2 s or more */
+        int64_t away = (sr_now() - c->heard_at) / 1000000;
+        av_dict_set_int(&options, "live_start_index", -(3 + FFMIN(away / 2, 57)), 0);
+    }
 
     c->ic = avformat_alloc_context();
     if (!c->ic) {
@@ -180,6 +286,11 @@ int sr_open(SRContext *c, const char *url, const char *user_agent)
         avformat_close_input(&c->ic);
         return AVERROR_STREAM_NOT_FOUND;
     }
+    if (c->oc && !sr_fits(c, c->ic->streams[ret]->codecpar)) {
+        /* some servers send something else while the station is away */
+        avformat_close_input(&c->ic);
+        return AVERROR_STREAM_NOT_FOUND;
+    }
     c->stream = ret;
 
     /* do not download what is not recorded (video, other qualities of an HLS stream) */
@@ -189,7 +300,12 @@ int sr_open(SRContext *c, const char *url, const char *user_agent)
         }
     }
 
-    sr_pick_format(c, c->ic->streams[c->stream]->codecpar);
+    c->started = 0;
+    if (c->oc) {
+        c->joining = 1;
+    } else {
+        sr_pick_format(c, c->ic->streams[c->stream]->codecpar);
+    }
     return 0;
 }
 
@@ -233,60 +349,54 @@ static int64_t sr_seek(void *opaque, int64_t offset, int whence)
     return pos < 0 ? AVERROR(errno) : (int64_t) pos;
 }
 
-int sr_run(SRContext *c, int fd, const char *title)
+int sr_begin(SRContext *c, int fd, const char *title)
 {
-    AVFormatContext *oc = NULL;
-    AVIOContext *pb = NULL;
     AVDictionary *options = NULL;
-    AVPacket *pkt = NULL;
     AVStream *in, *out;
     uint8_t *buffer;
-    int ret, header = 0, started = 0;
-    int64_t offset = 0, next = 0, last = AV_NOPTS_VALUE;
-    int64_t one_second, last_flush;
+    int ret;
 
-    if (!c || !c->ic || c->stream < 0 || fd < 0) {
+    if (!c || !c->ic || c->stream < 0 || c->oc || fd < 0) {
         return AVERROR(EINVAL);
     }
     in = c->ic->streams[c->stream];
     c->fd = fd;
+    c->begun_at = c->heard_at = sr_now();
+    c->lead = INT64_MIN;
 
-    ret = avformat_alloc_output_context2(&oc, NULL, c->muxer, NULL);
-    if (ret < 0 || !oc) {
-        ret = ret < 0 ? ret : AVERROR_MUXER_NOT_FOUND;
-        goto end;
+    ret = avformat_alloc_output_context2(&c->oc, NULL, c->muxer, NULL);
+    if (ret < 0 || !c->oc) {
+        return ret < 0 ? ret : AVERROR_MUXER_NOT_FOUND;
     }
-    out = avformat_new_stream(oc, NULL);
-    if (!out) {
-        ret = AVERROR(ENOMEM);
-        goto end;
+    out = avformat_new_stream(c->oc, NULL);
+    c->par = avcodec_parameters_alloc();
+    if (!out || !c->par) {
+        return AVERROR(ENOMEM);
     }
-    ret = avcodec_parameters_copy(out->codecpar, in->codecpar);
-    if (ret < 0) {
-        goto end;
+    if ((ret = avcodec_parameters_copy(c->par, in->codecpar)) < 0
+            || (ret = avcodec_parameters_copy(out->codecpar, in->codecpar)) < 0) {
+        return ret;
     }
     out->codecpar->codec_tag = 0; /* the tag belongs to the container it came from */
     out->time_base = in->time_base;
     if (title && title[0]) {
-        av_dict_set(&oc->metadata, "title", title, 0);
+        av_dict_set(&c->oc->metadata, "title", title, 0);
     }
 
     buffer = av_malloc(SR_IO_BUFFER);
     if (!buffer) {
-        ret = AVERROR(ENOMEM);
-        goto end;
+        return AVERROR(ENOMEM);
     }
-    pb = avio_alloc_context(buffer, SR_IO_BUFFER, 1, c, NULL, sr_write, sr_seek);
-    if (!pb) {
+    c->pb = avio_alloc_context(buffer, SR_IO_BUFFER, 1, c, NULL, sr_write, sr_seek);
+    if (!c->pb) {
         av_free(buffer);
-        ret = AVERROR(ENOMEM);
-        goto end;
+        return AVERROR(ENOMEM);
     }
     if (lseek64(fd, 0, SEEK_CUR) < 0) {
-        pb->seekable = 0;
+        c->pb->seekable = 0;
     }
-    oc->pb = pb;
-    oc->flags |= AVFMT_FLAG_CUSTOM_IO;
+    c->oc->pb = c->pb;
+    c->oc->flags |= AVFMT_FLAG_CUSTOM_IO;
 
     if (!strcmp(c->muxer, "mp3")) {
         /*
@@ -296,21 +406,162 @@ int sr_run(SRContext *c, int fd, const char *title)
          */
         av_dict_set(&options, "id3v2_version", "3", 0);
     }
-    ret = avformat_write_header(oc, &options);
+    ret = avformat_write_header(c->oc, &options);
     av_dict_free(&options);
     if (ret < 0) {
-        goto end;
+        return ret;
     }
-    header = 1;
+    c->header = 1;
+    return 0;
+}
 
+static int sr_is_hls(const SRContext *c)
+{
+    return c->ic->iformat && !strcmp(c->ic->iformat->name, "hls");
+}
+
+/* From b to a in microseconds, across the wrap of MPEG timestamps (33 bits, every 26.5 hours). */
+static int64_t sr_since(const AVStream *in, int64_t a, int64_t b)
+{
+    int64_t d = a - b;
+    if (in->pts_wrap_bits > 0 && in->pts_wrap_bits < 62) {
+        int64_t wrap = 1LL << in->pts_wrap_bits;
+        d %= wrap;
+        if (d > wrap / 2) {
+            d -= wrap;
+        } else if (d < -wrap / 2) {
+            d += wrap;
+        }
+    }
+    return av_rescale_q(d, in->time_base, AV_TIME_BASE_Q);
+}
+
+/* Whether this packet is among the last ones recorded, behind the one found before. */
+static int sr_is_echo(SRContext *c, uint32_t sum)
+{
+    int64_t i;
+    for (i = c->packets - 1; i >= FFMAX(c->echo, c->packets - SR_HEARD); i--) {
+        if (c->heard[i % SR_HEARD] == sum) {
+            c->echo = i + 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/*
+ * The first packets after a break: false for one that is in the file already.
+ *
+ * An HLS playlist is opened some segments back, so it also brings what was sent
+ * during the break, or a part of it. Its timestamps belong to the broadcast,
+ * not to the connection: they tell what is known already, which comes at once
+ * and not in real time, and how much is missing. Other streams have no such
+ * clock. Radio servers begin with their last few seconds: the same packets as
+ * before are skipped, and sr_settle() finds out what is missing.
+ */
+static int sr_join(SRContext *c, const AVStream *in, int64_t ts, int64_t duration, uint32_t sum,
+        int same_start, int64_t now)
+{
+    int64_t ahead = -1;
+
+    if (sr_is_hls(c) && !same_start && ts != AV_NOPTS_VALUE && c->source_end != AV_NOPTS_VALUE
+            && !av_cmp_q(in->time_base, c->source_base)) {
+        ahead = sr_since(in, ts, c->source_end);
+        if (ahead < 0 && ahead >= -av_rescale_q(duration, in->time_base, AV_TIME_BASE_Q) / 2) {
+            ahead = 0;
+        } else if (ahead < 0 && ahead > -SR_OVERLAP_USEC && now - c->joining_since < SR_CATCH_UP_USEC) {
+            return 0;
+        } else if (ahead > now - c->heard_at + SR_OVERLAP_USEC) {
+            ahead = -1; /* the broadcast counts from somewhere else now */
+        }
+    }
+    if (ahead >= 0) {
+        atomic_fetch_add(&c->gap_us, ahead);
+    } else if (sr_is_echo(c, sum)) {
+        return 0;
+    } else {
+        c->settling = 1;
+        c->lead_before = c->lead;
+    }
+    c->lead = INT64_MIN;
+    c->joining = 0;
+    return 1;
+}
+
+/*
+ * A radio server sends a few seconds at once and then keeps pace, so the file
+ * is ahead of the clock by the same amount all the time. By how much less it
+ * is ahead after a break, that much is missing.
+ */
+static void sr_settle(SRContext *c)
+{
+    if (c->settling && c->lead != INT64_MIN && c->lead_before != INT64_MIN && c->lead < c->lead_before) {
+        atomic_fetch_add(&c->gap_us, c->lead_before - c->lead);
+    }
+    c->settling = 0;
+}
+
+/* Segments that could not be loaded, or that had left the playlist before they were: the time they lasted. */
+static int64_t sr_skipped(const SRContext *c, const AVStream *in, int64_t ts, int64_t now)
+{
+    int64_t jump;
+    if (c->offset == AV_NOPTS_VALUE || !sr_is_hls(c) || ts == AV_NOPTS_VALUE || c->source_end == AV_NOPTS_VALUE) {
+        return 0;
+    }
+    jump = sr_since(in, ts, c->source_end);
+    return jump > 1000000 && jump <= now - c->heard_at + 15 * 1000000LL ? jump : 0;
+}
+
+static int sr_flush(SRContext *c)
+{
+    av_write_frame(c->oc, NULL); /* lets the muxer hand over what it holds back */
+    avio_flush(c->pb);
+    return c->write_error;
+}
+
+/*
+ * A station goes on after its connection broke off, a file on the network does
+ * not. A file has a length, or it comes faster than anyone can listen to it.
+ */
+static int sr_looks_live(const SRContext *c, int64_t took_ms, int64_t got_ms)
+{
+    uint8_t *icy = NULL;
+    int radio;
+
+    if (c->ic->duration != AV_NOPTS_VALUE && c->ic->duration > 0) {
+        return 0;
+    }
+    if (sr_is_hls(c) || !c->ic->url || strncmp(c->ic->url, "http", 4)) {
+        return 1;
+    }
+    radio = c->ic->pb && av_opt_get(c->ic->pb, "icy_metadata_headers", AV_OPT_SEARCH_CHILDREN, &icy) >= 0
+            && icy && icy[0];
+    av_free(icy);
+    return radio || (took_ms >= 20000 && got_ms <= took_ms + 60000);
+}
+
+int sr_copy(SRContext *c)
+{
+    AVPacket *pkt;
+    AVStream *in, *out;
+    const AVCRC *table = av_crc_get_table(AV_CRC_32_IEEE);
+    uint32_t sum;
+    int ret, same_start = 0;
+    int64_t one_second, last_flush, since, before;
+
+    if (!c || !c->ic || c->stream < 0 || !c->header) {
+        return AVERROR(EINVAL);
+    }
     pkt = av_packet_alloc();
     if (!pkt) {
-        ret = AVERROR(ENOMEM);
-        goto end;
+        return AVERROR(ENOMEM);
     }
-
+    in = c->ic->streams[c->stream];
+    out = c->oc->streams[0];
     one_second = av_rescale_q(1, (AVRational) { 1, 1 }, out->time_base);
-    last_flush = av_gettime_relative();
+    since = last_flush = c->joining_since = sr_now();
+    c->echo = 0;
+    before = atomic_load(&c->media_ms);
 
     for (;;) {
         int64_t ts, t, duration, now;
@@ -334,7 +585,6 @@ int sr_run(SRContext *c, int fd, const char *title)
         }
         if (atomic_load(&c->stop)) {
             /* a read that was cut short by the stop may hold half a frame */
-            av_packet_unref(pkt);
             ret = SR_STOPPED;
             break;
         }
@@ -342,6 +592,28 @@ int sr_run(SRContext *c, int fd, const char *title)
                 || (pkt->flags & AV_PKT_FLAG_CORRUPT)) {
             av_packet_unref(pkt);
             continue;
+        }
+
+        now = sr_now();
+        ts = pkt->dts != AV_NOPTS_VALUE ? pkt->dts : pkt->pts;
+        if (!c->started) {
+            /* a server that counts from the start of each connection says nothing about the broadcast */
+            same_start = ts == c->first_ts && now - c->first_at > 30 * 1000000LL;
+            c->first_ts = ts;
+            c->first_at = now;
+            c->started = 1;
+            c->offset = AV_NOPTS_VALUE;
+        }
+        sum = av_crc(table, 0, pkt->data, (size_t) pkt->size);
+        if (c->joining && !sr_join(c, in, ts, FFMAX(pkt->duration, 0), sum, same_start, now)) {
+            av_packet_unref(pkt);
+            continue;
+        }
+        c->heard[c->packets++ % SR_HEARD] = sum;
+        t = sr_skipped(c, in, ts, now);
+        if (t > 0) {
+            atomic_fetch_add(&c->gap_us, t);
+            c->offset = AV_NOPTS_VALUE;
         }
 
         /*
@@ -352,33 +624,33 @@ int sr_run(SRContext *c, int fd, const char *title)
          */
         duration = pkt->duration > 0
                 ? av_rescale_q(pkt->duration, in->time_base, out->time_base) : 0;
-        ts = pkt->dts != AV_NOPTS_VALUE ? pkt->dts : pkt->pts;
+        c->source_end = ts != AV_NOPTS_VALUE ? ts + FFMAX(pkt->duration, 0) : AV_NOPTS_VALUE;
+        c->source_base = in->time_base;
         if (ts == AV_NOPTS_VALUE) {
-            t = next;
+            t = c->next;
         } else {
             ts = av_rescale_q(ts, in->time_base, out->time_base);
-            if (!started) {
-                offset = -ts;
-                started = 1;
+            if (c->offset == AV_NOPTS_VALUE) {
+                c->offset = c->next - ts;
             }
-            t = ts + offset;
-            if (t < next - one_second || t > next + 10 * one_second) {
-                offset = next - ts;
-                t = next;
+            t = ts + c->offset;
+            if (t < c->next - one_second || t > c->next + 10 * one_second) {
+                c->offset = c->next - ts;
+                t = c->next;
             }
         }
-        if (last != AV_NOPTS_VALUE && t <= last) {
-            t = last + 1;
+        if (c->last != AV_NOPTS_VALUE && t <= c->last) {
+            t = c->last + 1;
         }
-        last = t;
-        next = t + duration;
+        c->last = t;
+        c->next = t + duration;
 
         pkt->pts = pkt->dts = t;
         pkt->duration = duration;
         pkt->stream_index = 0;
         pkt->pos = -1;
 
-        ret = av_write_frame(oc, pkt);
+        ret = av_write_frame(c->oc, pkt);
         av_packet_unref(pkt);
         if (ret < 0) {
             break;
@@ -387,43 +659,60 @@ int sr_run(SRContext *c, int fd, const char *title)
             ret = c->write_error;
             break;
         }
-        atomic_store(&c->media_ms, av_rescale_q(next, out->time_base, (AVRational) { 1, 1000 }));
+        c->heard_at = now;
+        t = av_rescale_q(c->next, out->time_base, AV_TIME_BASE_Q);
+        c->lead = FFMAX(c->lead, t - (now - c->begun_at));
+        atomic_store(&c->media_ms, t / 1000);
 
-        now = av_gettime_relative();
         if (now - last_flush >= SR_FLUSH_USEC) {
-            av_write_frame(oc, NULL); /* lets the muxer hand over what it holds back */
-            avio_flush(pb);
             last_flush = now;
-            if (c->write_error) {
-                ret = c->write_error;
+            ret = sr_flush(c);
+            if (ret < 0) {
                 break;
             }
         }
     }
-
-end:
-    if (header) {
-        int trailer = av_write_trailer(oc);
-        if (ret >= 0 && trailer < 0) {
-            ret = trailer;
-        }
-    }
-    if (pb) {
-        avio_flush(pb);
-        av_freep(&pb->buffer);
-        avio_context_free(&pb);
-    }
-    if (oc) {
-        oc->pb = NULL;
-        avformat_free_context(oc);
-    }
     av_packet_free(&pkt);
-    if (ret >= 0 && c->write_error) {
-        ret = c->write_error;
+    if (!c->write_error) {
+        sr_flush(c); /* nothing is held back while the connection is away */
     }
-    fsync(fd);
+    sr_settle(c);
+    c->live = sr_looks_live(c, (sr_now() - since) / 1000, atomic_load(&c->media_ms) - before);
+    if (ret == AVERROR(EIO) && !c->live && !(c->ic->duration > 0)) {
+        ret = SR_ENDED; /* how a file ends that came without its length */
+    }
+    return ret >= 0 && c->write_error ? c->write_error : ret;
+}
+
+int sr_is_live(const SRContext *c)
+{
+    return c && c->live;
+}
+
+int sr_finish(SRContext *c)
+{
+    int ret = 0;
+
+    if (!c || c->fd < 0) {
+        return AVERROR(EINVAL);
+    }
+    if (c->header) {
+        ret = av_write_trailer(c->oc);
+        c->header = 0;
+    }
+    if (c->pb) {
+        avio_flush(c->pb);
+        av_freep(&c->pb->buffer);
+        avio_context_free(&c->pb);
+    }
+    if (c->oc) {
+        c->oc->pb = NULL;
+        avformat_free_context(c->oc);
+        c->oc = NULL;
+    }
+    fsync(c->fd);
     c->fd = -1;
-    return ret;
+    return c->write_error ? c->write_error : FFMIN(ret, 0);
 }
 
 void sr_stop(SRContext *c)
@@ -443,6 +732,11 @@ int64_t sr_media_ms(const SRContext *c)
     return c ? (int64_t) atomic_load(&c->media_ms) : 0;
 }
 
+int64_t sr_gap_ms(const SRContext *c)
+{
+    return c ? (int64_t) atomic_load(&c->gap_us) / 1000 : 0;
+}
+
 int sr_write_failed(const SRContext *c)
 {
     return c && c->write_error != 0;
@@ -453,8 +747,12 @@ void sr_release(SRContext *c)
     if (!c) {
         return;
     }
+    if (c->fd >= 0) {
+        sr_finish(c);
+    }
     if (c->ic) {
         avformat_close_input(&c->ic);
     }
+    avcodec_parameters_free(&c->par);
     free(c);
 }

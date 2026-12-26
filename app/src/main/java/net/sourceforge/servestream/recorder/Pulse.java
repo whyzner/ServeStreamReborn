@@ -53,9 +53,11 @@ final class Pulse {
      *
      * @param elapsed how long the recording ran
      * @param length  how much it recorded
+     * @param missed  how much is known to be missing because the connection was away; when the
+     *                phone stopped the app, that broke the connection too
      */
-    synchronized long lost(long elapsed, long length) {
-        long lost = Math.min(mAsleep, elapsed - length);
+    synchronized long lost(long elapsed, long length, long missed) {
+        long lost = Math.max(missed, Math.min(mAsleep + missed, elapsed - length));
         return lost >= WORTH_TELLING ? lost : 0;
     }
 }

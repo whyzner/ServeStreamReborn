@@ -838,7 +838,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     private static final int RECORDING_RESULT_STATUS = 4;
 
     private net.sourceforge.servestream.recorder.Recorder mRecorder;
-    private boolean mRecordingBroadcast; // else a file on the network: that waits for us, nothing gets lost
+    private boolean mRecordingFailed; // the notification says so
     private boolean mDestroyed;
 
     /** The address the player has open, when it is a broadcast or a file on the network. */
@@ -870,23 +870,19 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     }
 
     /**
-     * SystemClock.elapsedRealtime() at which the file started to fill; 0 while it connects or when
-     * nothing is recorded. Later by the time the phone stopped the app, so that a clock counting
-     * from here shows what the file holds.
+     * SystemClock.elapsedRealtime() from which a clock counts to show what the file holds; 0 while
+     * it connects or when nothing is recorded.
      */
     public long getRecordingStart() {
         net.sourceforge.servestream.recorder.Recorder recorder = mRecorder;
-        if (recorder == null || !recorder.isActive() || recorder.startedAt() == 0) {
-            return 0;
-        }
-        return recorder.startedAt() + (mRecordingBroadcast ? recorder.asleepMs() : 0);
+        return recorder == null ? 0 : recorder.clockStart();
     }
 
-    /** "Missing: 24:36. ...", when the phone stopped the app in the middle of a broadcast, else null. */
+    /** "Missing: 24:36. ...", when a part of the broadcast is not in the file, else null. */
     private String lostInRecording(net.sourceforge.servestream.recorder.Recorder recorder) {
-        long lost = mRecordingBroadcast ? recorder.lostMs() : 0;
-        return lost <= 0 ? null : getString(R.string.recording_lost,
-                net.sourceforge.servestream.utils.MusicUtils.makeTimeString(this, lost / 1000));
+        return recorder.lostMs() <= 0 ? null : getString(
+                recorder.lostAsleep() ? R.string.recording_lost : R.string.recording_lost_connection,
+                net.sourceforge.servestream.utils.MusicUtils.makeTimeString(this, recorder.lostMs() / 1000));
     }
 
     /**
@@ -903,6 +899,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         if (source == null) {
             return;
         }
+        String opened = mPlayer != null ? mPlayer.getOpenedAddress() : null;
         if (source.toLowerCase(java.util.Locale.US).startsWith("mms://")) {
             source = "mmsh://" + source.substring("mms://".length());
         }
@@ -928,9 +925,16 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 new Intent(this, MediaPlaybackService.class));
         mDelayedStopHandler.removeCallbacksAndMessages(null);
 
-        mRecordingBroadcast = duration() <= 0;
-        mRecorder = new net.sourceforge.servestream.recorder.Recorder(this,
-                net.sourceforge.servestream.utils.URLUtils.encodeURL(source),
+        if (mRecordingFailed) {
+            // about an earlier try, perhaps of another station
+            mRecordingFailed = false;
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(RECORDING_RESULT_STATUS);
+            }
+        }
+
+        mRecorder = new net.sourceforge.servestream.recorder.Recorder(this, source, opened, duration() <= 0,
                 "ServeStream/" + net.sourceforge.servestream.BuildConfig.VERSION_NAME,
                 name, getAudioId(), mRecorderListener);
         mRecorder.start();
@@ -993,10 +997,12 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             i.putExtra("name", finished.name());
             i.putExtra("missing", finished.missing());
             String lost = lostInRecording(finished);
-            if (lost != null) {
+            boolean asleep = lost != null && finished.lostAsleep();
+            if (asleep) {
                 net.sourceforge.servestream.recorder.BackgroundPermission.noteGap(this);
             }
             i.putExtra("lost", lost);
+            i.putExtra("asleep", asleep);
         }
         sendBroadcast(i);
     }
@@ -1159,6 +1165,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     .setContentIntent(recordingContentIntent(
                             net.sourceforge.servestream.activity.RecordingsActivity.class, 6));
             nm.notify(RECORDING_RESULT_STATUS, builder.build());
+            mRecordingFailed = !recorder.saved();
         } catch (RuntimeException e) {
             Log.w(LOGTAG, "could not show the recording result", e);
         }

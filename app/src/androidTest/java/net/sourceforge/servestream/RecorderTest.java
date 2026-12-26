@@ -6,11 +6,14 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -45,8 +48,14 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.zip.CRC32;
 
 /** Records an endless local MP3 broadcast and plays the recording back. */
 @RunWith(AndroidJUnit4.class)
@@ -113,16 +122,151 @@ public class RecorderTest {
         }
     }
 
-    @Before
-    public void setUp() throws Exception {
-        ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("tone10.mp3");
+    /**
+     * A station like SBS: its address answers with a line of text that names the stream, with a
+     * token that can run out, and the stream is an HLS playlist, live by the clock. /ice is the
+     * same broadcast from a radio server. No two frames are the same, so a recording tells which
+     * of them it holds.
+     */
+    private static final class Station extends Thread {
+        static final int FRAMES = 43; // in a segment, two seconds
+        static final int SEGMENTS = 12; // in the playlist
+        static final double FRAME = 1024 * 1000.0 / 22050; // milliseconds
+        final ServerSocket socket;
+        final List<byte[]> frames;
+        final Map<Long, Integer> places = new HashMap<>();
+        final long start = SystemClock.elapsedRealtime() - 30000;
+        final AtomicInteger asked = new AtomicInteger();
+        volatile int token = 1; // the others have run out
+        volatile boolean down;  // hangs up on everybody
+        volatile boolean full;  // no new listeners
+
+        Station(byte[] sound) throws Exception {
+            frames = split(sound);
+            for (int i = 0; i < frames.size(); i++) places.put(sum(frames.get(i)), i);
+            assertEquals("frames that are the same", frames.size(), places.size());
+            socket = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
+            setDaemon(true);
+        }
+
+        static List<byte[]> split(byte[] adts) {
+            List<byte[]> all = new ArrayList<>();
+            for (int i = 0; i + 7 <= adts.length; ) {
+                assertTrue("no frame at " + i, (adts[i] & 0xff) == 0xff && (adts[i + 1] & 0xf0) == 0xf0);
+                int n = (adts[i + 3] & 3) << 11 | (adts[i + 4] & 0xff) << 3 | (adts[i + 5] & 0xff) >> 5;
+                if (i + n > adts.length) break;
+                all.add(java.util.Arrays.copyOfRange(adts, i, i + n));
+                i += n;
+            }
+            return all;
+        }
+
+        static long sum(byte[] frame) {
+            CRC32 crc = new CRC32();
+            crc.update(frame, 7, frame.length - 7);
+            return crc.getValue();
+        }
+
+        String address(String path) {
+            return "http://127.0.0.1:" + socket.getLocalPort() + path;
+        }
+
+        private int frameNow() {
+            return (int) ((SystemClock.elapsedRealtime() - start) / FRAME);
+        }
+
+        @Override
+        public void run() {
+            while (!socket.isClosed()) {
+                try {
+                    final Socket s = socket.accept();
+                    Thread t = new Thread(new Runnable() {
+                        public void run() {
+                            try {
+                                serve(s);
+                            } catch (Exception ignored) {
+                            } finally {
+                                try {
+                                    s.close();
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                    });
+                    t.setDaemon(true);
+                    t.start();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        private void serve(Socket s) throws Exception {
+            byte[] request = new byte[4096];
+            int n = s.getInputStream().read(request);
+            if (down || n <= 0) return;
+            String path = new String(request, 0, n, "UTF-8").split(" ")[1];
+            OutputStream out = s.getOutputStream();
+            if (path.startsWith("/api")) {
+                asked.incrementAndGet();
+                reply(out, "200 OK", "text/html;charset=UTF-8",
+                        (address("/t/" + token + "/playlist.m3u8") + "\n").getBytes("UTF-8"));
+            } else if (full) {
+                reply(out, "404 Not Found", "text/plain", new byte[0]);
+            } else if (path.startsWith("/ice")) {
+                out.write("HTTP/1.0 200 OK\r\nContent-Type: audio/aac\r\nicy-name: Test\r\n\r\n".getBytes("UTF-8"));
+                int next = frameNow() - 86; // four seconds at once
+                while (!down) {
+                    for (; next < frameNow(); next++) out.write(frames.get(next % frames.size()));
+                    out.flush();
+                    SystemClock.sleep(50);
+                }
+            } else if (!path.startsWith("/t/" + token + "/")) {
+                reply(out, "403 Forbidden", "text/plain", new byte[0]);
+            } else if (path.endsWith(".m3u8")) {
+                int last = frameNow() / FRAMES - 1;
+                StringBuilder list = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n"
+                        + "#EXT-X-MEDIA-SEQUENCE:" + (last - SEGMENTS + 1) + "\n");
+                for (int i = last - SEGMENTS + 1; i <= last; i++) list.append("#EXTINF:1.997,\n").append(i).append(".aac\n");
+                reply(out, "200 OK", "application/vnd.apple.mpegurl", list.toString().getBytes("UTF-8"));
+            } else {
+                int segment = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1, path.lastIndexOf('.')));
+                ByteArrayOutputStream body = new ByteArrayOutputStream();
+                // where the segment is in the broadcast, as an ID3 tag (90 kHz)
+                byte[] owner = "com.apple.streaming.transportStreamTimestamp\0".getBytes("UTF-8");
+                body.write(new byte[] {'I', 'D', '3', 4, 0, 0, 0, 0, 0, (byte) (owner.length + 18),
+                        'P', 'R', 'I', 'V', 0, 0, 0, (byte) (owner.length + 8), 0, 0});
+                body.write(owner);
+                body.write(java.nio.ByteBuffer.allocate(8).putLong(Math.round(segment * FRAMES * FRAME * 90)).array());
+                for (int i = 0; i < FRAMES; i++) body.write(frames.get((segment * FRAMES + i) % frames.size()));
+                reply(out, "200 OK", "audio/aac", body.toByteArray());
+            }
+        }
+
+        private static void reply(OutputStream out, String status, String type, byte[] body) throws Exception {
+            out.write(("HTTP/1.0 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
+                    + "\r\n\r\n").getBytes("UTF-8"));
+            out.write(body);
+            out.flush();
+        }
+    }
+
+    private static byte[] read(InputStream in) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
         while ((n = in.read(buf)) > 0) bytes.write(buf, 0, n);
         in.close();
-        server = new Broadcast(bytes.toByteArray());
+        return bytes.toByteArray();
+    }
+
+    private static byte[] asset(String name) throws Exception {
+        return read(InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name));
+    }
+
+    @Before
+    public void setUp() throws Exception {
+        ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        server = new Broadcast(asset("tone10.mp3"));
         server.start();
 
         final CountDownLatch connected = new CountDownLatch(1);
@@ -207,9 +351,12 @@ public class RecorderTest {
     }
 
     private void playBroadcast() throws Exception {
-        String address = "http://127.0.0.1:" + server.socket.getLocalPort() + "/live.mp3";
+        play("http://127.0.0.1:" + server.socket.getLocalPort() + "/live.mp3");
+    }
+
+    private void play(String address) throws Exception {
         StreamDatabase db = new StreamDatabase(ctx);
-        UriBean station = TransportFactory.getTransport("http").createUri(Uri.parse(address));
+        UriBean station = TransportFactory.getTransport(Uri.parse(address).getScheme()).createUri(Uri.parse(address));
         station.setNickname(NAME);
         db.saveUri(station);
         db.close();
@@ -990,5 +1137,257 @@ public class RecorderTest {
         open("http://127.0.0.1:" + server.socket.getLocalPort() + "/other.mp3");
         awaitEnd();
         assertNotNull("what was recorded until then is kept", newest());
+    }
+
+    /** Ends the recording and gives what the app tells about it. */
+    private Intent finishRecording() throws Exception {
+        final Intent[] end = new Intent[1];
+        BroadcastReceiver listener = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent.getBooleanExtra("finished", false)) end[0] = intent;
+            }
+        };
+        androidx.core.content.ContextCompat.registerReceiver(ctx, listener,
+                new IntentFilter(MediaPlaybackService.RECORDING_CHANGED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+        try {
+            onMain(new Call() {
+                public void run() throws Exception {
+                    service.stopRecording();
+                }
+            });
+            await("the result", 15000, new Check() {
+                public boolean ok() {
+                    return end[0] != null;
+                }
+            });
+        } finally {
+            ctx.unregisterReceiver(listener);
+        }
+        assertTrue("not saved", end[0].getBooleanExtra("saved", false));
+        assertEquals("result", net.sourceforge.servestream.recorder.Recorder.RESULT_STOPPED,
+                end[0].getIntExtra("result", -1));
+        return end[0];
+    }
+
+    /** Looks for every frame of the newest recording in the broadcast: how many are missing in between, and there again. */
+    private int[] compare(Station station, int seconds) throws Exception {
+        Recording r = newest();
+        assertNotNull("the recording is not in the list", r);
+        assertTrue(r.name, r.name.endsWith(".aac"));
+        List<byte[]> frames = Station.split(read(ctx.getContentResolver().openInputStream(Uri.parse(r.playUri()))));
+        int missing = 0, again = 0, last = -1;
+        for (byte[] frame : frames) {
+            Integer place = station.places.get(Station.sum(frame));
+            assertNotNull("a frame that was not sent", place);
+            int all = station.frames.size(), step = (place - last + all) % all; // it begins anew after three minutes
+            if (last >= 0 && (step == 0 || step > all / 2)) again++;
+            else if (last >= 0) missing += step - 1;
+            last = place;
+        }
+        android.util.Log.i("RecorderTest", frames.size() + " frames, " + missing + " missing, " + again + " again");
+        assertTrue(frames.size() + " frames", frames.size() * Station.FRAME > seconds * 1000);
+        return new int[] {missing, again};
+    }
+
+    /**
+     * SBS and others: the address only names the stream, for a while. Seen on a vivo X300 Ultra:
+     * it played, but could not be recorded. And when the name runs out or the server is away for a
+     * moment, the recording goes on without a frame missing.
+     */
+    @Test
+    public void stationThatNamesItsStream() throws Exception {
+        final Station station = new Station(asset("sweep180.aac"));
+        station.start();
+        Activity player = null;
+        try {
+            play(station.address("/api/live"));
+            int asked = station.asked.get();
+            startRecording();
+            assertTrue("the recorder did not ask for itself", station.asked.get() > asked);
+            SystemClock.sleep(6000);
+
+            asked = station.asked.get();
+            station.token++;
+            station.down = true;
+            await("the recorder notices", 30000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.getRecordingStart() == 0;
+                }
+            });
+            assertTrue("the recording ended", service.isRecording());
+            player = show(MediaPlayerActivity.class);
+            shot("recording_break");
+            station.down = false;
+            await("the recording goes on", 30000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.getRecordingStart() > 0;
+                }
+            });
+            assertTrue("no new name", station.asked.get() > asked);
+            SystemClock.sleep(6000);
+
+            Intent end = finishRecording();
+            assertEquals("missing", null, end.getStringExtra("lost"));
+            int[] found = compare(station, 12);
+            assertEquals("frames missing", 0, found[0]);
+            assertEquals("frames there again", 0, found[1]);
+        } finally {
+            if (player != null) player.finish();
+            station.socket.close();
+        }
+    }
+
+    /** A radio server that is away for a while: the recording goes on in the same file and says what is missing. */
+    @Test
+    public void saysWhatIsMissingAfterABreak() throws Exception {
+        final Station station = new Station(asset("sweep180.aac"));
+        station.start();
+        try {
+            play(station.address("/ice"));
+            startRecording();
+            SystemClock.sleep(6000);
+            station.down = true;
+            await("the recorder notices", 30000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.getRecordingStart() == 0;
+                }
+            });
+            SystemClock.sleep(15000);
+            station.down = false;
+            await("the recording goes on", 40000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.getRecordingStart() > 0;
+                }
+            });
+            SystemClock.sleep(6000);
+
+            Intent end = finishRecording();
+            int[] found = compare(station, 10);
+            assertEquals("frames there again", 0, found[1]);
+            long missing = Math.round(found[0] * Station.FRAME / 1000);
+            assertTrue(missing + " s missing", missing >= 8 && missing <= 40);
+            String said = end.getStringExtra("lost");
+            boolean right = false;
+            for (long t = missing - 2; t <= missing + 2; t++) {
+                right |= ctx.getString(R.string.recording_lost_connection, MusicUtils.makeTimeString(ctx, t)).equals(said);
+            }
+            assertTrue(missing + " s are missing, it says: " + said, right);
+            assertFalse("blames the phone", end.getBooleanExtra("asleep", true));
+        } finally {
+            station.socket.close();
+        }
+    }
+
+    private static int toasts(Context ctx) throws Exception {
+        int count = 0;
+        for (String line : shell("dumpsys notification").split("\n")) {
+            if (line.contains("ToastRecord{") && line.contains(ctx.getPackageName())) count++;
+        }
+        return count;
+    }
+
+    private boolean resultShown() {
+        for (android.service.notification.StatusBarNotification n : ((android.app.NotificationManager)
+                ctx.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications()) {
+            if (n.getId() == 4) return true;
+        }
+        return false;
+    }
+
+    /** Several tries on a station that cannot be recorded: their messages do not come up later, over a recording that works. */
+    @Test
+    public void failuresAreNotToldLater() throws Exception {
+        Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 23);
+        final Station station = new Station(asset("sweep180.aac"));
+        station.start();
+        play(station.address("/ice"));
+        final Activity player = show(MediaPlayerActivity.class);
+        final Call tap = new Call() {
+            public void run() {
+                player.findViewById(R.id.record_button).performClick();
+            }
+        };
+        try {
+            await("the record button", 10000, new Check() {
+                public boolean ok() {
+                    return player.findViewById(R.id.record_button).isShown();
+                }
+            });
+            station.full = true;
+            for (int i = 0; i < 5; i++) {
+                onMain(tap);
+                SystemClock.sleep(200);
+                await("try " + i, 20000, new Check() {
+                    public boolean ok() throws Exception {
+                        return !service.isRecording();
+                    }
+                });
+                SystemClock.sleep(300);
+            }
+            int waiting = toasts(ctx);
+            assertTrue("no message", waiting >= 1);
+            assertTrue(waiting + " messages wait", waiting <= 1);
+            assertTrue("no notification", resultShown());
+
+            station.full = false;
+            onMain(tap);
+            await("the file starts to fill", 40000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.getRecordingStart() > 0;
+                }
+            });
+            assertEquals("messages about the earlier tries", 0, toasts(ctx));
+            assertFalse("notification about the earlier tries", resultShown());
+            SystemClock.sleep(3000);
+            finishRecording();
+        } finally {
+            player.finish();
+            station.socket.close();
+        }
+    }
+
+    /**
+     * A station on the internet, given as an argument (see smoke.sh); with "cut" the network goes
+     * away for a while. For the ones in the bug report of 2026-12-26 and others of their kind.
+     */
+    @Test
+    public void realStation() throws Exception {
+        Bundle arguments = InstrumentationRegistry.getArguments();
+        String address = arguments.getString("station");
+        Assume.assumeTrue(address != null);
+        boolean cut = "1".equals(arguments.getString("cut"));
+        play(address);
+        startRecording();
+        SystemClock.sleep(15000);
+        if (cut) {
+            try {
+                shell("cmd connectivity airplane-mode enable");
+                SystemClock.sleep(20000);
+            } finally {
+                shell("cmd connectivity airplane-mode disable");
+            }
+            SystemClock.sleep(5000);
+            assertTrue("the recording ended", service.isRecording());
+            await("the recording goes on", 120000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.getRecordingStart() > 0;
+                }
+            });
+            SystemClock.sleep(15000);
+        }
+        Intent end = finishRecording();
+        Recording r = newest();
+        assertNotNull("the recording is not in the list", r);
+        android.media.MediaMetadataRetriever file = new android.media.MediaMetadataRetriever();
+        file.setDataSource(ctx, Uri.parse(r.playUri()));
+        long length = Long.parseLong(file.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+        file.release();
+        Bundle told = new Bundle();
+        told.putString("recorded", r.name.substring(r.name.lastIndexOf('.')) + ", " + length / 1000.0 + " s, "
+                + r.size / 1024 + " kB, " + (end.getStringExtra("lost") == null ? "nothing missing" : end.getStringExtra("lost")));
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, told);
+        assertTrue("length " + length, length > (cut ? 25000 : 12000));
     }
 }

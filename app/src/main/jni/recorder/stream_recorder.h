@@ -27,12 +27,13 @@ extern "C" {
  * Saves the audio of a network stream into a file without re-encoding it:
  * the packets of the broadcast are copied as they arrive (FFmpeg remux).
  *
- * One recorder records one stream once: create, open, run, release.
+ * One recorder makes one file: create, open, begin, copy, finish, release. When
+ * the connection breaks off, open and copy again: the same file goes on.
  * sr_stop() may be called from any thread at any time after sr_create().
  */
 typedef struct SRContext SRContext;
 
-/* sr_run() results that are not errors (errors are negative AVERROR codes) */
+/* sr_copy() results that are not errors (errors are negative AVERROR codes) */
 #define SR_STOPPED 0   /* sr_stop() was called */
 #define SR_ENDED   1   /* the stream came to its end */
 
@@ -41,18 +42,29 @@ SRContext *sr_create(void);
 /*
  * Connects to the stream and works out what it carries. Blocks until the
  * stream answers, fails or sr_stop() is called. Returns 0 or a negative error.
+ * After sr_copy() returned it connects again; a stream that the file cannot go
+ * on with (another codec) counts as an error then.
  */
 int sr_open(SRContext *c, const char *url, const char *user_agent);
 
 /* File extension for this stream ("mp3", "aac", "ogg", "flac", "mp2", "mka"); valid after sr_open(). */
 const char *sr_extension(const SRContext *c);
 
+/* Begins the file, in an open, writable descriptor that the caller closes in the end. title may be NULL. */
+int sr_begin(SRContext *c, int fd, const char *title);
+
 /*
- * Copies the stream into the open, writable file descriptor until sr_stop()
- * is called, the stream ends or something fails. The descriptor stays open
- * (the caller closes it). title may be NULL.
+ * Copies the stream into the file until sr_stop() is called, the stream ends
+ * or something fails. After a break it goes on where the file ends: what an HLS
+ * playlist brings twice is left out, what it still has from the break is not.
  */
-int sr_run(SRContext *c, int fd, const char *title);
+int sr_copy(SRContext *c);
+
+/* Whether what sr_copy() came to the end of is a broadcast, not a file on the network. */
+int sr_is_live(const SRContext *c);
+
+/* Completes the file. 0 or a negative error. */
+int sr_finish(SRContext *c);
 
 void sr_stop(SRContext *c);
 
@@ -60,10 +72,13 @@ void sr_stop(SRContext *c);
 int64_t sr_bytes(const SRContext *c);
 int64_t sr_media_ms(const SRContext *c);
 
-/* True when sr_run() failed because the file could not be written (storage full, card removed). */
+/* How much of the broadcast was missed while the connection was away. */
+int64_t sr_gap_ms(const SRContext *c);
+
+/* True when the recording ended because the file could not be written (storage full, card removed). */
 int sr_write_failed(const SRContext *c);
 
-/* Only after sr_open() / sr_run() have returned. */
+/* Only after the other functions have returned. */
 void sr_release(SRContext *c);
 
 #ifdef __cplusplus

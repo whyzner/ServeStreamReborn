@@ -185,6 +185,7 @@
     <string name="recording_saved">录音已保存</string>
     <string name="recording_saved_interrupted">录音中途中断。中断前录下的部分已保存。</string>
     <string name="recording_lost">缺少 %1$s。手机为省电停止了应用。</string>
+    <string name="recording_lost_connection">缺少 %1$s。这段时间无法连接到该广播。</string>
     <string name="recording_keep_title">熄屏后继续录音吗？</string>
     <string name="recording_keep_why">此手机在熄屏时会停止没有声音的应用，这段时间不会录音。</string>
     <string name="recording_keep_how">在下一个窗口中选择“允许”，录音就不会中断。</string>

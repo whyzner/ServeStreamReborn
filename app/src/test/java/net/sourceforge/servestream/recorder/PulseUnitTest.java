@@ -36,20 +36,20 @@ public class PulseUnitTest {
         run(first, at(12, 50, 21.195), at(12, 53, 55.296));
         run(first, at(13, 18, 44.190), at(13, 18, 49.686));
         first.tick(at(13, 18, 53.163));
-        assertEquals(at(0, 24, 36), first.lost(at(13, 18, 53.163) - at(12, 50, 21.195), 3765668 / 16), 1000);
+        assertEquals(at(0, 24, 36), first.lost(at(13, 18, 53.163) - at(12, 50, 21.195), 3765668 / 16, 0), 1000);
 
         Pulse second = new Pulse();
         run(second, at(13, 19, 24.135), at(13, 25, 28.708));
         second.tick(at(14, 5, 51.983));
-        assertEquals(at(0, 40, 15), second.lost(at(14, 5, 51.983) - at(13, 19, 24.135), 5963098 / 16), 1000);
+        assertEquals(at(0, 40, 15), second.lost(at(14, 5, 51.983) - at(13, 19, 24.135), 5963098 / 16, 0), 1000);
     }
 
     @Test
     public void nothingIsMissingWhenTheAppKeptRunning() {
         Pulse pulse = new Pulse();
         run(pulse, 1000, 291000);
-        assertEquals("the server sends eight seconds ahead", 0, pulse.lost(290000, 297600));
-        assertEquals("the server lags", 0, pulse.lost(290000, 278000));
+        assertEquals("the server sends eight seconds ahead", 0, pulse.lost(290000, 297600, 0));
+        assertEquals("the server lags", 0, pulse.lost(290000, 278000, 0));
     }
 
     @Test
@@ -64,7 +64,28 @@ public class PulseUnitTest {
         Pulse pulse = new Pulse();
         run(pulse, 1000, 61000);
         run(pulse, 81000, 121000);
-        assertEquals("nothing lost", 0, pulse.lost(120000, 123000));
-        assertEquals("the connection was lost", 17000, pulse.lost(120000, 103000));
+        assertEquals("nothing lost", 0, pulse.lost(120000, 123000, 0));
+        assertEquals("the connection was lost", 17000, pulse.lost(120000, 103000, 0));
+    }
+
+    @Test
+    public void theConnectionWasAway() {
+        Pulse pulse = new Pulse();
+        run(pulse, 1000, 601000);
+        assertEquals("a break that an HLS playlist bridged", 0, pulse.lost(600000, 606000, 0));
+        assertEquals("a frame at the seam", 0, pulse.lost(600000, 604000, 23));
+        assertEquals("known exactly, although the file began ahead of the clock", 12000,
+                pulse.lost(600000, 608000, 12000));
+    }
+
+    /** The phone stops the app, and that breaks the connection: the same time is not counted twice. */
+    @Test
+    public void theSameTimeIsNotCountedTwice() {
+        Pulse pulse = new Pulse();
+        run(pulse, 1000, 61000);
+        run(pulse, 1061000, 1121000);
+        assertEquals(1000000, pulse.asleep());
+        assertEquals(990000, pulse.lost(1120000, 136000, 990000));
+        assertEquals("another break of two minutes", 1110000, pulse.lost(1420000, 310000, 120000));
     }
 }

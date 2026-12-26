@@ -185,6 +185,7 @@
     <string name="recording_saved">録音を保存しました</string>
     <string name="recording_saved_interrupted">録音が途中で切れました。それまでに録音した部分は保存しました。</string>
     <string name="recording_lost">%1$s が抜けています。節電のため端末がアプリを停止しました。</string>
+    <string name="recording_lost_connection">%1$s が抜けています。その間、放送に接続できませんでした。</string>
     <string name="recording_keep_title">画面オフでも録音を続けますか？</string>
     <string name="recording_keep_why">この端末は、画面オフのとき音を出していないアプリを停止します。その間は録音されません。</string>
     <string name="recording_keep_how">次の画面で「許可」を選ぶと、録音が続きます。</string>

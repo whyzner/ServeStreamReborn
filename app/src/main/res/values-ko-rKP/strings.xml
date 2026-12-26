@@ -282,6 +282,7 @@
     <string name="recording_saved">록음을 보관하였습니다</string>
     <string name="recording_saved_interrupted">록음이 도중에 끊어졌습니다. 끊어지기 전까지 록음한 부분은 보관하였습니다.</string>
     <string name="recording_lost">%1$s 분량이 빠졌습니다. 손전화기가 전력을 절약하려고 응용프로그람을 멈추었습니다.</string>
+    <string name="recording_lost_connection">%1$s 분량이 빠졌습니다. 그동안 방송에 련결할수 없었습니다.</string>
     <string name="recording_keep_title">화면이 꺼져도 계속 록음하겠습니까?</string>
     <string name="recording_keep_why">이 손전화기는 화면이 꺼지고 소리가 나지 않으면 응용프로그람을 멈춥니다. 그동안은 록음되지 않습니다.</string>
     <string name="recording_keep_how">다음 창문에서 《허용》을 누르면 록음이 끊어지지 않습니다.</string>

@@ -147,6 +147,9 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \
          "RecorderTest#openingSomethingElseEndsTheRecording Recording: another station ends it and keeps the file" \
          "RecorderTest#recordingOutlivesALongPause Recording: goes on when the player stays paused (Android 15+ ends a paused player's service)" \
+         "RecorderTest#stationThatNamesItsStream Recording: address that names the stream (SBS), goes on after a break without a frame missing" \
+         "RecorderTest#saysWhatIsMissingAfterABreak Recording: goes on in the same file after a longer break and says what is missing" \
+         "RecorderTest#failuresAreNotToldLater Recording: messages about failed tries do not come up over the next recording" \
          "RecorderTest#asksToRunInTheBackground Recording: asks to keep running with the screen off, in every theme and language" \
          "RecorderTest#backgroundQuestionLeadsToWhatHelps Recording: the question leads to the settings of the phone and checks them" \
          "RecorderTest#dialogButtonsCanBeRead Dialogs: buttons can be read and are not cut off in every theme (question, time picker)" \
@@ -227,8 +230,32 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
 done
 
+# Real stations, only when asked for by name: they are not ours to depend on. 1 = the network goes away meanwhile.
+case "$SMOKE_ONLY" in *realStation*)
+  while read -r cut name url; do
+    $T adb logcat -c
+    out=$(timeout 420 adb shell "am instrument -w -r -e class net.sourceforge.servestream.RecorderTest#realStation -e cut $cut \
+          -e station '$url' $PKG.test/net.sourceforge.servestream.AuditTestRunner" 2>&1 < /dev/null | tr -d '\r')
+    res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
+    said=$(echo "$out" | sed -n 's/^INSTRUMENTATION_STATUS: recorded=//p' | tail -1)
+    [ "$res" = PASS ] || echo "$out" | grep -vE "^INSTRUMENTATION_STATUS: (class|current|id|numtests)=" | sed -E 's/\?[^ ]*//g' | head -30
+    $T adb logcat -d -v time < /dev/null | grep -E "Recorder|StreamPointer" | sed -E 's/\?[^ ]*//g' | tail -12
+    [ "$cut" = 1 ] && name="$name, network away for 20 s"
+    echo "CHECK Real station $name: $said -> $res"
+    RESULTS="$RESULTS\n$res  Real station $name: $said"
+  done <<'STATIONS'
+1 SBS_PowerFM https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y
+0 SBS_LoveFM https://apis.sbs.co.kr/play-api/1.0/livestream/lovepc/lovefm?protocol=hls&ssl=Y
+0 MBC_FM4U https://sminiplay.imbc.com/aacplay.ashx?agent=webapp&channel=mfm
+0 KBS_1FM https://cfpwwwapi.kbs.co.kr/api/v1/landing/live/channel_code/24
+0 EBS_FM https://ebsonair.ebs.co.kr/fmradiofamilypc/familypc1m/playlist.m3u8
+1 CBS_FM https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8
+1 Radio_Seoul http://onair1.radioseoul1650.com:8000/radioseoul.mp3
+STATIONS
+;; esac
+
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
-for n in recording_player background_light background_dark background_classic background_metro_dark background_metro_light background_question background_ko-KR background_ko-KP background_ja-JP background_zh-CN background_zh-TW background_de-DE background_es-ES background_fr-FR background_pl-PL background_ru-RU background_settings background_not_done background_done dialog_light dialog_dark dialog_classic dialog_metro_dark dialog_metro_light time_light time_dark time_classic time_metro_dark time_metro_light window_metro_dark_question window_metro_dark_timer window_metro_dark_opening window_metro_dark_list window_metro_dark_text window_metro_light_question window_metro_light_timer window_metro_light_opening window_metro_light_list window_metro_light_text buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
+for n in recording_player recording_break background_light background_dark background_classic background_metro_dark background_metro_light background_question background_ko-KR background_ko-KP background_ja-JP background_zh-CN background_zh-TW background_de-DE background_es-ES background_fr-FR background_pl-PL background_ru-RU background_settings background_not_done background_done dialog_light dialog_dark dialog_classic dialog_metro_dark dialog_metro_light time_light time_dark time_classic time_metro_dark time_metro_light window_metro_dark_question window_metro_dark_timer window_metro_dark_opening window_metro_dark_list window_metro_dark_text window_metro_light_question window_metro_light_timer window_metro_light_opening window_metro_light_list window_metro_light_text buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
   $T adb shell ls /sdcard/Download/$n.png >/dev/null 2>&1 || continue
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="

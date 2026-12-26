@@ -52,6 +52,7 @@ public final class MultiPlayer implements HTTPRequestListener {
 	private AbstractMediaPlayer mMediaPlayer = mNativeMediaPlayer;
     private boolean mIsInitialized = false;
     private String mStreamPath = null;
+    private String mOpened = null;           // what the player was given for mStreamPath
     private boolean mFallbackTried = false;
     private boolean mStarted = false;        // start() was called, and no pause, stop or end since
     private boolean mAwaitingStart = false;  // just prepared: the service is about to call start()
@@ -100,6 +101,7 @@ public final class MultiPlayer implements HTTPRequestListener {
     public void setDataSource(String path, boolean useFFmpegPlayer) {
     	mGeneration++;
     	mStreamPath = path;
+    	mOpened = null;
     	mFallbackTried = false;
     	setDataSource(null, path, -1, false, useFFmpegPlayer, null);
     }
@@ -203,6 +205,7 @@ public final class MultiPlayer implements HTTPRequestListener {
                 		source = plain;
                 	}
                 }
+                mOpened = path;
                 mMediaPlayer.setDataSource(source);
             	mMediaPlayer.prepareAsync();
             }
@@ -227,6 +230,24 @@ public final class MultiPlayer implements HTTPRequestListener {
         
     public boolean isInitialized() {
         return mIsInitialized;
+    }
+
+    /**
+     * The address of the stream that was opened last. Not the one given to setDataSource() when
+     * that only named the stream (see StreamPointer), and null while this is being found out.
+     */
+    public String getOpenedAddress() {
+        return mOpened;
+    }
+
+    /** The address to open for a stream of this type: Windows Media servers are reached as mmsh. */
+    public static String addressFor(String path, String contentType) {
+        if (path.startsWith(HTTP.getProtocolName() + "://")
+                && ("video/x-ms-asf".equalsIgnoreCase(contentType)
+                || "application/vnd.ms-asf".equalsIgnoreCase(contentType))) {
+            return MMSH.getProtocolName() + path.substring(HTTP.getProtocolName().length());
+        }
+        return path;
     }
 
     public void start() {
@@ -455,10 +476,8 @@ public final class MultiPlayer implements HTTPRequestListener {
 		// path may be the stream an API address pointed to: a retry with the
 		// other player must use that, not the API address
 		mStreamPath = path;
-		if (contentType.equalsIgnoreCase("video/x-ms-asf") || 
-				contentType.equalsIgnoreCase("application/vnd.ms-asf")) {
-			path = path.replace(HTTP.getProtocolName(), MMSH.getProtocolName());
-		} else if (contentType.equals("audio/aacp") ||
+		path = addressFor(path, contentType);
+		if (contentType.equals("audio/aacp") ||
 				contentType.equals("audio/3gpp") ||
 				contentType.equals("audio/3gpp2")) {
 			useFFmpegPlayer = true;

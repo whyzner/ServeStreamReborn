@@ -70,13 +70,28 @@ JNIEXPORT jstring JNICALL SR_CLASS(nativeExtension)(JNIEnv *env, jclass clazz, j
     return (*env)->NewStringUTF(env, sr_extension(sr_from(handle)));
 }
 
-JNIEXPORT jint JNICALL SR_CLASS(nativeRun)(JNIEnv *env, jclass clazz, jlong handle, jint fd,
+JNIEXPORT jint JNICALL SR_CLASS(nativeBegin)(JNIEnv *env, jclass clazz, jlong handle, jint fd,
         jbyteArray title)
 {
     char *ctitle = sr_text(env, title);
-    jint ret = sr_run(sr_from(handle), fd, ctitle);
+    jint ret = sr_begin(sr_from(handle), fd, ctitle);
     free(ctitle);
     return ret;
+}
+
+JNIEXPORT jint JNICALL SR_CLASS(nativeCopy)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    return sr_copy(sr_from(handle));
+}
+
+JNIEXPORT jboolean JNICALL SR_CLASS(nativeIsLive)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    return sr_is_live(sr_from(handle)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jint JNICALL SR_CLASS(nativeFinish)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    return sr_finish(sr_from(handle));
 }
 
 JNIEXPORT void JNICALL SR_CLASS(nativeStop)(JNIEnv *env, jclass clazz, jlong handle)
@@ -92,6 +107,11 @@ JNIEXPORT jlong JNICALL SR_CLASS(nativeBytes)(JNIEnv *env, jclass clazz, jlong h
 JNIEXPORT jlong JNICALL SR_CLASS(nativeMediaMs)(JNIEnv *env, jclass clazz, jlong handle)
 {
     return sr_media_ms(sr_from(handle));
+}
+
+JNIEXPORT jlong JNICALL SR_CLASS(nativeGapMs)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    return sr_gap_ms(sr_from(handle));
 }
 
 JNIEXPORT jboolean JNICALL SR_CLASS(nativeWriteFailed)(JNIEnv *env, jclass clazz, jlong handle)

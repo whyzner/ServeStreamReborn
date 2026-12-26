@@ -309,6 +309,7 @@
     <string name="recording_saved">Запись сохранена</string>
     <string name="recording_saved_interrupted">Запись прервалась. Часть, записанная до этого момента, сохранена.</string>
     <string name="recording_lost">Не записано: %1$s. Телефон остановил приложение для экономии энергии.</string>
+    <string name="recording_lost_connection">Не записано: %1$s. В это время не удавалось подключиться к трансляции.</string>
     <string name="recording_keep_title">Продолжать запись при выключенном экране?</string>
     <string name="recording_keep_why">Этот телефон останавливает приложения, которые не издают звук при выключенном экране. Тогда часть записи теряется.</string>
     <string name="recording_keep_how">Выберите «Разрешить» в следующем окне, и запись не прервётся.</string>

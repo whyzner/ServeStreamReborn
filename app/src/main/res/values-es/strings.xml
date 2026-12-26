@@ -306,6 +306,7 @@
     <string name="recording_saved">Grabación guardada</string>
     <string name="recording_saved_interrupted">La grabación se interrumpió. Se guardó la parte grabada hasta ese momento.</string>
     <string name="recording_lost">Faltan %1$s. El teléfono detuvo la aplicación para ahorrar energía.</string>
+    <string name="recording_lost_connection">Faltan %1$s. Durante ese tiempo no se pudo conectar con la emisión.</string>
     <string name="recording_keep_title">¿Seguir grabando con la pantalla apagada?</string>
     <string name="recording_keep_why">Este teléfono detiene las aplicaciones que no emiten sonido con la pantalla apagada. Entonces falta parte de la grabación.</string>
     <string name="recording_keep_how">Elige «Permitir» en la ventana siguiente y la grabación continuará.</string>
