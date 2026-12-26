@@ -75,7 +75,7 @@ struct SRContext {
     int64_t heard_at;       /* and when it came */
     uint32_t heard[SR_HEARD]; /* the last packets, as checksums */
     int64_t packets;        /* how many were recorded */
-    int64_t echo;           /* the first of them that may come again now */
+    int64_t echo;           /* the one that has to come now, when they come again; 0 before that is known */
 
     /* how much is missing */
     int64_t begun_at;
@@ -436,49 +436,79 @@ static int64_t sr_since(const AVStream *in, int64_t a, int64_t b)
     return av_rescale_q(d, in->time_base, AV_TIME_BASE_Q);
 }
 
-/* Whether this packet is among the last ones recorded, behind the one found before. */
-static int sr_is_echo(SRContext *c, uint32_t sum)
+enum { SR_NEW, SR_KNOWN, SR_NEXT, SR_UNSURE };
+
+/*
+ * Looks for a packet that comes after a break among the last ones recorded:
+ * known, or the next one after them. Unsure when there are several like it, as
+ * in silence.
+ */
+static int sr_place(SRContext *c, uint32_t sum)
 {
-    int64_t i;
-    for (i = c->packets - 1; i >= FFMAX(c->echo, c->packets - SR_HEARD); i--) {
-        if (c->heard[i % SR_HEARD] == sum) {
-            c->echo = i + 1;
-            return 1;
+    int64_t i, found = -1;
+
+    if (c->echo > 0) {
+        if (c->echo == c->packets) {
+            return SR_NEXT;
+        }
+        if (c->heard[c->echo % SR_HEARD] == sum) {
+            c->echo++;
+            return SR_KNOWN;
         }
     }
-    return 0;
+    for (i = FFMAX(c->packets - SR_HEARD, 0); i < c->packets; i++) {
+        if (c->heard[i % SR_HEARD] == sum) {
+            if (found >= 0) {
+                return SR_UNSURE;
+            }
+            found = i;
+        }
+    }
+    if (found < 0) {
+        return SR_NEW;
+    }
+    c->echo = found + 1;
+    return SR_KNOWN;
 }
 
 /*
  * The first packets after a break: false for one that is in the file already.
  *
- * An HLS playlist is opened some segments back, so it also brings what was sent
- * during the break, or a part of it. Its timestamps belong to the broadcast,
- * not to the connection: they tell what is known already, which comes at once
- * and not in real time, and how much is missing. Other streams have no such
- * clock. Radio servers begin with their last few seconds: the same packets as
- * before are skipped, and sr_settle() finds out what is missing.
+ * Both an HLS playlist, which is opened some segments back, and a radio server
+ * begin with something from before the break. It comes at once, not in real
+ * time, and is recognized by the packets themselves. The timestamps of HLS
+ * belong to the broadcast, not to the connection, so they tell the rest: what
+ * was before the packets we remember, and how much is missing. (Not more than
+ * that: FFmpeg may give the first packets of a connection the time of the next
+ * segment.) For other streams sr_settle() finds out what is missing.
  */
 static int sr_join(SRContext *c, const AVStream *in, int64_t ts, int64_t duration, uint32_t sum,
         int same_start, int64_t now)
 {
+    int catching_up = now - c->joining_since < SR_CATCH_UP_USEC;
+    int place = sr_place(c, sum);
     int64_t ahead = -1;
 
-    if (sr_is_hls(c) && !same_start && ts != AV_NOPTS_VALUE && c->source_end != AV_NOPTS_VALUE
+    if (place == SR_KNOWN) {
+        return 0;
+    }
+    if (place == SR_NEXT) {
+        ahead = 0;
+    } else if (sr_is_hls(c) && !same_start && ts != AV_NOPTS_VALUE && c->source_end != AV_NOPTS_VALUE
             && !av_cmp_q(in->time_base, c->source_base)) {
         ahead = sr_since(in, ts, c->source_end);
         if (ahead < 0 && ahead >= -av_rescale_q(duration, in->time_base, AV_TIME_BASE_Q) / 2) {
             ahead = 0;
-        } else if (ahead < 0 && ahead > -SR_OVERLAP_USEC && now - c->joining_since < SR_CATCH_UP_USEC) {
+        } else if (ahead < 0 && ahead > -SR_OVERLAP_USEC && catching_up) {
             return 0;
         } else if (ahead > now - c->heard_at + SR_OVERLAP_USEC) {
             ahead = -1; /* the broadcast counts from somewhere else now */
         }
+    } else if (place == SR_UNSURE && catching_up) {
+        return 0;
     }
     if (ahead >= 0) {
         atomic_fetch_add(&c->gap_us, ahead);
-    } else if (sr_is_echo(c, sum)) {
-        return 0;
     } else {
         c->settling = 1;
         c->lead_before = c->lead;

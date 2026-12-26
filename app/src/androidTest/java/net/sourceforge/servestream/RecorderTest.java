@@ -1171,22 +1171,24 @@ public class RecorderTest {
         return end[0];
     }
 
-    /** Looks for every frame of the newest recording in the broadcast: how many are missing in between, and there again. */
+    /** Looks for every frame of the newest recording in the broadcast. {frames missing in between, frames there again} */
     private int[] compare(Station station, int seconds) throws Exception {
         Recording r = newest();
         assertNotNull("the recording is not in the list", r);
         assertTrue(r.name, r.name.endsWith(".aac"));
         List<byte[]> frames = Station.split(read(ctx.getContentResolver().openInputStream(Uri.parse(r.playUri()))));
         int missing = 0, again = 0, last = -1;
-        for (byte[] frame : frames) {
-            Integer place = station.places.get(Station.sum(frame));
+        for (int i = 0; i < frames.size(); i++) {
+            Integer place = station.places.get(Station.sum(frames.get(i)));
             assertNotNull("a frame that was not sent", place);
             int all = station.frames.size(), step = (place - last + all) % all; // it begins anew after three minutes
-            if (last >= 0 && (step == 0 || step > all / 2)) again++;
-            else if (last >= 0) missing += step - 1;
+            if (last >= 0 && step != 1) {
+                android.util.Log.i("RecorderTest", "frame " + i + " of " + frames.size() + " is " + place + " after " + last);
+                if (step == 0 || step > all / 2) again += (all - step) % all + 1;
+                else missing += step - 1;
+            }
             last = place;
         }
-        android.util.Log.i("RecorderTest", frames.size() + " frames, " + missing + " missing, " + again + " again");
         assertTrue(frames.size() + " frames", frames.size() * Station.FRAME > seconds * 1000);
         return new int[] {missing, again};
     }
@@ -1207,6 +1209,13 @@ public class RecorderTest {
             startRecording();
             assertTrue("the recorder did not ask for itself", station.asked.get() > asked);
             SystemClock.sleep(6000);
+
+            // the name runs out, at different moments
+            for (int i = 0; i < 4; i++) {
+                station.token++;
+                SystemClock.sleep(5300);
+            }
+            assertTrue("the recording ended", service.isRecording());
 
             asked = station.asked.get();
             station.token++;
@@ -1230,7 +1239,7 @@ public class RecorderTest {
 
             Intent end = finishRecording();
             assertEquals("missing", null, end.getStringExtra("lost"));
-            int[] found = compare(station, 12);
+            int[] found = compare(station, 30);
             assertEquals("frames missing", 0, found[0]);
             assertEquals("frames there again", 0, found[1]);
         } finally {

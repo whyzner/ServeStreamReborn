@@ -224,7 +224,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
   if [ "$res" = FAIL ]; then
-    $T adb logcat -d -v brief | grep -E "DevicesTest|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime" | tail -90
+    $T adb logcat -d -v brief | grep -E "DevicesTest|RecorderTest|/Recorder|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime" | tail -90
     $T adb shell dumpsys activity exit-info $PKG | grep -m3 -A6 "ApplicationExitInfo #"
   fi
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
@@ -239,7 +239,7 @@ case "$SMOKE_ONLY" in *realStation*)
     res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
     said=$(echo "$out" | sed -n 's/^INSTRUMENTATION_STATUS: recorded=//p' | tail -1)
     [ "$res" = PASS ] || echo "$out" | grep -vE "^INSTRUMENTATION_STATUS: (class|current|id|numtests)=" | sed -E 's/\?[^ ]*//g' | head -30
-    $T adb logcat -d -v time < /dev/null | grep -E "Recorder|StreamPointer" | sed -E 's/\?[^ ]*//g' | tail -12
+    $T adb logcat -d -v time < /dev/null | grep -E "[VDIWE]/(Recorder|StreamPointer) *\(" | sed -E 's/\?[^ ]*//g' | tail -12
     [ "$cut" = 1 ] && name="$name, network away for 20 s"
     echo "CHECK Real station $name: $said -> $res"
     RESULTS="$RESULTS\n$res  Real station $name: $said"
