@@ -72,8 +72,11 @@ void sr_stop(SRContext *c);
 int64_t sr_bytes(const SRContext *c);
 int64_t sr_media_ms(const SRContext *c);
 
-/* How much of the broadcast was missed while the connection was away. */
+/* How much of the broadcast was missed in breaks that are over. */
 int64_t sr_gap_ms(const SRContext *c);
+
+/* How long ago the last packet came. Only between the calls of the other functions. */
+int64_t sr_silent_ms(const SRContext *c);
 
 /* True when the recording ended because the file could not be written (storage full, card removed). */
 int sr_write_failed(const SRContext *c);

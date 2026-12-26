@@ -85,8 +85,11 @@ final class StreamRecorder {
 
     static native long nativeMediaMs(long handle);
 
-    /** How much of the broadcast was missed while the connection was away. */
+    /** How much of the broadcast was missed in breaks that are over. */
     static native long nativeGapMs(long handle);
+
+    /** How long ago the last packet came. */
+    static native long nativeSilentMs(long handle);
 
     /** After the recording failed: true when the file could not be written (storage full, card removed). */
     static native boolean nativeWriteFailed(long handle);

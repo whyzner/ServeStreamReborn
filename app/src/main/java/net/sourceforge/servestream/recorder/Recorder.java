@@ -57,6 +57,9 @@ public final class Recorder {
     public static final int RESULT_NO_STORAGE = 4;    // the file could not be created or written; see saved()
     public static final int RESULT_UNAVAILABLE = 5;   // the recorder library is missing on this device
 
+    /** Longer than a segment of any HLS broadcast: a station that sent nothing at the end for this long was away. */
+    private static final long SILENCE = 20000;
+
     public interface Listener {
         void onRecorderChanged(Recorder recorder);
     }
@@ -300,7 +303,6 @@ public final class Recorder {
             mMain.post(mTick);
             connected(handle);
 
-            long brokenAt = 0;
             int ran = StreamRecorder.nativeBegin(handle, target.descriptor.getFd(), bytes(mStation));
             if (ran >= 0) {
                 Retry retry = new Retry();
@@ -311,8 +313,7 @@ public final class Recorder {
                             || !mBroadcast || !StreamRecorder.nativeIsLive(handle)) {
                         break;
                     }
-                    brokenAt = SystemClock.elapsedRealtime();
-                    retry.held(brokenAt - since);
+                    retry.held(SystemClock.elapsedRealtime() - since);
                     Log.w(TAG, "the broadcast broke off: " + (ran < 0 ? StreamRecorder.nativeError(ran) : "end"));
                     mState = CONNECTING;
                     notifyListener();
@@ -320,12 +321,10 @@ public final class Recorder {
                         ran = StreamRecorder.STOPPED;
                         if (!stopRequested()) {
                             Log.w(TAG, "the broadcast did not come back");
-                            brokenAt = 0;
                             result = RESULT_INTERRUPTED;
                         }
                         break;
                     }
-                    brokenAt = 0;
                     connected(handle);
                 }
                 int closed = StreamRecorder.nativeFinish(handle);
@@ -337,7 +336,11 @@ public final class Recorder {
             long now = SystemClock.elapsedRealtime();
             mPulse.tick(now); // stopped right after the app came back: the tick is still to come
             if (mBroadcast) {
-                long missed = StreamRecorder.nativeGapMs(handle) + (brokenAt != 0 ? now - brokenAt : 0);
+                long missed = StreamRecorder.nativeGapMs(handle);
+                long silent = StreamRecorder.nativeSilentMs(handle);
+                if (silent > SILENCE && result != RESULT_INTERRUPTED) {
+                    missed += silent; // stopped by the user while the broadcast was away
+                }
                 mLostMs = mPulse.lost(now - mStartedAt, mLengthMs, missed);
                 mLostAsleep = mPulse.asleep() >= mLostMs / 2;
                 if (mLostMs > 0 || mPulse.asleep() > 0) {

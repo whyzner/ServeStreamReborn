@@ -476,11 +476,11 @@ static int sr_place(SRContext *c, uint32_t sum)
  *
  * Both an HLS playlist, which is opened some segments back, and a radio server
  * begin with something from before the break. It comes at once, not in real
- * time, and is recognized by the packets themselves. The timestamps of HLS
- * belong to the broadcast, not to the connection, so they tell the rest: what
- * was before the packets we remember, and how much is missing. (Not more than
- * that: FFmpeg may give the first packets of a connection the time of the next
- * segment.) For other streams sr_settle() finds out what is missing.
+ * time, and is recognized by the packets themselves. Where they do not tell,
+ * the timestamps of HLS do, which belong to the broadcast and not to the
+ * connection, and they say how much is missing. They come second because
+ * FFmpeg may give the first packets of a connection the time of the next
+ * segment. For other streams sr_settle() finds out what is missing.
  */
 static int sr_join(SRContext *c, const AVStream *in, int64_t ts, int64_t duration, uint32_t sum,
         int same_start, int64_t now)
@@ -576,7 +576,7 @@ int sr_copy(SRContext *c)
     AVStream *in, *out;
     const AVCRC *table = av_crc_get_table(AV_CRC_32_IEEE);
     uint32_t sum;
-    int ret, same_start = 0;
+    int ret, same_start = 0, unfit = 0;
     int64_t one_second, last_flush, since, before;
 
     if (!c || !c->ic || c->stream < 0 || !c->header) {
@@ -682,13 +682,18 @@ int sr_copy(SRContext *c)
 
         ret = av_write_frame(c->oc, pkt);
         av_packet_unref(pkt);
-        if (ret < 0) {
-            break;
+        if (ret < 0 && !c->write_error) {
+            /* a damaged packet is left out; when none of them fits, opening the stream again does not help */
+            if (++unfit < 100) {
+                continue;
+            }
+            c->write_error = ret;
         }
         if (c->write_error) {
             ret = c->write_error;
             break;
         }
+        unfit = 0;
         c->heard_at = now;
         t = av_rescale_q(c->next, out->time_base, AV_TIME_BASE_Q);
         c->lead = FFMAX(c->lead, t - (now - c->begun_at));
@@ -765,6 +770,11 @@ int64_t sr_media_ms(const SRContext *c)
 int64_t sr_gap_ms(const SRContext *c)
 {
     return c ? (int64_t) atomic_load(&c->gap_us) / 1000 : 0;
+}
+
+int64_t sr_silent_ms(const SRContext *c)
+{
+    return c ? (sr_now() - c->heard_at) / 1000 : 0;
 }
 
 int sr_write_failed(const SRContext *c)

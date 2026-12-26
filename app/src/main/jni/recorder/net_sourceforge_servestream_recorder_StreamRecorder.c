@@ -114,6 +114,11 @@ JNIEXPORT jlong JNICALL SR_CLASS(nativeGapMs)(JNIEnv *env, jclass clazz, jlong h
     return sr_gap_ms(sr_from(handle));
 }
 
+JNIEXPORT jlong JNICALL SR_CLASS(nativeSilentMs)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    return sr_silent_ms(sr_from(handle));
+}
+
 JNIEXPORT jboolean JNICALL SR_CLASS(nativeWriteFailed)(JNIEnv *env, jclass clazz, jlong handle)
 {
     return sr_write_failed(sr_from(handle)) ? JNI_TRUE : JNI_FALSE;
