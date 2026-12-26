@@ -1,0 +1,51 @@
+Two changes to FFmpeg 7.1.5 for ServeStream on Windows.
+
+1. FFmpeg checks that a certificate was signed by someone known, but not that it belongs to the
+   server that was asked for. Without that the check is worth nothing.
+2. libavutil took a second copy of OpenSSL (4 MB) along for random numbers, which Windows has itself.
+
+--- a/libavformat/tls_openssl.c
++++ b/libavformat/tls_openssl.c
+@@ -292,8 +292,6 @@
+         ret = AVERROR(EIO);
+         goto fail;
+     }
+-    // Note, this doesn't check that the peer certificate actually matches
+-    // the requested hostname.
+     if (c->verify)
+         SSL_CTX_set_verify(p->ctx, SSL_VERIFY_PEER|SSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+     p->ssl = SSL_new(p->ctx);
+@@ -302,6 +300,13 @@
+         ret = AVERROR(EIO);
+         goto fail;
+     }
++    if (c->verify && !c->listen
++        && !(c->numerichost ? X509_VERIFY_PARAM_set1_ip_asc(SSL_get0_param(p->ssl), c->host)
++                            : SSL_set1_host(p->ssl, c->host))) {
++        av_log(h, AV_LOG_ERROR, "Cannot check the name of %s\n", c->host);
++        ret = AVERROR(EIO);
++        goto fail;
++    }
+ #if OPENSSL_VERSION_NUMBER >= 0x1010000fL
+     p->url_bio_method = BIO_meth_new(BIO_TYPE_SOURCE_SINK, "urlprotocol bio");
+     BIO_meth_set_write(p->url_bio_method, url_bio_bwrite);
+--- a/libavutil/random_seed.c
++++ b/libavutil/random_seed.c
+@@ -32,7 +32,7 @@
+ #endif
+ #if CONFIG_GCRYPT
+ #include <gcrypt.h>
+-#elif CONFIG_OPENSSL
++#elif CONFIG_OPENSSL && !HAVE_BCRYPT
+ #include <openssl/rand.h>
+ #endif
+ #include <fcntl.h>
+@@ -155,7 +155,7 @@
+ #if CONFIG_GCRYPT
+     gcry_randomize(buf, len, GCRY_VERY_STRONG_RANDOM);
+     return 0;
+-#elif CONFIG_OPENSSL
++#elif CONFIG_OPENSSL && !HAVE_BCRYPT
+     if (RAND_bytes(buf, len) == 1)
+         return 0;
+     return AVERROR_EXTERNAL;
