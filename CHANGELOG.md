@@ -91,6 +91,7 @@
 - 2.19.2(배포 안 함) 에뮬레이터 검사 ([#51869931675](https://github.com/whyzner/ServeStreamReborn/actions/runs/51869931675), Android 16): 녹음과 재생기 20개 통과. 시험판에 올리려던 두 번째 실행([#51871447783](https://github.com/whyzner/ServeStreamReborn/actions/runs/51871447783))에서 4개 중 1개 실패: 이어진 자리가 겹침. 위의 원인을 찾아 2.19.3에서 고치고, 검사에서 끊는 횟수를 한 번에서 다섯 번으로 늘림
 - 2.19.2로 실제 방송국 7곳 녹음 확인 ([#51869941826](https://github.com/whyzner/ServeStreamReborn/actions/runs/51869941826), Android 16): SBS 파워FM·러브FM, MBC FM4U, KBS 1FM, EBS FM, CBS 표준FM, 라디오 서울 모두 통과. 도중에 네트워크를 20초 끊은 SBS 파워FM과 CBS는 빠진 곳 없음, 라디오 서울(MP3)은 18초 빠졌다고 표시
 - 2.19.3(배포 안 함) 에뮬레이터 검사 ([#51872822855](https://github.com/whyzner/ServeStreamReborn/actions/runs/51872822855), Android 16): 녹음 6개와 실제 방송국 7곳 모두 통과. SBS 방식 방송국 흉내에서 주소 만료 5번과 접속 끊김 1번 뒤에도 빠지거나 겹친 프레임 0
+- 2.19.4(시험판에 올림) 에뮬레이터 검사 ([#51874182244](https://github.com/whyzner/ServeStreamReborn/actions/runs/51874182244), Android 16): 녹음과 재생기 20개 통과, 실패 0. 끊긴 동안의 "연결 중…" 표시와 문화어 화면을 캡처로도 확인. 실제 방송국 확인은 2.19.3으로 했고, 그 뒤 바뀐 것은 손상된 패킷과 끝부분 무응답 처리뿐. 메트로·클래식 테마 전체 검사와 다른 Android 버전은 이번에 돌리지 않음
 - 단위 시험 44개(`PulseUnitTest` 6개, `RetryUnitTest` 4개 포함) 통과
 - 미실행: vivo의 한국어·영어가 아닌 화면에서 안내대로 찾아가지는지, vivo에서 새 안내를 따라 허용한 뒤의 녹음(설정에서 직접 바꾼 것만 확인), 실제 SD 카드·USB 저장장치·실제 안드로이드 오토, Android 5~15의 녹음(권한 요청, 앱 폴더 저장 포함)
 
