@@ -33,7 +33,10 @@ u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wint
 u.PostMessageW.argtypes = u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 u.SetProcessDPIAware()
 k = ctypes.WinDLL('kernel32')
+k.SetErrorMode(0x8003)      # a program that cannot start says so with its exit code, not with a window that waits
 bad = []
+# this PC has the tools of programmers: what lies about in their folders must not make up for what we forgot
+CLEAN = dict(os.environ, PATH=';'.join([os.path.join(os.environ['SystemRoot'], 'System32'), os.environ['SystemRoot']]))
 
 
 def check(name, ok, detail=''):
@@ -46,9 +49,9 @@ def check(name, ok, detail=''):
 def picture(name, box=None):
     try:
         p = ImageGrab.grab(box, all_screens=True)
-    except OSError as e:
+        b = io.BytesIO(); p.convert('RGB').quantize(128).save(b, 'PNG', optimize=True)
+    except Exception as e:
         return print('no picture of %s: %s' % (name, e))
-    b = io.BytesIO(); p.convert('RGB').quantize(128).save(b, 'PNG', optimize=True)
     t = base64.b64encode(b.getvalue()).decode()
     print('=====SHOT %s BEGIN=====' % name)
     for i in range(0, len(t), 3000):
@@ -63,7 +66,7 @@ class App:
         self.data = data or tempfile.mkdtemp(prefix='ss-')
         self.seen = len(self.text())
         t = time.time()
-        self.p = subprocess.Popen([os.path.join(ROOT, 'app-' + target, 'ServeStream.exe'), '--data', self.data, *args])
+        self.p = subprocess.Popen([os.path.join(ROOT, 'app-' + target, 'ServeStream.exe'), '--data', self.data, *args], env=CLEAN)
         self.h = None
         while time.time() < t + 20 and not self.h and self.p.poll() is None:
             time.sleep(0.05); self.h = self.window()
@@ -103,6 +106,11 @@ class App:
     def key(self, code):
         u.PostMessageW(self.h, 0x100, code, 1); u.PostMessageW(self.h, 0x101, code, 1)
 
+    def click(self, x, y):
+        """In the units of the window, from its right or lower edge when less than nothing."""
+        r = wintypes.RECT(); u.GetClientRect(self.h, ctypes.byref(r)); at = (y + r.bottom if y < 0 else y) << 16 | (x + r.right if x < 0 else x)
+        u.PostMessageW(self.h, 0x200, 0, at); time.sleep(0.1); u.PostMessageW(self.h, 0x201, 1, at); time.sleep(0.1); u.PostMessageW(self.h, 0x202, 0, at); time.sleep(0.5)
+
     def address(self, a):
         field = u.FindWindowExW(self.h, None, 'Edit', None)
         text = ctypes.create_unicode_buffer(a)
@@ -141,16 +149,20 @@ LEFT, UP, RIGHT, DOWN, END, SPACE = 0x25, 0x26, 0x27, 0x28, 0x23, 0x20
 
 
 class Listen:
-    """What the sound card is given, for so many seconds from now on."""
+    """What the sound card is given, for so many seconds from now on. When somebody begins to listen the
+    card falters for a moment, and gives what it had last: that is over before this returns."""
+    WARM = 3
 
     def __init__(self, target, seconds):
         self.file = tempfile.mktemp('.f32')
-        self.p = subprocess.Popen([os.path.join(ROOT, 'tests-' + target, 'listen.exe'), str(seconds), self.file], stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen([os.path.join(ROOT, 'tests-' + target, 'listen.exe'), str(seconds + self.WARM), self.file], stdout=subprocess.PIPE, text=True, env=CLEAN)
+        time.sleep(self.WARM)
 
     def end(self):
         said = self.p.communicate()[0].strip(); print('   ', said)
-        m = re.search(r'(\d+) Hz', said); self.rate = int(m.group(1)) if m else 0
+        m = re.search(r'(\d+) Hz', said); self.rate = int(m.group(1)) if m else 48000
         self.pcm = np.fromfile(self.file, np.float32).reshape(-1, 2) if os.path.exists(self.file) else np.zeros((0, 2), np.float32)
+        self.pcm = self.pcm[self.WARM * self.rate:]; self.pcm.tofile(self.file)
         return self.pcm
 
     def loudness(self):
@@ -160,7 +172,7 @@ class Listen:
         """Silences between sounds: [(second, length)]"""
         still = np.abs(self.pcm).max(axis=1) < 1e-7
         d = np.flatnonzero(np.diff(np.r_[0, still.astype(np.int8), 0])).reshape(-1, 2)
-        return [(a / self.rate, (b - a) / self.rate) for a, b in d if a > 0 and b < len(still) and b - a >= least * self.rate]
+        return [(round(float(a) / self.rate, 2), round(float(b - a) / self.rate, 3)) for a, b in d if a > 0 and b < len(still) and b - a >= least * self.rate]
 
 
 def reference(name, rate, known={}):
@@ -177,18 +189,19 @@ def compare(l, name):
     """The last line of compare.py as numbers. Windows may turn the sound down a little on the way: that is taken out first."""
     ref = reference(name, l.rate)
     b = np.fromfile(ref, np.float32).reshape(-1, 2)
-    loud = np.sqrt((l.pcm.astype(np.float64) ** 2).mean(axis=1)); some = l.pcm[np.convolve(loud, np.ones(480) / 480, 'same') > 1e-4]
+    first = int(np.argmax(np.abs(l.pcm).max(axis=1) > 1e-3)) if len(l.pcm) else 0
     gain = 1.0
-    if len(some) > l.rate * 5:
-        piece = some[l.rate * 3:l.rate * 3 + l.rate // 2, 0].astype(np.float64); n = 1 << int(np.ceil(np.log2(len(b) + len(piece))))
+    if len(l.pcm) > first + l.rate * 5:
+        piece = l.pcm[first + l.rate * 3:first + l.rate * 3 + l.rate // 2, 0].astype(np.float64); n = 1 << int(np.ceil(np.log2(len(b) + len(piece))))
         c = np.fft.irfft(np.fft.rfft(b[:, 0], n) * np.conj(np.fft.rfft(piece, n)), n)[:len(b) - len(piece)]
         k = int(np.argmax(np.abs(c))); y = b[k:k + len(piece), 0].astype(np.float64)
         if (y ** 2).sum() > 0:
             gain = float((piece * y).sum() / (y ** 2).sum())
+            print('    gain %.5f, differs by %.6f at most then' % (gain, float(np.abs(piece - gain * y).max())))
     if 0.05 < gain < 20 and abs(gain - 1) > 1e-4:
         (l.pcm / gain).astype(np.float32).tofile(l.file)
     r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'compare.py'), l.file, ref, str(l.rate)], capture_output=True, text=True)
-    print('    gain %.4f' % gain); print('    ' + r.stdout.strip().replace('\n', '\n    ') + r.stderr[-500:])
+    print('    ' + r.stdout.strip().replace('\n', '\n    ') + r.stderr[-500:])
     last = r.stdout.strip().split('\n')[-1]
     return {k: float(v) for k, v in re.findall(r'(\w+)=([-\d.]+)', last)}
 
@@ -203,19 +216,19 @@ def real(target):
         t = app.wait(r' playing$', 30)
         if t is None:
             check('%s %s' % (target, name), False, 'not after 30 s\n' + app.since()); app.mark(); app.key(DOWN); continue
-        time.sleep(2)
         if i == 0:
             app.picture(target + '-1')
         l = Listen(target, 8); l.end(); holes = l.holes()
         plays = re.search(r'  plays \S+ (.*)', app.since())
         ok = l.loudness() > -60 and not re.search(r'ran out of sound|ran dry|CRASH', app.since())
-        played += check('%s %s' % (target, name), ok, 'after %.1f s, %s, %.0f dB, silences %s' % (t, plays.group(1) if plays else '?', l.loudness(), [(round(a, 2), round(b, 3)) for a, b in holes][:6]))
+        played += check('%s %s' % (target, name), ok, 'after %.1f s, %s, %.0f dB, silences %s' % (t, plays.group(1) if plays else '?', l.loudness(), holes[:6]))
         if i in (0, len(STATIONS) - 1):
             print('    ' + app.costs())
         app.mark()
         if i < len(STATIONS) - 1:
             app.key(DOWN)
     app.picture(target + '-2')
+    app.click(100, -85); app.click(-70, 23); app.picture(target + '-dark'); app.click(-70, 23)
     check('%s closes' % target, app.close() == 0, 'exit %s' % app.p.returncode)
     print(app.text())
 
@@ -232,45 +245,67 @@ def ctl(what):
     urllib.request.urlopen(OWN + '/ctl?' + what, timeout=5).read()
 
 
+class Station:
+    """The test station, for one test: it has nothing left to send after five minutes."""
+
+    def __enter__(self):
+        self.p = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'station.py'), '9800', os.path.join(ROOT, 'media'), os.path.join(tempfile.gettempdir(), 'station.log')])
+        time.sleep(2)
+
+    def __exit__(self, *_):
+        self.p.kill(); self.p.wait()
+
+
 def faults(target):
     """The test station: every sample is known, so nothing can hide."""
-    station = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'station.py'), '9800', os.path.join(ROOT, 'media'), os.path.join(tempfile.gettempdir(), 'station.log')])
-    time.sleep(2)
     app = App(target)
+    if not app.h:
+        return check('%s opens again' % target, False, 'exit %s' % app.p.poll())
     try:
-        l = Listen(target, 30); time.sleep(0.5)
-        app.address(OWN + '/api/ts'); t = app.wait(r' playing$', 15); l.end()
+        with Station():
+            l = Listen(target, 30)
+            app.address(OWN + '/api/ts'); t = app.wait(r' playing$', 15); l.end()
         r = compare(l, 'full.aac')
         check('%s HLS' % target, t is not None and r.get('sound', 0) > 20 and r['missing'] == r['twice'] == r['unknown'] == 0 and not l.holes(), 'silences %s' % l.holes()[:5])
 
-        app.mark(); l = Listen(target, 50); time.sleep(0.5)
-        app.address(OWN + '/ice/full.mp3'); t = app.wait(r' playing$', 15)
-        time.sleep(14); app.key(LEFT); time.sleep(5); app.key(END); time.sleep(5); app.key(SPACE); time.sleep(4); app.key(SPACE); time.sleep(5); l.end()
+        with Station():
+            app.mark(); l = Listen(target, 45)
+            app.address(OWN + '/ice/full.mp3'); t = app.wait(r' playing$', 15)
+            time.sleep(14); app.key(LEFT); time.sleep(5); app.key(END); time.sleep(5); app.key(SPACE); time.sleep(4); app.key(SPACE); time.sleep(5); l.end()
         r = compare(l, 'full.mp3')
         check('%s MP3: back 10 s, to the present, pause' % target, t is not None and abs(r.get('twice', 0) - 10) < 1 and r['unknown'] == 0 and 3 < r['silence'] < 5, '')
-        check('%s no silence while it plays' % target, all(b > 3 or b < 0.06 for a, b in l.holes()), '%s' % [(round(a, 2), round(b, 3)) for a, b in l.holes()])
+        check('%s no silence while it plays' % target, all(b > 3 or b < 0.06 for a, b in l.holes()), str(l.holes()))
 
-        app.mark(); l = Listen(target, 40); time.sleep(5); ctl('down=12&drop=1'); l.end()
+        with Station():
+            app.mark(); app.address(OWN + '/ice/full.mp3'); app.wait(r' playing$', 15)
+            l = Listen(target, 40); time.sleep(5); ctl('down=12&drop=1'); l.end()
         r = compare(l, 'full.mp3')
         check('%s cut for 12 s, goes on by itself' % target, bool(re.search(r'reconnecting[\s\S]*playing', app.since())) and r.get('sound', 0) > 20 and l.loudness() > -60, 'longest silence %.1f s' % r.get('silence', -1))
         app.picture(target + '-3')
 
-        app.mark(); device(False)
-        t = app.wait(r'the sound device is gone|another sound device', 10); print(app.since())
-        check('%s the sound card is taken away' % target, t is not None and app.p.poll() is None)
-        time.sleep(3); app.picture(target + '-4'); app.mark(); device(True)
-        t = app.wait(r'sound device: ', 20)
-        time.sleep(3); l = Listen(target, 6); l.end()
-        check('%s the sound card comes back' % target, t is not None and l.loudness() > -60, '%.0f dB' % l.loudness())
+        for how in ('device', 'service'):
+            with Station():
+                app.mark(); app.address(OWN + '/ice/full.mp3'); app.wait(r' playing$', 15); time.sleep(3)
+                app.mark(); card(how, False)
+                t = app.wait(r'the sound device is gone|another sound device', 10); print(app.since())
+                check('%s the sound card is taken away (%s)' % (target, how), t is not None and app.p.poll() is None)
+                time.sleep(3); app.picture('%s-%s' % (target, how)); app.mark(); card(how, True)
+                t = app.wait(r'sound device: ', 30)
+                time.sleep(2); l = Listen(target, 5); l.end()
+                check('%s the sound card comes back (%s)' % (target, how), t is not None and l.loudness() > -60, 'after %s s, %.0f dB' % (t, l.loudness()))
     finally:
         code = app.close(); print(app.text())
         check('%s closes again' % target, code == 0 and 'CRASH' not in app.text(), 'exit %s' % code)
-        station.kill()
 
 
-def device(on):
-    s = "Get-PnpDevice -Class MEDIA | Where-Object FriendlyName -like '*CABLE*' | %s-PnpDevice -Confirm:$false" % ('Enable' if on else 'Disable')
-    r = subprocess.run(['powershell', '-NoProfile', '-Command', s], capture_output=True, text=True); print('   ', s, r.stdout.strip(), r.stderr.strip()[:300])
+def card(how, on):
+    """The driver of the sound card is stopped and started, or the part of Windows that all sound goes through."""
+    if how == 'device':
+        s = "Get-PnpDevice -Class MEDIA | Where-Object FriendlyName -like '*CABLE*' | ForEach-Object { pnputil /%s-device $_.InstanceId }" % ('enable' if on else 'disable')
+    else:
+        s = 'Start-Service Audiosrv' if on else 'Stop-Service Audiosrv -Force'
+    r = subprocess.run(['powershell', '-NoProfile', '-Command', s], capture_output=True, text=True, errors='replace')
+    print('   ', s, '|', ' '.join(r.stdout.split())[:300], ' '.join(r.stderr.split())[:300])
 
 
 if TARGETS == ['nocard']:

@@ -6,9 +6,11 @@
 # Leaves build/ffmpeg-<target> with bin, include and lib. "linux" is for the tests, which run
 # the same engine under the sanitizers.
 #
-# The files come out the same wherever and whenever they are built: no dates, and no folders of the PC
-# that built them. OpenSSL looks for its settings in a folder that is fixed here. It is one that no
-# Windows can have (a colon in its name), else anybody who may make folders on C: could put settings there.
+# The files come out the same wherever and whenever they are built: no dates, no folders of the PC that
+# built them. Ubuntu has two compilers for Windows; this has to be the one with "win32" in its name: with
+# the other FFmpeg finds functions of libwinpthread-1.dll, which no Windows has. OpenSSL looks for its
+# settings in a folder that is fixed here. It is one that no Windows can have (a colon in its name), else
+# anybody who may make folders on C: could put settings there.
 set -e
 cd "$(dirname "$0")/.."
 ROOT=$PWD; T=$1; OUT=$ROOT/build; mkdir -p "$OUT/src"
@@ -30,13 +32,13 @@ x86_64 | i686)
         fetch openssl.tar.gz "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL/openssl-$OPENSSL.tar.gz" $OPENSSL_SUM
         S=$OUT/src/openssl-$T; rm -rf "$S"; mkdir -p "$S"; tar -xf "$OUT/src/openssl.tar.gz" -C "$S" --strip-components=1
         ( cd "$S"; M=mingw64; [ $T = i686 ] && M=mingw
-          ./Configure $M --cross-compile-prefix=$H- no-shared no-asm no-tests no-ui-console no-comp no-engine no-dso no-docs \
+          CC=gcc-win32 CXX=g++-win32 ./Configure $M --cross-compile-prefix=$H- no-shared no-asm no-tests no-ui-console no-comp no-engine no-dso no-docs \
               -D_WIN32_WINNT=0x0601 --prefix=/none --openssldir=/none:/ssl --libdir=lib
           make -j"$(nproc)" build_libs; rm -rf "$SSL" "$SSL.new"; make install_dev DESTDIR="$SSL.new" ) > "$OUT/openssl-$T.log" 2>&1
         mv "$SSL.new/none" "$SSL"; rmdir "$SSL.new"; sed -i "s|^prefix=.*|prefix=$SSL|" "$SSL"/lib/pkgconfig/*.pc
     fi
     export PKG_CONFIG_LIBDIR=$SSL/lib/pkgconfig
-    TARGET=(--enable-cross-compile --target-os=mingw32 --arch=$T --cross-prefix=$H- --pkg-config=pkg-config --pkg-config-flags=--static
+    TARGET=(--enable-cross-compile --target-os=mingw32 --arch=$T --cross-prefix=$H- --cc=$H-gcc-win32 --cxx=$H-g++-win32 --pkg-config=pkg-config --pkg-config-flags=--static
         --enable-w32threads --extra-cflags="-O2 -D_WIN32_WINNT=0x0601" --extra-ldflags="-static-libgcc -Wl,--no-insert-timestamp"
         --extra-libs="-lcrypt32 -lws2_32 -lbcrypt -lgdi32") ;;
 linux) TARGET=(--extra-cflags="-O2 -g") ;;

@@ -31,4 +31,14 @@ FONT=69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68; f=build/s
 [ -s $f ] || curl -sfL -m 300 -o $f https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf
 echo "$FONT  $f" | sha256sum -c --quiet
 cp $f "$OUT/fonts/"; cp $F/bin/*.dll assets/windows/cacert.pem "$OUT/"; cp assets/windows/icon.png assets/windows/icon-dark.png "$OUT/art/"
+
+# what is not there on another PC must not be asked for: only what Windows 7 has itself, or what lies in this folder
+for f in "$OUT"/*.exe "$OUT"/*.dll; do
+    for d in $($H-objdump -p "$f" | sed -n 's/.*DLL Name: //p'); do
+        case ${d,,} in
+        advapi32.dll | avrt.dll | bcrypt.dll | crypt32.dll | d2d1.dll | dwrite.dll | gdi32.dll | kernel32.dll | msvcrt.dll | ole32.dll | shell32.dll | user32.dll | ws2_32.dll) ;;
+        *) [ -f "$OUT/$d" ] || { echo "$f needs $d, which no Windows has" >&2; exit 1; } ;;
+        esac
+    done
+done
 echo "$OUT: $(du -sh "$OUT" | cut -f1)"
