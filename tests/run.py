@@ -18,7 +18,7 @@ ONLY = sys.argv[5:]
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT, exist_ok=True)
 
-# name, path, reference, seconds, [station: "second fault"], what must hold, [player: "second deed"], rate, pace
+# name, path, reference, seconds, [station: "second fault"], what must hold, [player: "second deed"], rate, pace, window, bytes
 # whole: one stretch, nothing missing; otherwise limits for (stretches, missing, twice, silence)
 WHOLE = (1, 0.03, 0.03, 0.03)
 T = [
@@ -71,11 +71,27 @@ T = [
     ('another device at 44.1 kHz', 'ice/full.mp3', None, 14, [], None, ['5 plug=44100', '9 plug=48000']),
     ('device unplugged for 3 s', 'ice/full.mp3', 'full.mp3', 14, [], (2, 0.7, 0.03, 3.5), ['5 unplug', '8 plug=48000']),
     ('woken up', 'ice/full.mp3', 'full.mp3', 14, [], WHOLE, ['6 hurry']),
+    # time shift: SS_WINDOW seconds are kept; "missing" and "twice" are where the listener jumps
+    ('shift: back 5 s and live again', 'ice/full.mp3', 'full.mp3', 16, [], (3, 5.2, 5.2, 0.1), ['6 shift=5', '11 shift=0'], 48000, 1, 60),
+    ('shift: pause for 6 s, go on, live', 'ice/full.mp3', 'full.mp3', 20, [], (3, 6.2, 0.03, 6.2), ['5 pause', '11 resume', '15 shift=0'], 48000, 1, 60),
+    ('shift: HLS, back and live', 'api/ts', 'full.aac', 24, [], (3, 7.5, 7.5, 0.1), ['10 shift=7', '18 shift=0'], 48000, 1, 60),
+    ('shift: HLS, pause for 10 s', 'hls/fmp4', 'full.aac', 24, [], (2, 0.03, 0.03, 10.2), ['5 pause', '15 resume'], 48000, 1, 60),
+    ('shift: cut while behind', 'ice/full.mp3', 'full.mp3', 24, ['10 drop=1', '16 drop=1'], (2, 0.03, 5.2, 0.1), ['7 shift=5'], 48000, 1, 60),
+    ('shift: away 8 s while 10 s behind', 'ice/full.aac', 'full.aac', 34, ['14 down=8'], (3, 5.2, 10.2, 0.1), ['12 shift=10'], 48000, 1, 60),
+    ('shift: cut while paused', 'api/ts', 'full.aac', 26, ['8 down=3'], (2, 0.03, 0.03, 12.2), ['5 pause', '17 resume'], 48000, 1, 60),
+    ('shift: paused longer than is kept', 'ice/full.mp3', 'full.mp3', 105, [], (3, 78, 0.03, 80.2), ['5 pause', '85 resume'], 48000, 1, 10),
+    ('shift: further back than there is', 'ice/full.mp3', 'full.mp3', 14, [], (2, 0.03, 9, 0.1), ['8 shift=500'], 48000, 1, 60),
+    ('shift: jumps while paused', 'ice/full.mp3', 'full.mp3', 18, [], (2, 0.03, 9, 6.2), ['8 pause', '9 shift=6', '10 shift=9', '11 shift=8', '14 resume'], 48000, 1, 60),
+    ('shift: the window slides', 'ice/full.mp3', 'full.mp3', 40, [], (2, 0.03, 10.6, 0.1), ['25 shift=10'], 48000, 1, 10),
+    ('shift: little memory', 'ice/full.flac', 'full.flac', 40, [], (2, 0.03, 15.5, 0.1), ['25 shift=20'], 48000, 1, 60, 1500000),
+    ('shift: a file goes on after a pause', 'file/full.mp3', 'full.mp3', 12, [], (2, 0.03, 0.03, 2.2), ['4 pause', '6 resume'], 48000, 1, 60),
+
     ('no such page', 'code/404', None, 6, [], None),
     ('denied', 'code/403', None, 6, [], None),
     ('web page', 'page', None, 6, [], None),
 ]
-SAYS = {  # what the program has to say, beyond the sound
+SAYS = {
+    'shift: paused longer than is kept': r'not receiving', 'shift: the window slides': r'of 1[01]\.',  # what the program has to say, beyond the sound
     'no such page': r'failed: not found', 'denied': r'failed: denied', 'web page': r'failed: not sound',
     'titles': r'title: 첫 번째 노래 - 가수[\s\S]*title: |title: [\s\S]*첫 번째', 'file, played to its end': r'\bended\b',
     'HLS broadcast ends': r'\bended\b', 'MP3 away 15 s': r'reconnecting', '44.1 kHz to 48 kHz': r'at the end: playing',
@@ -87,6 +103,7 @@ gate, results, lock = threading.Semaphore(AT_ONCE), [], threading.Lock()
 def one(k, t):
     name, path, ref, secs, faults, must = t[:6]
     deeds, rate, pace = (t[6] if len(t) > 6 else []), (t[7] if len(t) > 7 else 48000), (t[8] if len(t) > 8 else 1)
+    env = dict(os.environ, SS_WINDOW=str(t[9]) if len(t) > 9 else '', SS_BYTES=str(t[10]) if len(t) > 10 else '')
     with gate:
         port = 9300 + k; base = '%s/%02d' % (OUT, k)
         station = subprocess.Popen([sys.executable, HERE + '/station.py', str(port), MEDIA, base + '.station'], stderr=subprocess.DEVNULL)
@@ -99,7 +116,7 @@ def one(k, t):
             else: timers.append(threading.Timer(float(at), ctl, [q]))
         for x in timers: x.start()
         pcm = base + '.f32'; began = time.time()
-        r = subprocess.run(PLAY + ['http://127.0.0.1:%d/%s' % (port, path), str(secs), pcm, str(rate), str(pace)] + deeds, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=secs + 60)
+        r = subprocess.run(PLAY + ['http://127.0.0.1:%d/%s' % (port, path), str(secs), pcm, str(rate), str(pace)] + deeds, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=secs + 60, env=env)
         took = time.time() - began; station.kill(); station.wait()
         text = r.stdout.decode('utf-8', 'replace'); said = [] if r.returncode == 0 else ['exit code %d' % r.returncode]
         if re.search(r'Sanitizer|runtime error', text): said.append('SANITIZER')

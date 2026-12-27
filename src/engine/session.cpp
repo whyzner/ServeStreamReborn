@@ -3,6 +3,8 @@
 #include "base.h"
 #include "timeline.h"
 
+#include <algorithm>
+#include <cstring>
 #include <thread>
 #include <vector>
 
@@ -13,13 +15,22 @@ static const int64_t AHEAD_LIVE = 180 * 1000000LL;
 static const int64_t AHEAD_FILE = 30 * 1000000LL;
 static const int64_t AHEAD_BYTES = 24 * 1024 * 1024;
 
+/* HLS comes in pieces: it takes some of them until it shows how far behind the broadcast one usually is. */
+static const int64_t SETTLE = 30 * 1000000LL;
+
+/* A station that has to wait for a listener who paused is let go after this long. */
+static const int REST = 60;
+
 static std::mutex g_mutex;
 static std::condition_variable g_gone;
 static int g_running;
 
-std::shared_ptr<Session> Session::start(const std::string &address, std::shared_ptr<Bell> bell)
+std::shared_ptr<Session> Session::start(const std::string &address, const std::string &found, std::shared_ptr<Bell> bell,
+        int64_t window, int64_t window_bytes)
 {
-    std::shared_ptr<Session> s(new Session(address, std::move(bell)));
+    std::shared_ptr<Session> s(new Session(address, found, std::move(bell)));
+    s->window_ = window;
+    s->window_bytes_ = window_bytes;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         g_running++;
@@ -47,20 +58,46 @@ void Session::stop()
         std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
         give_up_ = true;
-        items_.clear();
+        shelf_.clear();
         played_ = 0;
-        bytes_ = 0;
     }
     changed_.notify_all();
 }
 
 int64_t Session::ahead() const
 {
-    if (played_ >= items_.size()) {
+    if (played_ >= shelf_.count()) {
         return 0;
     }
-    const int64_t t = items_.back().at + items_.back().length - items_[played_].at;
-    return t > 0 ? t : (int64_t) (items_.size() - played_) * 20000; /* a stream that does not say how long its packets last */
+    const int64_t t = shelf_.back().at + shelf_.back().length - shelf_[played_].at;
+    return t > 0 ? t : (int64_t) (shelf_.count() - played_) * 20000; /* a stream that does not say how long its packets last */
+}
+
+/* How far the place that is played is behind the broadcast itself. */
+int64_t Session::behind(int64_t now) const
+{
+    return edge_ + (now - edge_at_) - (played_ < shelf_.count() ? shelf_[played_].at : taken_);
+}
+
+bool Session::has_room() const
+{
+    if (!state_.live) {
+        return ahead() < AHEAD_FILE && shelf_.bytes() < AHEAD_BYTES;
+    }
+    if (window_ <= 0) {
+        return ahead() < AHEAD_LIVE && shelf_.bytes() < AHEAD_BYTES;
+    }
+    return ahead() < window_ + usual_ && (shelf_.bytes() < window_bytes_ || played_ > 0);
+}
+
+/* Lets go what was played, as far as it is not kept. */
+void Session::tidy()
+{
+    const bool keep = window_ > 0 && state_.live;
+    while (played_ > 0 && (!keep || shelf_.back().at - shelf_[0].at > window_ + usual_ || shelf_.bytes() > window_bytes_)) {
+        shelf_.pop_front();
+        played_--;
+    }
 }
 
 Session::State Session::state() const
@@ -68,37 +105,49 @@ Session::State Session::state() const
     std::lock_guard<std::mutex> lock(mutex_);
     State s = state_;
     s.ahead = ahead();
+    if (window_ > 0 && s.live && settled_at_ >= 0 && !shelf_.empty()) {
+        const int64_t now = now_us();
+        s.behind = behind(now);
+        s.usual = usual_;
+        s.most = std::max<int64_t>(edge_ + (now - edge_at_) - usual_ - shelf_[0].at, 0);
+    }
     return s;
 }
 
-bool Session::take(Item &item)
+bool Session::take(Item &item, int64_t unheard)
 {
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (played_ >= items_.size()) {
+        if (played_ >= shelf_.count()) {
             return false;
         }
-        Item &next = items_[played_];
-        if (keep_ > 0) {
-            item = Item();
-            item.packet = av_packet_clone(next.packet);
-            item.format = next.format;
-            item.title = next.title;
-            item.at = next.at;
-            item.length = next.length;
-            item.follows = next.follows;
-            item.turn = next.turn;
-            played_++;
-            while (played_ > 1 && item.at - items_.front().at > keep_) {
-                bytes_ -= items_.front().packet->size;
-                items_.pop_front();
-                played_--;
-            }
-        } else {
-            bytes_ -= next.packet->size;
-            item = std::move(next);
-            items_.pop_front();
+        const Shelf::Entry &next = shelf_[played_];
+        if (!item.packet && !(item.packet = av_packet_alloc())) {
+            return false;
         }
+        av_packet_unref(item.packet);
+        if (av_new_packet(item.packet, (int) next.size) < 0) {
+            return false;
+        }
+        memcpy(item.packet->data, next.data, next.size);
+        item.format = next.format;
+        item.title = next.title;
+        item.at = next.at;
+        item.length = next.length;
+        item.follows = next.follows;
+        item.turn = turn_;
+        taken_ = next.at + next.length;
+        played_++;
+        if (window_ > 0) {
+            const int64_t now = now_us();
+            if (settled_at_ < 0) {
+                settled_at_ = now + SETTLE;
+            }
+            if (now < settled_at_) {
+                usual_ = std::max(usual_, behind(now) + unheard);
+            }
+        }
+        tidy();
     }
     changed_.notify_all(); /* there is room again */
     return true;
@@ -108,20 +157,13 @@ void Session::drop_remains(int64_t shorter_than)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     size_t to = played_;
-    for (size_t i = played_ + 1; i < items_.size() && items_[i].at - items_[played_].at < shorter_than; i++) {
-        if (!items_[i].follows) {
+    for (size_t i = played_ + 1; i < shelf_.count() && shelf_[i].at - shelf_[played_].at < shorter_than; i++) {
+        if (!shelf_[i].follows) {
             to = i;
         }
     }
-    while (played_ < to) {
-        if (keep_ > 0) {
-            played_++;
-        } else {
-            bytes_ -= items_.front().packet->size;
-            items_.pop_front();
-            to--;
-        }
-    }
+    played_ = to;
+    tidy();
 }
 
 void Session::hurry(bool reopen)
@@ -145,9 +187,9 @@ void Session::seek(int64_t to_us)
             return;
         }
         seek_to_ = to_us < 0 ? 0 : to_us;
-        items_.clear();
+        shelf_.clear();
         played_ = 0;
-        bytes_ = 0;
+        seeks_++;
         turn_++;
         if (state_.link == Over) {
             state_.link = Connected;
@@ -160,17 +202,56 @@ void Session::skip_to_live(int64_t leave)
 {
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        while (played_ < items_.size() && ahead() > leave) {
-            if (keep_ > 0) {
-                played_++;
-            } else {
-                bytes_ -= items_.front().packet->size;
-                items_.pop_front();
+        const size_t was = played_;
+        while (played_ < shelf_.count() && ahead() > leave) {
+            played_++;
+        }
+        if (played_ != was && played_ < shelf_.count()) {
+            shelf_[played_].follows = false;
+        }
+        tidy();
+    }
+    changed_.notify_all();
+}
+
+void Session::shift_to(int64_t shift)
+{
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (window_ <= 0 || !state_.live || shelf_.empty()) {
+            return;
+        }
+        const int64_t now = now_us();
+        const int64_t to = edge_ + (now - edge_at_) - usual_ - std::max<int64_t>(shift, 0);
+        played_ = shelf_.find(to);
+        if (shift <= 0) {
+            /* what is there may end earlier, after a break: then the last second of it */
+            while (played_ > 0 && ahead() < 1000000) {
+                played_--;
             }
+        } else {
+            settled_at_ = std::min(settled_at_, now);
         }
-        if (played_ < items_.size()) {
-            items_[played_].follows = false;
-        }
+        turn_++;
+    }
+    changed_.notify_all();
+}
+
+void Session::fell_behind()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (settled_at_ >= 0) {
+        settled_at_ = std::min(settled_at_, now_us());
+    }
+}
+
+void Session::set_window(int64_t window, int64_t window_bytes)
+{
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        window_ = window;
+        window_bytes_ = window_bytes;
+        tidy();
     }
     changed_.notify_all();
 }
@@ -192,14 +273,14 @@ void Session::receive(Connection &connection, Timeline &line)
     AVPacket *packet = av_packet_alloc(), *waiting = av_packet_alloc();
     const std::shared_ptr<const Format> format = connection.format();
     std::shared_ptr<const std::string> title;
-    unsigned turn = 0;
+    unsigned seeks = 0;
     const int64_t since = now_us(), before = line.end();
     int r = 0;
     bool live;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         live = state_.live;
-        turn = turn_;
+        seeks = seeks_;
     }
 
     std::vector<AVPacket *> doubtful; /* see Timeline::doubts() */
@@ -215,31 +296,30 @@ void Session::receive(Connection &connection, Timeline &line)
         if (new_title || !title) {
             title = std::make_shared<const std::string>(t);
         }
-        Item item;
-        item.packet = av_packet_alloc();
-        if (!item.packet) {
-            return;
-        }
-        av_packet_move_ref(item.packet, p);
-        item.format = format;
-        item.title = title;
-        item.at = spot.at;
-        item.length = spot.length;
-        item.follows = spot.follows;
-        item.turn = turn;
+        Shelf::Entry entry;
+        entry.format = format;
+        entry.title = title;
+        entry.at = spot.at;
+        entry.length = (int32_t) std::min<int64_t>(spot.length, 60 * 1000000);
+        entry.follows = spot.follows;
         if (!spot.follows) {
             log("something is missing here: %s%.2f s", spot.missing < 0 ? "not known how much, " : "", spot.missing < 0 ? 0.0 : spot.missing / 1e6);
         }
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            if (stop_ || turn != turn_) {
+            if (stop_ || seeks != seeks_) {
+                av_packet_unref(p);
                 return; /* somebody went elsewhere in the meantime */
             }
+            const int64_t now = now_us();
             state_.begun = true;
             state_.missed += spot.missing > 0 ? spot.missing : 0;
-            bytes_ += item.packet->size;
-            items_.push_back(std::move(item));
+            edge_ = line.edge(now);
+            edge_at_ = now;
+            shelf_.push(p->data, (size_t) p->size, std::move(entry));
+            tidy();
         }
+        av_packet_unref(p);
         bell_->ring();
     };
 
@@ -248,16 +328,22 @@ void Session::receive(Connection &connection, Timeline &line)
         {
             std::unique_lock<std::mutex> lock(mutex_);
             /* enough is here: let the station wait, or the file */
-            changed_.wait(lock, [&] {
-                return give_up_ || seek_to_ >= 0 || (r >= 0 && ahead() < (live ? AHEAD_LIVE : AHEAD_FILE) && bytes_ < AHEAD_BYTES);
-            });
+            const auto go_on = [&] { return give_up_ || seek_to_ >= 0 || (r >= 0 && has_room()); };
+            if (live && window_ > 0) {
+                if (!changed_.wait_for(lock, std::chrono::seconds(REST), go_on)) {
+                    state_.link = Resting;
+                    break;
+                }
+            } else {
+                changed_.wait(lock, go_on);
+            }
             if (give_up_) {
                 break;
             }
             if (seek_to_ >= 0) {
                 to = seek_to_;
                 seek_to_ = -1;
-                turn = turn_;
+                seeks = seeks_;
             }
         }
         if (to >= 0) {
@@ -295,8 +381,9 @@ void Session::receive(Connection &connection, Timeline &line)
             continue;
         }
         if (line.doubts(packet)) {
-            for (AVPacket *&p : doubtful) { /* so many are no junk */
-                deliver(p);
+            /* so many are no junk, but the first one may be, and nobody misses it beside a gap */
+            for (size_t i = 1; i < doubtful.size(); i++) {
+                deliver(doubtful[i]);
             }
         }
         for (AVPacket *&p : doubtful) {
@@ -349,7 +436,7 @@ void Session::run()
         Trouble trouble;
         {
             Connection connection(give_up_);
-            trouble = connection.open(address_, line.begun() ? line.away(now_us()) : -1);
+            trouble = connection.open(first && !found_.empty() ? found_ : address_, line.begun() ? line.away(now_us()) : -1);
             if (stop_) {
                 break;
             }
@@ -375,12 +462,20 @@ void Session::run()
                     break;
                 }
                 retry_.held((now_us() - began) / 1000);
-                state_.breaks++;
+                state_.breaks += state_.link != Resting;
             }
         }
         first = false;
 
         std::unique_lock<std::mutex> lock(mutex_);
+        if (state_.link == Resting) {
+            log("all that is kept is there, and nobody listens: lets the station go");
+            lock.unlock();
+            bell_->ring();
+            lock.lock();
+            changed_.wait(lock, [this] { return stop_ || has_room(); });
+            retry_.hurry();
+        }
         if (reopen_) {
             retry_.hurry();
         }

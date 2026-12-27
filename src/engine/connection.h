@@ -57,8 +57,11 @@ public:
     /* What the station calls what is on now. changed: since the last time this was asked. */
     std::string title(bool *changed);
 
-    /* Once for the whole program: where the certificates are, as UTF-8. */
-    static void init(const std::string &certificates);
+    /*
+     * Once for the whole program. certificates: the file with those that are trusted, as UTF-8; without
+     * one no certificate is checked. agent: how the program calls itself to a station.
+     */
+    static void init(const std::string &certificates, const std::string &agent);
 
 private:
     static int waiting(void *self);

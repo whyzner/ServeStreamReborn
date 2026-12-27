@@ -10,6 +10,7 @@ namespace ss {
 
 /* How much has to be there before the sound begins, and before it goes on after it ran out: more each time. */
 static const int64_t FIRST = 1000000;
+static const int64_t SHORT = 300000; /* after a jump: it is there already, or comes from a disk */
 static const int64_t AGAIN = 2 * 1000000LL;
 static const int64_t AGAIN_MOST = 8 * 1000000LL;
 static const int64_t CALM = 5 * 60 * 1000000LL;
@@ -37,25 +38,25 @@ Player::~Player()
     quit_ = true;
     bell_->ring();
     feeder_.join();
-    Session::all_gone(1500); /* one that waits for the name of a server cannot be hurried */
+    /* the thread of a session ends by itself (Session::all_gone); one that waits for the name of a server cannot be hurried */
 }
 
-void Player::play(const std::string &address)
+void Player::play(const std::string &address, const std::string &found)
 {
-    std::shared_ptr<Session> old, fresh = Session::start(address, bell_);
+    std::shared_ptr<Session> old;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         old = session_;
-        session_ = fresh;
+        session_ = Session::start(address, found, bell_, window_, window_bytes_);
         address_ = address;
         paused_ = resumed_ = sounding_ = heard_any_ = false;
         title_.clear();
         heard_us_ = 0;
+        ring_.next(++run_);
     }
     if (old) {
         old->stop();
     }
-    ring_.cut();
     output_->wake();
     bell_->ring();
     publish();
@@ -70,11 +71,11 @@ void Player::stop()
         session_ = nullptr;
         paused_ = resumed_ = sounding_ = heard_any_ = false;
         title_.clear();
+        ring_.next(++run_);
     }
     if (old) {
         old->stop();
     }
-    ring_.cut();
     bell_->ring();
     publish();
 }
@@ -89,8 +90,11 @@ void Player::pause()
         paused_ = true;
         paused_at_ = now_us();
         ahead_at_pause_ = session_->state().ahead;
+        session_->fell_behind();
     }
-    ring_.hold(true);
+    if (!output_->stops_at_once()) {
+        ring_.hold(true);
+    }
     bell_->ring();
     publish();
 }
@@ -109,6 +113,9 @@ void Player::resume()
         } else if (session_) {
             paused_ = false;
             resumed_ = true;
+            if (window_ > 0) {
+                ring_.hold(false); /* goes on where it was; without a time shift feed() looks for what is on the air */
+            }
         } else {
             again = address_; /* the pause was long, and the station is no longer connected */
         }
@@ -124,16 +131,45 @@ void Player::resume()
 
 void Player::seek(int64_t to_us)
 {
+    jump([=](Session &s) { s.seek(to_us); });
+}
+
+void Player::set_time_shift(int64_t window, int64_t window_bytes)
+{
     std::shared_ptr<Session> s;
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        window_ = window;
+        window_bytes_ = window_bytes;
         s = session_;
     }
     if (s) {
-        s->seek(to_us);
-        output_->wake();
-        bell_->ring();
+        s->set_window(window, window_bytes);
     }
+}
+
+void Player::shift_to(int64_t shift_us)
+{
+    jump([=](Session &s) { s.shift_to(shift_us); });
+}
+
+/* To another place in what is playing. What was decoded before is not heard any more. */
+void Player::jump(const std::function<void(Session &)> &go)
+{
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!session_) {
+            return;
+        }
+        const unsigned was = session_->turn();
+        go(*session_);
+        if (session_->turn() == was) {
+            return; /* there is no other place */
+        }
+        ring_.next(++run_);
+    }
+    output_->wake();
+    bell_->ring();
 }
 
 void Player::set_volume(float volume)
@@ -174,9 +210,14 @@ Status Player::look() const
     s.live = from.live;
     s.certificate_failed = from.certificate_failed;
     s.length = from.length;
-    s.ahead = from.ahead + (ring_.rate() ? (int64_t) ring_.frames() * 1000000 / ring_.rate() : 0);
+    const int64_t decoded = ring_.rate() ? (int64_t) ring_.frames() * 1000000 / ring_.rate() : 0;
+    s.ahead = from.ahead + decoded;
     s.missed = from.missed;
     s.breaks = from.breaks;
+    s.shifts = window_ > 0 && from.live;
+    s.shift = s.shifts ? std::max<int64_t>(from.behind + decoded - from.usual, 0) : 0;
+    s.most = s.shifts ? std::max(from.most, s.shift) : 0;
+    s.receiving = from.link == Session::Connecting || from.link == Session::Connected || from.link == Session::Waiting;
     s.title = title_;
     if (from.format) {
         s.codec = from.format->codec;
@@ -294,6 +335,11 @@ void Player::pull(float *pcm, size_t frames, int64_t delay_us)
     }
 }
 
+void Player::silenced()
+{
+    ring_.silenced();
+}
+
 /* ---- from packets to sound ---- */
 
 static void ramp(float *pcm, size_t frames, bool up)
@@ -315,7 +361,7 @@ void Player::feed()
     std::shared_ptr<Session> mine;
     bool dry = true, begin = true, finished = false;
     int64_t need = FIRST, dry_at = 0;
-    unsigned turn = 0;
+    unsigned turn = 0, run = 0;
     int bad = 0, made_for = 0; /* the rate of what is decoded */
 
     auto start_over = [&] {
@@ -330,13 +376,16 @@ void Player::feed()
     while (!quit_) {
         bool paused, resumed, fresh = false;
         int rate;
-        int64_t paused_for = 0, leave = 0;
+        unsigned place = 0;
+        int64_t paused_for = 0, leave = 0, window = 0;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             if (session_ != mine) {
                 mine = session_;
                 fresh = true;
             }
+            place = mine ? mine->turn() : 0;
+            run = run_;
             paused = paused_;
             resumed = resumed_;
             resumed_ = false;
@@ -345,6 +394,7 @@ void Player::feed()
                 paused_for = now_us() - paused_at_;
             }
             leave = ahead_at_pause_;
+            window = window_;
         }
         if (fresh) {
             start_over();
@@ -352,11 +402,17 @@ void Player::feed()
             decoder.close();
             need = FIRST;
             dry_at = 0;
-            turn = 0;
+            turn = place;
             bad = 0;
         }
+        if (mine && place != turn) { /* another place in a file, or in the time shift */
+            turn = place;
+            start_over();
+            decoder.skip();
+            need = SHORT;
+        }
         if (resumed && mine) {
-            if (mine->state().live) { /* on with what is on the air now */
+            if (window <= 0 && mine->state().live) { /* on with what is on the air now */
                 start_over();
                 need = FIRST;
                 decoder.skip();
@@ -378,7 +434,7 @@ void Player::feed()
             continue;
         }
         if (paused) {
-            if (paused_for > PAUSE_CONNECTED && mine->state().live) {
+            if (window <= 0 && paused_for > PAUSE_CONNECTED && mine->state().live) {
                 log("paused for long: lets the station go");
                 mine->stop();
                 std::lock_guard<std::mutex> lock(mutex_);
@@ -394,7 +450,7 @@ void Player::feed()
         /* hand over what is decoded */
         const size_t total = pcm.size() / 2;
         if (done < total) {
-            done += ring_.write(&pcm[done * 2], total - done, pcm_end, rate);
+            done += ring_.write(&pcm[done * 2], total - done, pcm_end, rate, run);
             if (done < total) {
                 bell_->wait(50); /* full: rings when some of it was played */
             }
@@ -413,7 +469,7 @@ void Player::feed()
             mine->drop_remains(FIRST);
         }
         Item item;
-        if (!mine->take(item)) {
+        if (!mine->take(item, (int64_t) (ring_.frames() + tail.size() / 2) * 1000000 / rate)) {
             const Session::State s = mine->state();
             if (s.link == Session::Over && !finished) {
                 finished = true;
@@ -434,6 +490,7 @@ void Player::feed()
                     const int64_t now = now_us();
                     need = dry_at && now - dry_at < CALM ? std::min(std::max(need * 2, AGAIN), AGAIN_MOST) : AGAIN;
                     dry_at = now;
+                    mine->fell_behind();
                     log("ran out of sound; goes on with %.0f s", need / 1e6);
                 }
                 dry = true;
@@ -455,12 +512,10 @@ void Player::feed()
                 title_ = *item.title;
             }
         }
-        if (item.turn != turn) { /* another place in the file */
-            turn = item.turn;
-            start_over();
-            dry = false;
-            decoder.skip();
-        } else if (!item.follows) {
+        if (item.turn != turn) {
+            continue; /* it jumped in this very moment: that comes first */
+        }
+        if (!item.follows) {
             if (!after_silence) { /* else it would be a click from long ago */
                 ramp(tail.data(), tail.size() / 2, false);
                 pcm.swap(tail);

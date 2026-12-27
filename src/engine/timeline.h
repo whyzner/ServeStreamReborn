@@ -48,6 +48,13 @@ public:
     /* How long ago the last packet came. */
     int64_t away(int64_t now) const { return now - heard_at_; }
     int64_t end() const { return next_; }
+
+    /*
+     * Where the broadcast itself is: ahead of the clock by as much as this
+     * connection got us at best. A radio server sends some seconds at once and
+     * HLS comes in pieces, so the last packet alone says little.
+     */
+    int64_t edge(int64_t now) const { return lead_ == INT64_MIN ? next_ : lead_ + (now - begun_at_); }
     bool begun() const { return packets_ > 0; }
 
     /* Whether this connection gave the same packets as the one before it, no more and no less: a file, not a broadcast. */

@@ -6,9 +6,9 @@
 #include <cstdio>
 #include <vector>
 
-#ifdef _WIN32
+#if defined(_WIN32)
 #include <windows.h>
-#else
+#elif !defined(__ANDROID__)
 #include <iconv.h>
 #endif
 
@@ -93,6 +93,15 @@ bool is_utf8(const std::string &s)
     }
     return true;
 }
+
+#ifdef __ANDROID__
+
+std::string to_utf8(const std::string &bytes)
+{
+    return bytes;
+}
+
+#else
 
 /* The bytes of a Windows code page as UTF-8, or "" when they are not valid in it. */
 static std::string from_code_page(unsigned page, const std::string &bytes)
@@ -185,5 +194,7 @@ std::string to_utf8(const std::string &bytes)
     }
     return out;
 }
+
+#endif
 
 } // namespace ss

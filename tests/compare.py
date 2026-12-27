@@ -39,14 +39,19 @@ def main():
     ref = Reference(np.fromfile(sys.argv[2], dtype=np.float32).reshape(-1, 2)); b = ref.b
     blocks = len(a) // MS
     loud = (np.abs(a[:blocks * MS]).reshape(blocks, -1).max(axis=1) > 1e-6) if blocks else np.zeros(0, bool)
-    out, i, worst = [], 0, 0.0
+    out, i, worst, where = [], 0, 0.0, 0.0
     while i < blocks:
         if not loud[i]:
             i += 1; continue
-        at = i * MS + 20 * MS                       # behind the fade in
+        for late in (20, 60, 120):                  # behind the fade in, and the first frames of a decoder
+            at = (i + late) * MS
+            if at + ref.n > len(a):
+                break
+            k, q = ref.find(a[at:at + ref.n])
+            if q >= 0.95:
+                break
         if at + ref.n > len(a):
             break
-        k, q = ref.find(a[at:at + ref.n])
         if q < 0.95:
             if out and out[-1][2] is None:
                 out[-1][1] = (i + 100) * MS
@@ -74,9 +79,10 @@ def main():
                 stop = j - run + 1; break
         good = ~bad[:stop]
         if good.any():
-            inner = err[120:max(stop - 20, 120)][good[120:max(stop - 20, 120)]]   # without the fades
-            if len(inner):
-                worst = max(worst, float(inner.max()))
+            inner = err[120:max(stop - 60, 120)][good[120:max(stop - 60, 120)]]   # without the fades
+            if len(inner) and float(inner.max()) > worst:
+                worst = float(inner.max())
+                where = (i + 120 + int(np.nonzero(good[120:max(stop - 60, 120)])[0][int(np.argmax(inner))])) / 1000
         if stop < 5:
             stop = 100
             out.append([i * MS, (i + stop) * MS, None, q])
@@ -95,8 +101,8 @@ def main():
             if jump < -0.03: twice -= jump
             note = '   after %.2f s of silence, %s' % (gap, 'goes on where it was' if abs(jump) <= 0.03 else '%.2f s missing' % jump if jump > 0 else '%.2f s heard twice' % -jump)
         print(t, ' is %8.3f s and on%s' % (s[2] / RATE, note)); sound += s[1] - s[0]; last = s
-    print('RESULT stretches=%d sound=%.2f missing=%.2f twice=%.2f silence=%.2f unknown=%.2f first=%.2f difference=%.6f' % (
-        len([1 for s in out if s[2] is not None]), sound / RATE, missing, twice, quiet, unknown / RATE, out[0][0] / RATE if out else -1, worst))
+    print('RESULT stretches=%d sound=%.2f missing=%.2f twice=%.2f silence=%.2f unknown=%.2f first=%.2f difference=%.6f at=%.2f' % (
+        len([1 for s in out if s[2] is not None]), sound / RATE, missing, twice, quiet, unknown / RATE, out[0][0] / RATE if out else -1, worst, where))
 
 
 main()

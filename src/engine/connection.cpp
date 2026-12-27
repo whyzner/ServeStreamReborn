@@ -22,9 +22,7 @@ static const int64_t OPEN = 20 * 1000000LL;
 static const int64_t SILENCE = 10 * 1000000LL;
 static const int64_t SILENCE_HLS = 20 * 1000000LL; /* it comes in pieces of several seconds */
 
-static const char AGENT[] = "ServeStream/1.0 (Windows)";
-
-static std::string g_certificates;
+static std::string g_certificates, g_agent;
 
 /* ---- what FFmpeg complains about, for the log and to tell one failure from another ---- */
 
@@ -164,9 +162,10 @@ static Trouble trouble_of(int error)
     return Trouble::NoAnswer;
 }
 
-void Connection::init(const std::string &certificates)
+void Connection::init(const std::string &certificates, const std::string &agent)
 {
     g_certificates = certificates;
+    g_agent = agent;
     av_log_set_callback(complain);
     avformat_network_init();
 }
@@ -215,7 +214,7 @@ static bool has_password(const char *url)
 
 void Connection::options(AVDictionary **o, const char *url, bool check) const
 {
-    av_dict_set(o, "user_agent", AGENT, 0);
+    av_dict_set(o, "user_agent", g_agent.c_str(), 0);
     av_dict_set(o, "rw_timeout", "15000000", 0);
     /* a file goes on where it broke off; a broadcast is opened again by the caller, who knows what is missing */
     av_dict_set(o, "reconnect", "1", 0);
@@ -399,6 +398,43 @@ static std::string codec_name(AVCodecID id)
     return s;
 }
 
+/* The length of the AAC frame that begins here, 0 when none does. */
+static int adts(const uint8_t *d)
+{
+    const int n = (d[3] & 3) << 11 | d[4] << 3 | d[5] >> 5;
+    return d[0] == 0xFF && (d[1] & 0xF6) == 0xF0 && (d[2] >> 2 & 15) < 13 && n > 7 ? n : 0;
+}
+
+/*
+ * An AAC broadcast begins in the middle of a frame. FFmpeg takes the first
+ * bytes there that look like a header for one, once in fourteen times wrongly,
+ * and may then cut one of the next frames in two. So go to the first frame that
+ * has others right behind it. What was read for the guess is still in the buffer.
+ */
+static void to_first_frame(AVIOContext *pb)
+{
+    const uint8_t *const d = pb->buf_ptr;
+    const int64_t end = pb->buf_end - pb->buf_ptr;
+    for (int64_t i = 0; i + 7 <= end; i++) {
+        int frames = 0;
+        int64_t at = i;
+        while (frames < 4 && at + 7 <= end) {
+            const int n = adts(d + at);
+            /* the kind of sound does not change from one frame to the next */
+            if (!n || d[at + 1] != d[i + 1] || d[at + 2] != d[i + 2] || (d[at + 3] ^ d[i + 3]) & 0xC0) {
+                frames = 0;
+                break;
+            }
+            frames++;
+            at += n;
+        }
+        if (frames >= 2) {
+            avio_skip(pb, i);
+            return;
+        }
+    }
+}
+
 /*
  * What kind of stream this is. FFmpeg would read four seconds of an MP3
  * broadcast before it is sure, and the listener would wait for them; a few
@@ -410,6 +446,9 @@ static const AVInputFormat *guess(AVIOContext *pb, const char *url)
         const AVInputFormat *f = nullptr;
         const int score = av_probe_input_buffer2(pb, &f, url, nullptr, 0, size); /* puts back what it read */
         if (f && score >= AVPROBE_SCORE_RETRY) {
+            if (!strcmp(f->name, "aac")) {
+                to_first_frame(pb);
+            }
             return f;
         }
         if (score < 0 && score != AVERROR_INVALIDDATA) {

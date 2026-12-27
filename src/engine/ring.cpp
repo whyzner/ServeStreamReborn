@@ -11,15 +11,15 @@ void Ring::reset(int rate)
     rate_ = rate;
     size_ = rate / 2;
     pcm_.assign(size_ * 2, 0);
-    start_ = count_ = 0;
+    start_ = count_ = remains_ = 0;
     fade_ = std::max(rate / 125, 1); /* 8 ms */
     gain_ = 0;
 }
 
-size_t Ring::write(const float *pcm, size_t frames, int64_t end_at, int rate)
+size_t Ring::write(const float *pcm, size_t frames, int64_t end_at, int rate, unsigned run)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (rate != rate_) {
+    if (rate != rate_ || run != run_) {
         return frames;
     }
     const size_t n = std::min(frames, size_ - count_);
@@ -47,6 +47,7 @@ size_t Ring::read(float *out, size_t frames)
             count_ -= part;
             done += part;
         }
+        remains_ -= std::min(remains_, done);
         return done;
     }
     for (; done < frames; done++) {
@@ -65,6 +66,7 @@ size_t Ring::read(float *out, size_t frames)
         out[done * 2 + 1] = pcm_[start_ * 2 + 1] * g;
         start_ = (start_ + 1) % size_;
         count_--;
+        remains_ -= remains_ > 0;
     }
     memset(out + done * 2, 0, (frames - done) * 2 * sizeof(float));
     return done;
@@ -73,11 +75,34 @@ size_t Ring::read(float *out, size_t frames)
 void Ring::cut()
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    shorten();
+}
+
+void Ring::next(unsigned run)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    shorten();
+    run_ = run;
+}
+
+void Ring::silenced()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (remains_) {
+        start_ = (start_ + remains_) % size_;
+        count_ -= remains_;
+        remains_ = 0;
+    }
+    gain_ = 0;
+}
+
+void Ring::shorten()
+{
     const size_t left = std::min(count_, (size_t) gain_);
     if (rate_ && left < count_) {
         end_at_ -= (int64_t) (count_ - left) * 1000000 / rate_;
     }
-    count_ = left;
+    count_ = remains_ = left;
 }
 
 void Ring::hold(bool on)

@@ -47,6 +47,10 @@ struct Status {
     int kbps = 0;
     int64_t position = 0;            /* in microseconds: in a file, or how long a broadcast was heard */
     int64_t length = 0;
+    bool shifts = false;             /* a broadcast that is kept, so that one can go back in it */
+    int64_t shift = 0;               /* how far he is behind the broadcast; 0: he hears it as it comes */
+    int64_t most = 0;                /* how far back he could go now */
+    bool receiving = false;          /* the station sends, or is asked to: the network is in use */
     int64_t ahead = 0;               /* received and not heard yet */
     int64_t missed = 0;
     int breaks = 0;
@@ -58,11 +62,19 @@ public:
     explicit Player(std::unique_ptr<Output> output);
     ~Player() override;
 
-    void play(const std::string &address);
+    /* found: where the address leads, if somebody looked it up already. */
+    void play(const std::string &address, const std::string &found = "");
     void stop();
     void pause();
     void resume();
     void seek(int64_t to_us);       /* in a file */
+
+    /*
+     * Time shift: keeps this much of a broadcast, in this many bytes at most. 0: none. With it a
+     * pause goes on where it was, without it with what is on the air then.
+     */
+    void set_time_shift(int64_t window_us, int64_t window_bytes);
+    void shift_to(int64_t shift_us); /* this far behind the broadcast; 0: back to it */
     void set_volume(float volume);  /* 0 to 1, as the slider shows it */
 
     /*
@@ -79,8 +91,10 @@ private:
     void lost() override;
     bool wanted() override;
     void pull(float *pcm, size_t frames, int64_t delay_us) override;
+    void silenced() override;
 
     void feed();
+    void jump(const std::function<void(Session &)> &go);
     void publish();
     Status look() const; /* with the lock held */
 
@@ -93,10 +107,12 @@ private:
     mutable std::mutex mutex_;
     std::string address_;
     std::shared_ptr<Session> session_;
+    unsigned run_ = 0;       /* counts the stations, and the jumps to another place in them (see Ring) */
     bool paused_ = false;
     bool resumed_ = false;
     int64_t paused_at_ = 0;
     int64_t ahead_at_pause_ = 0;
+    int64_t window_ = 0, window_bytes_ = 0;
     bool sounding_ = false;  /* sound is on its way to the device */
     bool heard_any_ = false; /* of this session */
     int rate_ = 0;           /* of the device; 0: there was none yet */

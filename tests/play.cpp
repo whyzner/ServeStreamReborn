@@ -3,7 +3,9 @@
  *
  *   play <address> <seconds> [out.f32] [rate] [pace] ["<second> <what>[=value]" ...]
  *
- * what: play=<address> stop pause resume seek=<s> volume=<0-1> unplug plug=<rate> hurry
+ * what: play=<address> stop pause resume seek=<s> volume=<0-1> unplug plug=<rate> hurry shift=<s> window=<s>
+ *
+ * SS_WINDOW=<s> keeps so much for a time shift, SS_BYTES=<n> in at most so many bytes.
  */
 #include "../src/engine/address.h"
 #include "../src/engine/base.h"
@@ -16,6 +18,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 
 static int64_t t0;
@@ -36,7 +39,7 @@ int main(int argc, char **argv)
     t0 = ss::now_us();
     ss::set_log(say);
     const char *ca = getenv("SS_CA");
-    ss::Connection::init(ca ? ca : "");
+    ss::Connection::init(ca ? ca : "", "ServeStream/1.0 (test)");
     const double seconds = atof(argv[2]);
     const std::string out = argc > 3 ? argv[3] : "";
     const int rate = argc > 4 ? atoi(argv[4]) : 48000;
@@ -73,6 +76,11 @@ int main(int argc, char **argv)
                      s.live ? "live" : "file", s.title.empty() ? "" : ", title: ", s.title.c_str());
             say(line);
         });
+        const char *window = getenv("SS_WINDOW"), *bytes = getenv("SS_BYTES");
+        const int64_t most_bytes = bytes && *bytes ? atoll(bytes) : 64 * 1024 * 1024;
+        if (window && *window) {
+            player.set_time_shift((int64_t) (atof(window) * 1e6), most_bytes);
+        }
         player.play(ss::tidy_address(argv[1]));
         size_t next = 0;
         double shown = 0;
@@ -91,16 +99,21 @@ int main(int argc, char **argv)
                 else if (d.what == "seek") player.seek((int64_t) (atof(d.value.c_str()) * 1e6));
                 else if (d.what == "volume") player.set_volume((float) atof(d.value.c_str()));
                 else if (d.what == "hurry") player.hurry(true);
+                else if (d.what == "shift") player.shift_to((int64_t) (atof(d.value.c_str()) * 1e6));
+                else if (d.what == "window") player.set_time_shift((int64_t) (atof(d.value.c_str()) * 1e6), most_bytes);
                 else if (d.what == "unplug" && clock) clock->unplug();
                 else if (d.what == "plug" && clock) clock->plug(atoi(d.value.c_str()));
                 else say("?");
             }
-            if (at >= shown + 5) {
+            if (at >= shown + (window && *window ? 1 : 5)) {
                 shown = at;
                 const ss::Status s = player.status();
-                char line[200];
-                snprintf(line, sizeof line, ". %s, at %.1f s, %.1f s ahead, level %.2f, missed %.2f s in %d break(s)", ss::name_of(s.phase), s.position / 1e6,
-                         s.ahead / 1e6, s.level, s.missed / 1e6, s.breaks);
+                char line[300];
+                snprintf(line, sizeof line, ". %s, at %.1f s, %.1f s ahead, level %.2f, missed %.2f s in %d break(s)%s", ss::name_of(s.phase), s.position / 1e6,
+                         s.ahead / 1e6, s.level, s.missed / 1e6, s.breaks, s.receiving ? "" : ", not receiving");
+                if (s.shifts) {
+                    snprintf(line + strlen(line), 100, ", %.1f s behind of %.1f", s.shift / 1e6, s.most / 1e6);
+                }
                 say(line);
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(5));

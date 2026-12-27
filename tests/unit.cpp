@@ -181,7 +181,7 @@ static void ring()
     r.reset(48000);
     std::vector<float> out(48000 * 2), in = steady(30000);
     SAME(r.read(out.data(), 480), 0);
-    SAME(r.write(in.data(), 30000, 1000000, 48000), 24000); /* half a second fits */
+    SAME(r.write(in.data(), 30000, 1000000, 48000, 0), 24000); /* half a second fits */
     SAME(r.at(), 1000000 - 30000 * 1000000LL / 48000);
     SAME(r.room(), 0);
     SAME(r.read(out.data(), 480), 480);
@@ -196,9 +196,9 @@ static void ring()
     TRUE(out[23520 * 2] == 0 && out[24000 * 2 - 1] == 0);
     TRUE(r.silent());
 
-    r.write(in.data(), 100, 0, 48000);
+    r.write(in.data(), 100, 0, 48000, 0);
     SAME(r.read(out.data(), 480), 0);                 /* too little to begin with */
-    r.write(in.data(), 20000, 0, 48000);
+    r.write(in.data(), 20000, 0, 48000, 0);
     SAME(r.read(out.data(), 4800), 4800);
     r.hold(true);
     const size_t before = r.frames();
@@ -211,8 +211,35 @@ static void ring()
     SAME(r.frames(), 384);
     SAME(r.read(out.data(), 4800), 384);
     TRUE(out[383 * 2] < 0.01);
-    SAME(r.write(in.data(), 100, 0, 44100), 100);     /* made for another device: dropped */
+    SAME(r.write(in.data(), 100, 0, 44100, 0), 100);     /* made for another device: dropped */
     SAME(r.frames(), 0);
+
+    /* another place in the broadcast: the old sound fades out, and what was decoded for it comes too late */
+    r.write(in.data(), 20000, 0, 48000, 0);
+    r.read(out.data(), 4800);
+    r.next(1);
+    SAME(r.frames(), 384);
+    SAME(r.write(in.data(), 5000, 0, 48000, 0), 5000);
+    SAME(r.frames(), 384);
+    SAME(r.write(in.data(), 5000, 0, 48000, 1), 5000);
+    SAME(r.frames(), 5384);
+
+    /* the device was cut off at once: only the new sound is left, and it fades in */
+    r.silenced();
+    SAME(r.frames(), 5000);
+    TRUE(r.silent());
+    SAME(r.read(out.data(), 480), 480);
+    TRUE(out[0] < 0.01);
+    SAME((int) (out[479 * 2] * 1000), 1000);
+    r.next(2);
+    SAME(r.read(out.data(), 100), 100);               /* some of the way down was heard */
+    r.silenced();
+    SAME(r.frames(), 0);
+    SAME(r.read(out.data(), 480), 0);
+    r.write(in.data(), 3000, 0, 48000, 2);
+    r.read(out.data(), 1000);
+    r.silenced();                                     /* without a jump nothing is lost */
+    SAME(r.frames(), 2000);
 }
 
 /* Packets with content of their own, as they come from a station. */
