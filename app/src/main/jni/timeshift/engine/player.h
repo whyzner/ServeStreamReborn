@@ -126,6 +126,8 @@ private:
     float gain_ = 1;                  /* of the output's thread: follows the volume without steps */
     std::atomic<float> level_{ 0 };
     std::atomic<int64_t> heard_us_{ 0 };
+    std::atomic<bool> steady_{ false };  /* the ring was full since the sound began, so that silence would be a fault of ours: */
+    std::atomic<int> late_{ 0 };         /* so many frames of it, because this program was held up */
     std::atomic<int64_t> delay_us_{ 0 };
 };
 

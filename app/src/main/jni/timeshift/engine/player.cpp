@@ -310,6 +310,9 @@ void Player::pull(float *pcm, size_t frames, int64_t delay_us)
 {
     const size_t n = ring_.read(pcm, frames);
     const int rate = ring_.rate();
+    if (n < frames && steady_) {
+        late_ += (int) (frames - n);
+    }
     delay_us_ = delay_us;
     if (rate) {
         heard_us_ += (int64_t) n * 1000000 / rate;
@@ -376,6 +379,7 @@ void Player::feed()
         done = 0;
         begin = dry = true;
         finished = false;
+        steady_ = false;
     };
 
     while (!quit_) {
@@ -431,6 +435,7 @@ void Player::feed()
             tail.clear();
             done = 0;
             begin = true;
+            steady_ = false; /* it began with an empty ring */
             decoder.skip();
         }
         publish();
@@ -439,6 +444,7 @@ void Player::feed()
             continue;
         }
         if (paused) {
+            steady_ = false;
             if (window <= 0 && paused_for > PAUSE_CONNECTED && mine->state().live) {
                 log("paused for long: lets the station go");
                 mine->stop();
@@ -456,6 +462,13 @@ void Player::feed()
         const size_t total = pcm.size() / 2;
         if (done < total) {
             done += ring_.write(&pcm[done * 2], total - done, pcm_end, rate, run);
+            const int late = late_.exchange(0);
+            if (steady_ && late) {
+                log("held up: %d ms of silence in the middle of the sound", late * 1000 / rate);
+            }
+            if (done < total) {
+                steady_ = true; /* the ring is full: from now on there must always be something in it */
+            }
             if (done < total) {
                 bell_->wait(50); /* full: rings when some of it was played */
             }
@@ -499,6 +512,7 @@ void Player::feed()
                     log("ran out of sound; goes on with %.0f s", need / 1e6);
                 }
                 dry = true;
+                steady_ = false;
             }
             bell_->wait(20);
             continue;
