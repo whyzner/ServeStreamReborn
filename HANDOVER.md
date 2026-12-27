@@ -2,6 +2,17 @@
 
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
+## 2026-12-27 Claude: 타임시프트 (브랜치 `feature/timeshift-20261227`)
+- 내용은 CHANGELOG 2.20.0. 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
+- 엔진(`app/src/main/jni/timeshift/engine`)은 윈도우 브랜치 `windows`의 `src/engine`을 복사한 것(`output_wasapi.cpp`만 뺌). **여기서 고치지 말고** `windows`에서 고쳐 그쪽 시험(`tests/run.py` 63가지, `tests/unit`)을 돌린 다음 다시 복사할 것. 안드로이드에만 있는 것은 `net_sourceforge_servestream_media_TimeShiftEngine.cpp`(JNI)와 자바의 `TimeShiftEngine`, `TimeShiftPlayer`
+- 재생기 고르기는 `MultiPlayer.getTimeShiftPlayer()`. 파일(길이가 있음)과 열리지 않는 방송은 `openWithoutShift()`로 다른 재생기에 넘김. 엔진이 연 뒤에는 끊겨도 엔진이 스스로 다시 열고, 한 시간 동안 안 되면 오류를 냄(그때부터 서비스의 재연결)
+- 서비스: `isKeeping()` = 일시정지했고 이어 들을 것이 있음, `mPlayer.isReceiving()` = 아직 받는 중. 새로 재생을 끝내는 길을 만들면 `letGo()`도 부를 것(안 부르면 30분 동안 계속 받음). 30분이 차고 60초 뒤 `RESTING`, 거기서 30분 뒤 `KEPT_LONG`
+- 재생 시간(`duration()`)은 전처럼 0이라 생방송으로 다루는 코드는 그대로임. 되감기는 `canShift/shiftBehind/shiftLimit/shiftTo`(AIDL)로만 함
+- 화면의 막대는 `activity/ShiftBar` 하나가 맡음 (재생 화면 `MediaPlayerActivity`, 메트로 `MetroNowPlayingFragment`)
+- 기기 검사: `TimeShiftTest`(smoke.sh 목록), 시험이 앱 안에서 돌지 않는 상태의 검사는 smoke.sh의 "Time shift as a listener has it" 부분. `TimeShiftSwitch`는 검사가 아니라 거기서 쓰는 스위치. GitHub 에뮬레이터 검사는 녹음과 타임시프트에 한해 사용자가 허용함
+- 소리가 정확한지는 에뮬레이터에서 알 수 없음. 개발 환경에서 `TimeShiftPlayer`를 AudioTrack 흉내와 함께 자바에서 돌려, 나온 소리를 원본과 한 표본씩 비교함(결과는 CHANGELOG). 실제 폰의 AudioTrack으로는 귀로만 확인할 수 있음
+- 아직 안 한 것: 되감은 자리에서 녹음하기(녹음은 따로 접속해서 지금 방송을 받음), 폰의 시계와 방송국의 시계가 조금씩 어긋나는 것을 맞추기(오래 들으면 뒤처진 정도가 하루 몇 초씩 달라질 수 있음)
+
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
 - 내용은 CHANGELOG 2.19.9 (정식판, 2026-12-27). 녹음기는 `app/src/main/jni/recorder`(한 파일을 begin으로 시작하고, 끊기면 open과 copy를 되풀이해 이어 씀), 다시 여는 쪽은 `recorder/Recorder`와 `Retry`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
 - GitHub 에뮬레이터 검사는 이 기능에 한해 사용자가 허용함 (2026-12-25). 다른 작업은 계속 빌드·게시만
@@ -10,7 +21,7 @@
 - 실제 방송국 녹음 확인: `only=realStation` (smoke.sh의 목록. SBS, MBC, KBS, EBS, CBS, 라디오 서울. 앞에 1이 붙은 곳은 도중에 비행기 모드 20초). 이름을 적어야만 돌고 평소 검사에는 들어가지 않음
 - 시험판 `apk-test-20261225`: Modern 2.19.4(vivo X300 Ultra 실기기에서 밤샘 녹음 7시간 8분, SBS·CBS, 와이파이 끊김 통과(2026-12-27). 에뮬레이터에서 녹음·재생기 20개 통과, 실제 방송국 7곳은 2.19.3으로 확인. 메트로·클래식 테마 전체 검사는 2.18.1이 마지막), Classic 1.0.12(빌드만, 브랜치 `fix/player-20261225`). "녹음 시험 확인 전까지 빌드하지 않음"은 사용자가 2026-12-25 15:43에 풀었음. 정식 발행은 사용자가 말할 때
 - 빌드 전에 할 일: CHANGELOG 제목의 번호를 그 커밋의 실제 버전으로 고치기. 새 기기 검사는 `smoke.sh`의 목록에도 적어야 돌고, 화면은 그 아래 `for n in` 줄에 적어야 받아짐. 검사는 `only=RecorderTest|PlayerErrorTest|ClassicThemeTest|_station|_playFrom|_skipButtons`로 (약 13분)
-- 녹음기에 남은 드문 문제 (2026-12-27 리눅스 시험에서 발견, 아직 안 고침): 라디오 서버(HLS가 아닌 것)의 연결이 끊기면 마지막 조각이 반만 온 채 파일에 들어가고, AAC는 새 연결이 조각 중간에서 시작할 때 드물게(60번 끊어 1번) 약 4초가 두 번 들어감. 고치는 방법은 윈도우 브랜치(`windows`)의 `Session::receive`와 `Timeline::doubts`에 있음. 밤샘 시험을 통과한 엔진이라 발행 직전에는 건드리지 않음
+- 녹음기의 드문 문제 두 가지(끊길 때 반만 온 조각, AAC에서 4초가 두 번)는 2.20.0에서 고침. 녹음기와 엔진의 이어 붙이기 규칙은 같아야 하므로(`sr_doubts`·`sr_join`과 `Timeline`), 한쪽을 고치면 다른 쪽도 볼 것
 - 창(대화상자) 버튼: 시스템 `AlertDialog`의 버튼도 앱에서는 MaterialButton이 됨. 새 테마를 만들면 `frameworkDialogButtonStyle`도 정해야 글자가 보임 (`RecorderTest#dialogButtonsCanBeRead`가 검사). 메트로 창은 시스템 창(`ServeStream.MetroDark/MetroLight.FrameworkDialog`)과 Material 창(`ThemeOverlay.ServeStream.MetroDark/MetroLight.Dialog`)을 같은 모양으로 맞춰 둠 (`RecorderTest#metroWindowsAreSquare`). 버튼 줄의 기본 여백이 서로 달라 버튼 스타일도 나뉨(`DialogButton`, `WindowButton`, 시간 창은 `ClockButton`). 버튼에 위아래 여백을 줄 때는 `layout_gravity=top|end`도 같이 줘야 함: 안 주면 여백만큼 위로 밀려 잘림. 캡처는 통과 여부와 별개로 꼭 눈으로 볼 것
 - vivo는 화면이 꺼진 채 소리가 없는 앱을 30초 뒤 얼림. 안드로이드의 허용 창(배터리 최적화 예외)은 vivo에서 소용없음: 2026-12-26 밤 시험에서 5시간 54분이 빠짐. 폰의 배터리 설정에서 직접 허용하면 얼지 않음(12-25 15:02~24:05 확인). 그래서 `recorder/BackgroundPermission`이 vivo·iQOO에서는 앱 정보 화면으로 보냄. 앱 정보 → 배터리(`com.iqoo.powersaving/.fuelgauge.PowerUsageSummaryActivity`, "앱별 배터리 사용량 세부 정보") → 맨 아래 "백그라운드 전력 제어"(`.activity.ExcessivePowerDescriptionActivity`) → "백그라운드 전력 사용 허용" 순서이고(다른 선택지는 "스마트 제어", "사용 제한". 영어로는 Background power control → Allow background power usage), 뒤의 둘은 앱에서 바로 여는 길을 확인하지 못함. 목록 화면은 `com.vivo.abe.highpower.search.powermanageractivity`로 열릴 수 있음(시험하지 않음). 문구는 vivo용 `recording_keep_how_vivo`(11개 언어. 따옴표로 인용한 메뉴 이름은 한국어·영어만 화면으로 확인했고, 다른 언어는 이름을 인용하지 않고 풀어서 씀)와 그 밖의 폰용 `recording_keep_how_settings`
 - GitHub 저장 한도 (2026-12-25): 한도를 쓴 것은 비공개 저장소의 빌드 파일이었고 이 저장소는 아니었음. 그래도 앞으로 이 저장소는 artifact를 쓰지 않음. 쌓여 있던 빌드 파일은 사용자 승인으로 모두 지움. 배포본은 릴리스에 있음

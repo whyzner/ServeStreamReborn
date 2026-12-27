@@ -167,6 +167,10 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final int INFO = 10;
     private static final int RECONNECT_LIVE_STREAM = 11;
     public static final int PLAYER_GONE = 12;
+    public static final int RESTING = 13;
+    private static final int KEPT_LONG = 14;
+    /** A broadcast that is paused is kept this much longer after all that may be kept is there. */
+    private static final long KEEP_RESTING_MS = 30 * 60 * 1000L;
     private static final int MAX_HISTORY_SIZE = 100;
     
     private MultiPlayer mPlayer;
@@ -312,7 +316,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     notifyChange(META_CHANGED);
                     notifyChange(PLAYBACK_STARTED);
                     
-            		if (mRetrieveShoutCastMetadata) {
+            		if (mRetrieveShoutCastMetadata && !mPlayer.canShift()) {
             			if (mShoutCastRetrieverTask != null) {
             				mShoutCastRetrieverTask.stop();
             				mShoutCastRetrieverTask = null;
@@ -338,6 +342,23 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     // paused or at its end, and the system took the player away: play() opens
                     // it again, and one that was paused goes on where it was
                     mPlayerGone = true;
+                    if (mShowsKeeping) {
+                        updateWakeLock();
+                        showKeeping();
+                        gotoIdleState();
+                    }
+                    break;
+                case RESTING:
+                    // paused for so long that all that may be kept is there: nothing more is
+                    // received, and the phone may sleep. It still goes on where it was for a while.
+                    if (isKeeping()) {
+                        updateWakeLock();
+                        showKeeping();
+                        mMediaplayerHandler.sendEmptyMessageDelayed(KEPT_LONG, KEEP_RESTING_MS);
+                    }
+                    break;
+                case KEPT_LONG:
+                    letGo();
                     break;
                 case RECONNECT_LIVE_STREAM:
                     if (mIsSupposedToBePlaying) {
@@ -345,6 +366,10 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                     }
                     break;
                 case INFO:
+                    if (mPlayer.canShift()) {
+                        // the song where the listener is, not the one on the air now
+                        showSong(mPlayer.shiftTitle());
+                    }
                    	notifyChange(META_CHANGED);
                 	break;
                 case WAKELOCK_REFRESH:
@@ -441,10 +466,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 	public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
 			String key) {
   	    if (key.equals(PreferenceConstants.WIFI_LOCK)) {
-			if (sharedPreferences.getBoolean(PreferenceConstants.WIFI_LOCK, true)) {
-				final boolean lockingWifi = mPreferences.getBoolean(PreferenceConstants.WIFI_LOCK, true);
-				mConnectivityManager.setWantWifiLock(lockingWifi);
-  	        }
+			mConnectivityManager.setWantWifiLock(sharedPreferences.getBoolean(PreferenceConstants.WIFI_LOCK, true));
   	    } else if (key.equals(PreferenceConstants.RETRIEVE_SHOUTCAST_METADATA)) {
   	    	mRetrieveShoutCastMetadata = sharedPreferences.getBoolean(PreferenceConstants.RETRIEVE_SHOUTCAST_METADATA, false);
   	    	
@@ -452,10 +474,18 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
   	    		mShoutCastRetrieverTask.stop();
   	    		mShoutCastRetrieverTask = null;
   	    	}
-  	    	if (mRetrieveShoutCastMetadata &&
+  	    	if (mPlayer.canShift()) {
+  	    		showSong(mPlayer.shiftTitle());
+  	    	} else if (mRetrieveShoutCastMetadata &&
   	    			mPlayList != null && mPlayList.length > 0) {
   	    		mShoutCastRetrieverTask = new ShoutCastRetrieverTask(this, mPlayList[mPlayPos]);
   	    		mShoutCastRetrieverTask.start();
+  	    	}
+  	    } else if (key.equals(PreferenceConstants.TIME_SHIFT)) {
+  	    	if (isLiveNetworkStream()) {
+  	    		openCurrentAndNext(); // it counts for what is playing now as well
+  	    	} else {
+  	    		letGo();
   	    	}
   	    } else if (key.equals(PreferenceConstants.RETRIEVE_METADATA)) {
   	    	if (mMetadataRetrieverTask != null &&
@@ -482,6 +512,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 prev();
             } else if (CMDTOGGLEPAUSE.equals(cmd) || TOGGLEPAUSE_ACTION.equals(action)) {
             	if (intent.getBooleanExtra("from_connectivity_receiver", false)) {
+            		mPlayer.hurry();
             		// the network is back: resume only what a network drop paused, and
             		// never pause a stream that was started again in the meantime
             		if (mPausedByConnectivityReceiver && !isPlaying()) {
@@ -518,6 +549,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             } else if (CMDSTOP.equals(cmd)) {
                 stopRecording();
                 pause(true);
+                letGo();
                 mPausedByTransientLossOfFocus = false;
                 seek(0);
             } else if (AppWidgetOneProvider.CMDAPPWIDGETUPDATE.equals(cmd)) {
@@ -581,6 +613,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 } else if (CMDSTOP.equals(cmd)) {
                     stopRecording();
                     pause(true);
+                    letGo();
                     mPausedByTransientLossOfFocus = false;
                     seek(0);
                 } else if (AppWidgetOneProvider.CMDAPPWIDGETUPDATE.equals(cmd)) {
@@ -606,6 +639,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         public void onCustomAction(String action, Bundle extras) {
             if (ACTION_STOP_RECORDING.equals(action)) {
                 stopRecording();
+            } else if (ACTION_STOP_KEEPING.equals(action)) {
+                mPausedByTransientLossOfFocus = false;
+                letGo();
             }
         }
 
@@ -643,6 +679,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         public void onStop() {
             if (mPlayer == null) return;
             pause(true);
+            letGo();
             mPausedByTransientLossOfFocus = false;
         }
 
@@ -966,7 +1003,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 return;
             }
             mRecorder = null;
-            unwatchCar();
+            if (!isKeeping()) {
+                unwatchCar();
+            }
             showRecordingOnPlayerCard();
             showRecordingResult(recorder);
             notifyRecordingChanged(recorder);
@@ -976,6 +1015,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             if (isPlaying()) {
                 updateNotification(false); // in the foreground as a player only, from now on
                 return;
+            }
+            if (isKeeping()) {
+                return; // a broadcast that is paused, and its card
             }
             // nothing holds the service in the foreground any more, unless a station is being opened
             if (mPausedByTransientLossOfFocus) {
@@ -1028,14 +1070,26 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(started)));
     }
 
-    /** The player's own card (notification, lock screen) carries the recording: its state and a stop button. */
+    /** The recording, or that a paused broadcast is still received. null when there is nothing to tell. */
+    private String cardStatus() {
+        String recording = recordingStatus();
+        if (recording != null) {
+            return recording;
+        }
+        return isKeeping() && mPlayer.isReceiving() ? getString(R.string.shift_receiving) : null;
+    }
+
+    /**
+     * The player's own card (notification, lock screen) carries the recording, or a paused broadcast
+     * that is kept: its state and a stop button.
+     */
     private void showRecordingOnPlayerCard() {
         if (mDestroyed) {
             return;
         }
         setPlayerStatus();
         updateMediaSessionMetadata();
-        if (isPlaying() || isRecording()) {
+        if (isPlaying() || isRecording() || isKeeping()) {
             updateNotification(true);
         }
     }
@@ -1043,6 +1097,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     // Android Auto shows every extra button of the media session, and there only the skip
     // buttons are wanted: the stop button is left out while a car is connected.
     private static final String ACTION_STOP_RECORDING = "net.sourceforge.servestream.STOP_RECORDING";
+    private static final String ACTION_STOP_KEEPING = "net.sourceforge.servestream.STOP_KEEPING";
     private static final String CAR_CONNECTION_UPDATED = "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED";
     private volatile boolean mCarConnected = true; // until we know better
     private BroadcastReceiver mCarListener;
@@ -1238,10 +1293,14 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      * soon as playback is paused or stopped.
      */
     private void updateWakeLock() {
+        boolean active = mIsSupposedToBePlaying || (isKeeping() && mPlayer.isReceiving());
+        if (mConnectivityManager != null) {
+            mConnectivityManager.setInUse(active && isNetworkStream());
+        }
         if (mWakeLock == null) {
             return;
         }
-        if (mIsSupposedToBePlaying) {
+        if (active) {
             mWakeLock.acquire(WAKELOCK_TIMEOUT_MS); // also extends a lock already held
             if (!mMediaplayerHandler.hasMessages(WAKELOCK_REFRESH)) {
                 mMediaplayerHandler.sendEmptyMessageDelayed(WAKELOCK_REFRESH, WAKELOCK_REFRESH_MS);
@@ -1297,11 +1356,92 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
      * miss and playback stayed stopped.
      */
     private boolean isLiveNetworkStream() {
-        if (!mIsSupposedToBePlaying || mPreparedDuration > 0) {
-            return false;
-        }
+        return mIsSupposedToBePlaying && mPreparedDuration <= 0 && isNetworkStream();
+    }
+
+    /** Whether what is played, or paused, comes from the network. */
+    private boolean isNetworkStream() {
         String path = mFileToPlay != null ? mFileToPlay : getMediaUri();
         return path != null && (path.startsWith("http") || path.startsWith("mms") || path.startsWith("rtsp"));
+    }
+
+    /**
+     * Paused with a time shift: the broadcast goes on where it was. It is received in the meantime,
+     * until all that may be kept is there (see RESTING). The service stays in the foreground for it,
+     * and its card has a button that ends it.
+     */
+    private boolean isKeeping() {
+        MultiPlayer player = mPlayer;
+        return player != null && !mIsSupposedToBePlaying && player.isKeeping();
+    }
+
+    /** What is paused is not kept any longer, and nothing more is received. Play opens the station again. */
+    public void letGo() {
+        synchronized (this) {
+            if (!isKeeping()) {
+                return;
+            }
+            mPlayer.stop();
+            updateWakeLock();
+            showKeeping();
+            gotoIdleState();
+            notifyChange(PLAYSTATE_CHANGED);
+        }
+    }
+
+    private boolean mShowsKeeping;
+
+    /** Keeping what is paused began or ended, or nothing more is received for it: the card tells. */
+    private void showKeeping() {
+        boolean keeping = isKeeping();
+        mMediaplayerHandler.removeMessages(KEPT_LONG);
+        if (!keeping && !mShowsKeeping) {
+            return;
+        }
+        mShowsKeeping = keeping;
+        if (keeping) {
+            watchCar();
+        } else if (!isRecording()) {
+            unwatchCar();
+        }
+        showRecordingOnPlayerCard();
+    }
+
+    /** Whether one can go back in the broadcast that is playing. */
+    public boolean canShift() {
+        MultiPlayer player = mPlayer;
+        return player != null && player.canShift();
+    }
+
+    /** How far the listener is behind the broadcast, in milliseconds. */
+    public long shiftBehind() {
+        MultiPlayer player = mPlayer;
+        return player == null ? 0 : player.shiftBehind();
+    }
+
+    /** How far back he could go now, in milliseconds. */
+    public long shiftLimit() {
+        MultiPlayer player = mPlayer;
+        return player == null ? 0 : player.shiftLimit();
+    }
+
+    /** Goes on this far behind the broadcast; 0: back to live. */
+    public void shiftTo(long ms) {
+        MultiPlayer player = mPlayer;
+        if (player != null) {
+            player.shiftTo(ms);
+        }
+    }
+
+    /** The song a station names while it plays, in the same place where ShoutCastRetrieverTask puts it. */
+    private void showSong(String streamTitle) {
+        if (!mRetrieveShoutCastMetadata || streamTitle == null || mPlayList == null || mPlayPos < 0) {
+            return;
+        }
+        Metadata song = ShoutCastRetrieverTask.song(streamTitle);
+        if (song != null) {
+            onMetadataParsed(mPlayList[mPlayPos], song);
+        }
     }
 
     private boolean pauseOnFocusLoss() {
@@ -1441,11 +1581,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     /** Artist, and the state of a recording while there is one (not in the car). null when neither is known. */
     private String artistLine() {
         String artist = knownOrNull(getArtistName());
-        String recording = carShowsPlayer() ? null : recordingStatus();
-        if (recording == null) {
+        String status = carShowsPlayer() ? null : cardStatus();
+        if (status == null) {
             return artist;
         }
-        return artist == null ? recording : recording + " \u00B7 " + artist;
+        return artist == null ? status : status + " \u00B7 " + artist;
     }
 
     private void updateMediaSessionMetadata() {
@@ -1484,6 +1624,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         sessionState.setActions(sessionActions());
         if (isRecording() && !carShowsPlayer()) {
             sessionState.addCustomAction(ACTION_STOP_RECORDING, getString(R.string.recording_stop),
+                    R.drawable.ic_stop_recording);
+        } else if (isKeeping() && !carShowsPlayer()) {
+            sessionState.addCustomAction(ACTION_STOP_KEEPING, getString(R.string.stop),
                     R.drawable.ic_stop_recording);
         }
         mediaSession.setPlaybackState(sessionState.build());
@@ -1848,6 +1991,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             } else if (CMDSTOP.equals(cmd)) {
                 stopRecording();
                 pause(true);
+                letGo();
                 mPausedByTransientLossOfFocus = false;
                 seek(0);
             } else if (BLUETOOTH_DEVICE_PAIRED.equals(action)) {
@@ -1895,7 +2039,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         // Take a snapshot of the current playlist
         saveQueue(true);
         
-        if (isPlaying() || mPausedByTransientLossOfFocus || isRecording()) {
+        if (isPlaying() || mPausedByTransientLossOfFocus || isRecording() || isKeeping()) {
             // something is currently playing, or will be playing once 
             // an in-progress action requesting audio focus ends, so don't stop the service now.
             return true;
@@ -1920,7 +2064,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         public void handleMessage(Message msg) {
             // Check again to make sure nothing is playing right now
             if (isPlaying() || mPausedByTransientLossOfFocus || mServiceInUse
-                    || mMediaplayerHandler.hasMessages(TRACK_ENDED) || isRecording()) {
+                    || mMediaplayerHandler.hasMessages(TRACK_ENDED) || isRecording() || isKeeping()) {
                 return;
             }
             // save the queue again, because it might have changed
@@ -2020,7 +2164,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         if (what.equals(PLAYSTATE_CHANGED)) {
             setPlayerStatus();
 
-            if (isPlaying() && mRetrieveShoutCastMetadata) {
+            if (isPlaying() && mRetrieveShoutCastMetadata && !canShift()) {
     			mShoutCastRetrieverTask = new ShoutCastRetrieverTask(MediaPlaybackService.this, mPlayList[mPlayPos]);
     			mShoutCastRetrieverTask.start();
             } else {
@@ -2414,6 +2558,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
             boolean isLocalFile = mPreferences.getBoolean(PreferenceConstants.PROGRESSIVE_DOWNLOAD, false);
             boolean useFFmpegPlayer = mPreferences.getBoolean(PreferenceConstants.USE_FFMPEG_PLAYER, false);   	
+            mPlayer.setTimeShift(mPreferences.getBoolean(PreferenceConstants.TIME_SHIFT, false));
             if (isLocalFile) {
             	mPlayer.setDataSource(this, mPlayList[mPlayPos]);
             } else {
@@ -2452,9 +2597,10 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             updateNotification(false);
             if (!mIsSupposedToBePlaying) {
                 mIsSupposedToBePlaying = true;
-                updateWakeLock();
+                showKeeping();
                 notifyChange(PLAYSTATE_CHANGED);
             }
+            updateWakeLock();
 
         } else {
         	openCurrentAndNext();
@@ -2497,9 +2643,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         } else {
             contentText = album;
         }
-        String recording = recordingStatus();
-        if (recording != null) {
-            contentText = contentText == null ? recording : recording + " \u00B7 " + contentText;
+        String status = cardStatus();
+        if (status != null) {
+            contentText = contentText == null ? status : status + " \u00B7 " + contentText;
         }
 
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(this);
@@ -2549,16 +2695,19 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
 
         builder.addAction(createPendingIntent(android.R.drawable.ic_media_next, "Next", 2, CMDNEXT));
 
-        if (recording != null) {
+        if (isRecording()) {
             builder.addAction(createPendingIntent(R.drawable.ic_stop_recording, getString(R.string.recording_stop),
                     4, CMDSTOPRECORDING));
+        } else if (isKeeping()) {
+            builder.addAction(createPendingIntent(R.drawable.ic_stop_recording, getString(R.string.stop),
+                    3, CMDSTOP));
         }
 
         style.setShowActionsInCompactView(0,1,2);
 
         builder.setStyle(style);
 
-        if (!updateNotification) {
+        if (!updateNotification || isKeeping()) { // (then the service gets its second job, see enterForeground)
             try {
                 enterForeground(builder.build());
             } catch (RuntimeException e) {
@@ -2575,7 +2724,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     /**
      * Android 15 and later take a service that only plays media out of the foreground ten minutes
      * after its player was paused, and then end it. A recording goes on while the player is paused
-     * (or while another app plays), so for that time the service has a second job of its own.
+     * (or while another app plays), and so does a broadcast that is kept for a time shift: for that
+     * time the service has a second job of its own.
      */
     private void enterForeground(android.app.Notification card) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
@@ -2583,7 +2733,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             return;
         }
         int player = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && isRecording()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && (isRecording() || isKeeping())) {
             try {
                 startForeground(PLAYBACKSERVICE_STATUS, card,
                         player | android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -2655,7 +2805,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 mPlayer.pause();
                 mIsSupposedToBePlaying = false;
                 updateWakeLock();
-                if (mKeepForegroundOnPause || isRecording()) {
+                if (isKeeping()) {
+                    showKeeping();
+                } else if (mKeepForegroundOnPause || isRecording()) {
                     // a recording goes on while the player is paused and needs the service in the foreground
                     updateNotification(true);
                 } else if (remove_status_icon) {
@@ -2839,6 +2991,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     }
     
     private void gotoIdleState() {
+        if (isKeeping()) {
+            // paused, and the broadcast goes on where it was (letGo() ends that)
+            mDelayedStopHandler.removeCallbacksAndMessages(null);
+            return;
+        }
         if (isRecording()) {
             // the recording keeps the service in the foreground; it goes idle when the file is closed
             mDelayedStopHandler.removeCallbacksAndMessages(null);
@@ -3279,6 +3436,21 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
         public void stopRecording() {
             mService.get().stopRecording();
+        }
+        public boolean canShift() {
+            return mService.get().canShift();
+        }
+        public long shiftBehind() {
+            return mService.get().shiftBehind();
+        }
+        public long shiftLimit() {
+            return mService.get().shiftLimit();
+        }
+        public void shiftTo(long ms) {
+            mService.get().shiftTo(ms);
+        }
+        public void letGo() {
+            mService.get().letGo();
         }
         public boolean isRecording() {
             return mService.get().isRecording();

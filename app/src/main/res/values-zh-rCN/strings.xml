@@ -206,4 +206,14 @@
     <string name="recording_no_usb">无法使用 U 盘，已保存到内部存储。</string>
     <string name="recording_usb_pick">请在下一个界面打开 U 盘并允许使用。</string>
     <string name="recording_usb_wrong">该文件夹不在 U 盘上。</string>
+    <string name="pref_timeshift_title">时移回听</string>
+    <string name="pref_timeshift_summary">最多可回听 30 分钟前的广播，暂停后从停下的地方继续播放。暂停期间仍会继续接收广播。</string>
+    <string name="shift_back_to_live">返回直播</string>
+    <string name="shift_receiving">已暂停，仍在接收广播</string>
+    <string name="shift_records_live">录制的是当前正在播出的内容，而不是您正在回听的部分。</string>
+    <string name="shift_keep_title">熄屏后继续接收广播吗？</string>
+    <string name="shift_keep_why">此手机在熄屏时会停止没有声音的应用，暂停期间的广播将无法接收。</string>
+    <string name="shift_keep_how_vivo">在下一个页面点按“电池”，再打开最下方的后台耗电管理，选择允许后台高耗电，就会继续接收广播。</string>
+    <string name="shift_keep_done">现在熄屏后也会继续接收广播。</string>
+    <string name="shift_keep_not_done">尚未允许。熄屏时，暂停期间的广播可能会缺失。</string>
 </resources>

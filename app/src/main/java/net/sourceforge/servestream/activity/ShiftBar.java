@@ -1,0 +1,267 @@
+/*
+ * ServeStream: A HTTP stream browser/player for Android
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package net.sourceforge.servestream.activity;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.os.RemoteException;
+import android.util.TypedValue;
+import android.view.TouchDelegate;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import net.sourceforge.servestream.R;
+import net.sourceforge.servestream.service.IMediaPlaybackService;
+import net.sourceforge.servestream.utils.MusicUtils;
+
+/**
+ * The seek bar of a player while it plays a broadcast that is kept (time shift). The right end is
+ * what is on the air now, the left end the oldest that is still there. The text at the left says
+ * how far behind the listener is. LIVE at the right is lit while he hears the broadcast as it
+ * comes, and brings him back to it when it is not.
+ *
+ * The player and the now playing page of Metro share it. For everything else that plays they draw
+ * the bar as they always did.
+ */
+public final class ShiftBar implements View.OnClickListener, View.OnLayoutChangeListener {
+    /** The phone and the network make up for that much, which nobody hears. */
+    static final long LIVE_WITHIN = 3000;
+
+    /** The bar can be used when there is that much to go back to. */
+    private static final long WORTH_IT = 5000;
+
+    private final SeekBar mBar;
+    private final TextView mLeft;
+    private final TextView mRight;
+    private final int mAccent;
+
+    private IMediaPlaybackService mService;
+    private boolean mActive;
+    private boolean mTouching;
+    private boolean mLit;
+    private long mLimit;
+    private long mTarget = -1; // where a finger or a button that is held has gone, in ms behind; -1: nowhere
+    private long mScanFrom;
+
+    // how LIVE looked when it was the length or the rest of a file
+    private ColorStateList mColour;
+    private Typeface mFace;
+
+    public ShiftBar(SeekBar bar, TextView left, TextView right) {
+        mBar = bar;
+        mLeft = left;
+        mRight = right;
+        TypedValue v = new TypedValue();
+        Context context = bar.getContext();
+        context.getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, v, true);
+        mAccent = v.resourceId != 0 ? androidx.core.content.ContextCompat.getColor(context, v.resourceId) : v.data;
+        mRight.addOnLayoutChangeListener(this);
+        if (mBar.getParent() instanceof View) {
+            ((View) mBar.getParent()).addOnLayoutChangeListener(this);
+        }
+    }
+
+    /** Whether the bar shows a broadcast that is kept. */
+    public boolean isActive() {
+        return mActive;
+    }
+
+    /** Draws the bar. False when what plays is not kept: then it is the screen's own to draw. */
+    public boolean refresh(IMediaPlaybackService service) {
+        mService = service;
+        boolean active = false;
+        long behind = 0;
+        long position = 0;
+        try {
+            if (service != null && service.canShift()) {
+                active = true;
+                behind = service.shiftBehind();
+                mLimit = service.shiftLimit();
+                position = service.position();
+            }
+        } catch (RemoteException e) {
+            active = false;
+        }
+        if (active != mActive) {
+            mActive = active;
+            dress();
+        }
+        if (!active) {
+            mTarget = -1;
+            mTouching = false;
+            return false;
+        }
+        if (mTarget >= 0) {
+            behind = mTarget;
+        }
+        say(behind, position);
+        mBar.setEnabled(mLimit >= WORTH_IT);
+        if (!mTouching) {
+            int most = mBar.getMax();
+            mBar.setProgress(behind < LIVE_WITHIN || mLimit <= 0 ? most
+                    : (int) Math.max(0, most * (mLimit - behind) / mLimit));
+        }
+        return true;
+    }
+
+    private void say(long behind, long position) {
+        boolean live = behind < LIVE_WITHIN;
+        Context context = mBar.getContext();
+        mLeft.setText(live ? MusicUtils.makeTimeString(context, Math.max(0, position) / 1000)
+                : "-" + MusicUtils.makeTimeString(context, behind / 1000));
+        if (live != mLit) {
+            mLit = live;
+            light();
+        }
+    }
+
+    private void light() {
+        if (mLit) {
+            mRight.setTextColor(mAccent);
+            mRight.setContentDescription(null);
+        } else {
+            mRight.setTextColor(mColour);
+            mRight.setContentDescription(mRight.getContext().getString(R.string.shift_back_to_live));
+        }
+    }
+
+    private void dress() {
+        if (mActive) {
+            mColour = mRight.getTextColors();
+            mFace = mRight.getTypeface();
+            mRight.setText(R.string.metro_live);
+            mRight.setTypeface(mFace, Typeface.BOLD);
+            mRight.setOnClickListener(this);
+            mLit = true;
+            light();
+        } else {
+            mRight.setOnClickListener(null);
+            mRight.setClickable(false);
+            mRight.setContentDescription(null);
+            mRight.setTextColor(mColour);
+            mRight.setTypeface(mFace);
+            mRight.setText("");
+        }
+        widen();
+    }
+
+    /** LIVE is a small word for a finger: what is around it counts as well. */
+    private void widen() {
+        // the texts are in line with the bar, or in a row of their own below it
+        View both = mBar.getParent() instanceof View ? (View) mBar.getParent() : null;
+        if (both == null || !(both.getParent() instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup host = (ViewGroup) both.getParent();
+        if (!mActive) {
+            host.setTouchDelegate(null);
+            return;
+        }
+        Rect room = new Rect(0, 0, mRight.getWidth(), mRight.getHeight());
+        host.offsetDescendantRectToMyCoords(mRight, room);
+        float dp = mRight.getResources().getDisplayMetrics().density;
+        room.inset((int) (-24 * dp), (int) (-16 * dp));
+        host.setTouchDelegate(new TouchDelegate(room, mRight));
+    }
+
+    @Override
+    public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+        if (mActive && mRight.getWidth() > 0) {
+            widen();
+        }
+    }
+
+    /** LIVE: back to it. */
+    @Override
+    public void onClick(View v) {
+        if (mActive && !mLit) {
+            mTarget = 0;
+            go();
+        }
+    }
+
+    private void go() {
+        long to = mTarget;
+        mTarget = -1;
+        if (to < 0 || mService == null) {
+            return;
+        }
+        try {
+            mService.shiftTo(to < LIVE_WITHIN ? 0 : to);
+        } catch (RemoteException ignored) {
+        }
+        refresh(mService);
+    }
+
+    /* ---- the bar is dragged: it goes there when the finger is lifted ---- */
+
+    public void onStart() {
+        mTouching = true;
+    }
+
+    public void onProgress(int progress) {
+        int most = mBar.getMax();
+        // the last bit of the way is live: nobody hits the very end
+        mTarget = progress >= most * 98 / 100 ? 0 : mLimit * (most - progress) / most;
+        if (mTouching) {
+            long position = 0;
+            try {
+                position = mService == null ? 0 : mService.position();
+            } catch (RemoteException ignored) {
+            }
+            say(mTarget, position);
+        } else {
+            go(); // a key, not a finger
+        }
+    }
+
+    public void onStop() {
+        mTouching = false;
+        go();
+    }
+
+    /* ---- a skip button is held: goes back or on, faster after five seconds ---- */
+
+    /**
+     * @param step  0 when it begins, -1 when the button is let go
+     * @param delta how long it has been held, in ms
+     */
+    public void scan(int step, long delta, boolean back) {
+        if (!mActive || mService == null) {
+            return;
+        }
+        if (step == 0) {
+            try {
+                mScanFrom = mService.shiftBehind();
+            } catch (RemoteException e) {
+                mScanFrom = 0;
+            }
+            return;
+        }
+        long way = delta < 5000 ? delta * 10 : 50000 + (delta - 5000) * 40;
+        mTarget = Math.max(0, Math.min(mLimit, back ? mScanFrom + way : mScanFrom - way));
+        if (step < 0) {
+            go();
+        } else {
+            refresh(mService);
+        }
+    }
+}

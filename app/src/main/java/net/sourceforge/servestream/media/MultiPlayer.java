@@ -49,11 +49,15 @@ public final class MultiPlayer implements HTTPRequestListener {
 	private NativePlayer mNativeMediaPlayer = new NativePlayer();
 	private DownloadPlayer mDownloadMediaPlayer;
 	private FFmpegMediaPlayer mFFmpegMediaPlayer;
+	private TimeShiftPlayer mTimeShiftPlayer;
 	private AbstractMediaPlayer mMediaPlayer = mNativeMediaPlayer;
     private boolean mIsInitialized = false;
     private String mStreamPath = null;
     private String mOpened = null;           // what the player was given for mStreamPath
     private boolean mFallbackTried = false;
+    private String mStation = null;          // the address setDataSource() was given
+    private boolean mTimeShift = false;      // keep the last minutes of a broadcast
+    private boolean mNoShift = false;        // what is being opened is nothing for the time shift player
     private boolean mStarted = false;        // start() was called, and no pause, stop or end since
     private boolean mAwaitingStart = false;  // just prepared: the service is about to call start()
 
@@ -101,9 +105,16 @@ public final class MultiPlayer implements HTTPRequestListener {
     public void setDataSource(String path, boolean useFFmpegPlayer) {
     	mGeneration++;
     	mStreamPath = path;
+    	mStation = path;
     	mOpened = null;
     	mFallbackTried = false;
+    	mNoShift = false;
     	setDataSource(null, path, -1, false, useFFmpegPlayer, null);
+    }
+
+    /** Whether broadcasts that are opened from now on can be gone back in. */
+    public void setTimeShift(boolean on) {
+        mTimeShift = on;
     }
 
     /** Runs r on the main thread if the open it belongs to (generation) is still the current one. */
@@ -178,7 +189,10 @@ public final class MultiPlayer implements HTTPRequestListener {
             if (isLocalFile) {
             	player = getDownloadPlayer();
             } else {
-            	if (useFFmpegPlayer && !path.startsWith("content://")) {
+            	player = getTimeShiftPlayer(path);
+            	if (player != null) {
+            		Log.d(TAG, "Keeps the broadcast, to go back in it");
+            	} else if (useFFmpegPlayer && !path.startsWith("content://")) {
             		player = getFFmpegPlayer();
             	} else {
             		// (a media store entry can only be opened by the system player)
@@ -290,6 +304,11 @@ public final class MultiPlayer implements HTTPRequestListener {
         	mFFmpegMediaPlayer.release();
         	mFFmpegMediaPlayer = null;
         }
+        
+        if (mTimeShiftPlayer != null) {
+        	mTimeShiftPlayer.release();
+        	mTimeShiftPlayer = null;
+        }
     }
         
     public void pause() {
@@ -347,8 +366,15 @@ public final class MultiPlayer implements HTTPRequestListener {
         		return true;
         	}
         	
-        	// Retry a failed network stream once with the other player
         	mMainHandler.removeCallbacks(mPrepareTimeout);
+        	if (mp instanceof TimeShiftPlayer && !mNoShift && mStreamPath != null) {
+        		// the other players know more kinds of streams
+        		mIsInitialized = false;
+        		openWithoutShift();
+        		return true;
+        	}
+
+        	// Retry a failed network stream once with the other player
         	// (also a file: a recording in a format the system player does not know)
         	if (!mFallbackTried && mStreamPath != null &&
         			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName())
@@ -388,6 +414,14 @@ public final class MultiPlayer implements HTTPRequestListener {
 				case AbstractMediaPlayer.MEDIA_INFO_METADATA_UPDATE:
                     mHandler.sendEmptyMessage(MediaPlaybackService.INFO);
 					return true;
+				case TimeShiftPlayer.INFO_NOT_A_BROADCAST:
+					// the other players go to and fro in a file as well
+					mMainHandler.removeCallbacks(mPrepareTimeout);
+					openWithoutShift();
+					return true;
+				case TimeShiftPlayer.INFO_RESTING:
+                    mHandler.sendEmptyMessage(MediaPlaybackService.RESTING);
+					return true;
     			default:
     				break;    	
 			}
@@ -418,6 +452,62 @@ public final class MultiPlayer implements HTTPRequestListener {
     
     public int getAudioSessionId() {
         return mMediaPlayer.getAudioSessionId();
+    }
+
+    private TimeShiftPlayer shifting() {
+        return mIsInitialized && mMediaPlayer == mTimeShiftPlayer ? mTimeShiftPlayer : null;
+    }
+
+    /** Whether one can go back in the broadcast that is playing. */
+    public boolean canShift() {
+        TimeShiftPlayer p = shifting();
+        return p != null && p.canShift();
+    }
+
+    /** How far the listener is behind the broadcast, in milliseconds; 0 when he hears it as it comes. */
+    public long shiftBehind() {
+        TimeShiftPlayer p = shifting();
+        return p == null ? 0 : p.behind();
+    }
+
+    /** How far back he could go now, in milliseconds. */
+    public long shiftLimit() {
+        TimeShiftPlayer p = shifting();
+        return p == null ? 0 : p.limit();
+    }
+
+    /** Goes on this far behind the broadcast; 0: back to live. */
+    public void shiftTo(long ms) {
+        TimeShiftPlayer p = shifting();
+        if (p != null) {
+            p.shiftTo(ms);
+        }
+    }
+
+    /** The song the station names, where the listener is; "" when it does not. */
+    public String shiftTitle() {
+        TimeShiftPlayer p = shifting();
+        return p == null ? "" : p.title();
+    }
+
+    /** Whether a broadcast is paused with a time shift: it goes on where it was. */
+    public boolean isKeeping() {
+        TimeShiftPlayer p = shifting();
+        return p != null && p.isKeeping();
+    }
+
+    /** Whether that broadcast is still received. After half an hour all that is kept is there. */
+    public boolean isReceiving() {
+        TimeShiftPlayer p = shifting();
+        return p != null && p.isReceiving();
+    }
+
+    /** The network came back. */
+    public void hurry() {
+        TimeShiftPlayer p = shifting();
+        if (p != null) {
+            p.hurry();
+        }
     }
 
     public void setNextDataSource(String path) {
@@ -468,6 +558,33 @@ public final class MultiPlayer implements HTTPRequestListener {
 		}
 		
 		return mFFmpegMediaPlayer;
+	}
+	
+	/** What the time shift player was given is opened again with the usual players. */
+	private void openWithoutShift() {
+		runIfCurrent(mGeneration, new Runnable() {
+			public void run() {
+				mNoShift = true;
+				setDataSource(null, mStreamPath, -1, false, true, "fallback");
+			}
+		});
+	}
+
+	/** The player that keeps a broadcast, when that is wanted and can be done with this address; else null. */
+	private TimeShiftPlayer getTimeShiftPlayer(String path) {
+		if (!mTimeShift || mNoShift || mFallbackTried || mStation == null || !path.startsWith(HTTP.getProtocolName())) {
+			return null;
+		}
+		try {
+			if (mTimeShiftPlayer == null) {
+				mTimeShiftPlayer = new TimeShiftPlayer();
+			}
+			mTimeShiftPlayer.setStation(URLUtils.encodeURL(mStation));
+			return mTimeShiftPlayer;
+		} catch (RuntimeException e) {
+			Log.w(TAG, "plays without a time shift", e);
+			return null;
+		}
 	}
 	
 	@Override

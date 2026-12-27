@@ -109,6 +109,16 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 				}
 			});
 
+			findPreference(PreferenceConstants.TIME_SHIFT).setOnPreferenceChangeListener(new OnPreferenceChangeListener() {
+				@Override
+				public boolean onPreferenceChange(Preference preference, Object newValue) {
+					if (Boolean.TRUE.equals(newValue) && getActivity() != null) {
+						net.sourceforge.servestream.recorder.BackgroundPermission.askWithTimeShift(getActivity());
+					}
+					return true;
+				}
+			});
+
 			mStoragePref = (android.preference.ListPreference) findPreference(PreferenceConstants.RECORDING_STORAGE);
 			// The list shows what is plugged in now; the choice itself is kept (by us) while the
 			// card or drive is away, and counts again when it is back.
@@ -205,6 +215,9 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 	@Override
 	public void onResume() {
 		super.onResume();
+		if (getActivity() != null) {
+			net.sourceforge.servestream.recorder.BackgroundPermission.backFromSettings(getActivity());
+		}
 		showStorages();
 		if (getActivity() == null || mStorageReceiver) {
 			return;

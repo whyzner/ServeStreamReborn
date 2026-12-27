@@ -206,4 +206,14 @@
     <string name="recording_no_usb">USBドライブを使用できないため、内部ストレージに保存しました。</string>
     <string name="recording_usb_pick">次の画面でUSBドライブを開き、使用を許可してください。</string>
     <string name="recording_usb_wrong">USBドライブ内のフォルダではありません。</string>
+    <string name="pref_timeshift_title">タイムシフト</string>
+    <string name="pref_timeshift_summary">聴いている放送を最大30分前まで戻して聴き、一時停止したところから続けて聴けます。一時停止中も放送を受信し続けます。</string>
+    <string name="shift_back_to_live">ライブに戻る</string>
+    <string name="shift_receiving">一時停止中も受信しています</string>
+    <string name="shift_records_live">今聴いているところではなく、現在放送中の部分から録音します。</string>
+    <string name="shift_keep_title">画面オフでも放送を受信し続けますか？</string>
+    <string name="shift_keep_why">この端末は、画面オフのとき音を出していないアプリを停止します。一時停止中の放送は受信できません。</string>
+    <string name="shift_keep_how_vivo">次の画面で「バッテリー」をタップし、一番下にあるバックグラウンドの電力制御を開いて、電力の使用を許可する項目を選ぶと、放送を受信し続けます。</string>
+    <string name="shift_keep_done">画面オフでも放送を受信し続けるようになりました。</string>
+    <string name="shift_keep_not_done">まだ許可されていません。画面オフのとき、一時停止中の放送が抜けることがあります。</string>
 </resources>

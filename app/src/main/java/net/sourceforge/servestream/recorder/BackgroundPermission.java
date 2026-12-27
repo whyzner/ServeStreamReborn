@@ -47,7 +47,8 @@ import net.sourceforge.servestream.R;
  * on Android's list, so the list tells whether it has been made, as long as Android's question is
  * not asked there.
  *
- * The user is asked with the first recording on the phones known to do this, and on any other phone
+ * The user is asked with the first recording on the phones known to do this, or when he switches
+ * the time shift on (a broadcast that is paused makes no sound either), and on any other phone
  * only after a recording really has a gap for this reason.
  */
 public final class BackgroundPermission {
@@ -65,6 +66,8 @@ public final class BackgroundPermission {
 
     /** The settings are open, and the list will tell what came of it. */
     private static boolean sInSettings;
+    /** It was asked for the time shift, not for a recording. */
+    private static boolean sForShift;
 
     private BackgroundPermission() {
     }
@@ -97,18 +100,28 @@ public final class BackgroundPermission {
 
     /** With every recording that starts. @return the window shown, or null */
     public static AlertDialog askWithRecording(Activity activity) {
-        SharedPreferences preferences = preferences(activity);
-        if (!preferences.getBoolean(KEY_GAP, false)) {
-            if (!strictPhone() || preferences.getBoolean(KEY_SHOWN, false)) {
-                return null;
-            }
-            boolean byAndroid = preferences.getBoolean(KEY_ANDROID_ASKED, false)
-                    || preferences.getBoolean(KEY_ANDROID_ASKED_GAP, false);
-            if (allowed(activity) && !byAndroid) {
-                return null; // chosen in the settings of the phone already
-            }
+        if (!preferences(activity).getBoolean(KEY_GAP, false) && !strictAndNotAsked(activity)) {
+            return null;
         }
-        return ask(activity, activity.getString(R.string.recording_keep_why));
+        return ask(activity, false, activity.getString(R.string.recording_keep_why));
+    }
+
+    private static boolean strictAndNotAsked(Activity activity) {
+        SharedPreferences preferences = preferences(activity);
+        if (!strictPhone() || preferences.getBoolean(KEY_SHOWN, false)) {
+            return false;
+        }
+        boolean byAndroid = preferences.getBoolean(KEY_ANDROID_ASKED, false)
+                || preferences.getBoolean(KEY_ANDROID_ASKED_GAP, false);
+        return !allowed(activity) || byAndroid; // else: chosen in the settings of the phone already
+    }
+
+    /**
+     * When the time shift is switched on: a broadcast that is paused makes no sound, and these phones
+     * would stop the app. @return the window shown, or null
+     */
+    public static AlertDialog askWithTimeShift(Activity activity) {
+        return strictAndNotAsked(activity) ? ask(activity, true, activity.getString(R.string.shift_keep_why)) : null;
     }
 
     /** A recording has a gap. Should the player not be there to say so, the next recording does. */
@@ -118,24 +131,25 @@ public final class BackgroundPermission {
 
     /** After a recording with a gap. @param lost what is missing, @return the window shown, or null */
     public static AlertDialog askAfterGap(Activity activity, String lost) {
-        return lost == null ? null : ask(activity, lost);
+        return lost == null ? null : ask(activity, false, lost);
     }
 
-    private static AlertDialog ask(final Activity activity, String why) {
+    private static AlertDialog ask(final Activity activity, final boolean forShift, String why) {
         if (activity.isFinishing()) {
             return null;
         }
         // Android's question is enough, unless the phone is known not to care, or has just shown it
         final boolean bySettings = strictPhone() || allowed(activity);
-        int how = strictPhone() ? R.string.recording_keep_how_vivo
+        int how = strictPhone() ? (forShift ? R.string.shift_keep_how_vivo : R.string.recording_keep_how_vivo)
                 : bySettings ? R.string.recording_keep_how_settings : R.string.recording_keep_how;
         try {
             AlertDialog window = new MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.recording_keep_title)
+                    .setTitle(forShift ? R.string.shift_keep_title : R.string.recording_keep_title)
                     .setMessage(why + "\n\n" + activity.getString(how))
                     .setPositiveButton(R.string.recording_keep_continue, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
+                            sForShift = forShift;
                             request(activity, bySettings);
                         }
                     })
@@ -186,7 +200,8 @@ public final class BackgroundPermission {
     }
 
     /**
-     * The player is on the screen again: says whether the recording goes on now.
+     * The player, or the app's own settings, are on the screen again: says whether the recording
+     * goes on now, or a paused broadcast is received.
      *
      * @return the text shown, or 0 when the settings have not been open
      */
@@ -199,7 +214,8 @@ public final class BackgroundPermission {
         if (!allowed) {
             preferences(context).edit().remove(KEY_SHOWN).apply(); // the next recording asks again
         }
-        int text = allowed ? R.string.recording_keep_done : R.string.recording_keep_not_done;
+        int text = sForShift ? (allowed ? R.string.shift_keep_done : R.string.shift_keep_not_done)
+                : allowed ? R.string.recording_keep_done : R.string.recording_keep_not_done;
         Toast.makeText(context, text, Toast.LENGTH_LONG).show();
         return text;
     }

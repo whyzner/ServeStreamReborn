@@ -330,4 +330,14 @@
     <string name="recording_no_usb">USB-накопитель недоступен, запись сохранена во внутренней памяти.</string>
     <string name="recording_usb_pick">На следующем экране откройте USB-накопитель и разрешите доступ.</string>
     <string name="recording_usb_wrong">Эта папка не на USB-накопителе.</string>
+    <string name="pref_timeshift_title">Отложенное прослушивание</string>
+    <string name="pref_timeshift_summary">Можно вернуться в эфире на 30 минут назад и продолжить с места паузы. Во время паузы приём трансляции продолжается.</string>
+    <string name="shift_back_to_live">Вернуться в прямой эфир</string>
+    <string name="shift_receiving">Пауза, приём продолжается</string>
+    <string name="shift_records_live">Записывается то, что сейчас в эфире, а не то, что вы слушаете.</string>
+    <string name="shift_keep_title">Продолжать приём при выключенном экране?</string>
+    <string name="shift_keep_why">Этот телефон останавливает приложения, которые не издают звук при выключенном экране. Тогда то, что звучит во время паузы, теряется.</string>
+    <string name="shift_keep_how_vivo">На следующем экране откройте «Батарея», затем в самом низу — контроль фонового энергопотребления, и выберите вариант, который его разрешает. Тогда приём продолжится.</string>
+    <string name="shift_keep_done">Теперь приём продолжается и при выключенном экране.</string>
+    <string name="shift_keep_not_done">Ещё не разрешено. При выключенном экране может пропасть то, что звучит во время паузы.</string>
 </resources>

@@ -352,4 +352,14 @@
     <string name="recording_no_usb">Nie można użyć pamięci USB, zapisano w pamięci wewnętrznej.</string>
     <string name="recording_usb_pick">Na następnym ekranie otwórz pamięć USB i zezwól na jej użycie.</string>
     <string name="recording_usb_wrong">Ten folder nie znajduje się w pamięci USB.</string>
+    <string name="pref_timeshift_title">Słuchanie z przesunięciem</string>
+    <string name="pref_timeshift_summary">Cofnij audycję nawet o 30 minut i słuchaj dalej od miejsca wstrzymania. Podczas wstrzymania audycja jest nadal odbierana.</string>
+    <string name="shift_back_to_live">Wróć na żywo</string>
+    <string name="shift_receiving">Wstrzymano, odbiór trwa</string>
+    <string name="shift_records_live">Nagrywane jest to, co jest teraz nadawane, a nie to, czego słuchasz.</string>
+    <string name="shift_keep_title">Odbierać dalej przy wyłączonym ekranie?</string>
+    <string name="shift_keep_why">Ten telefon zatrzymuje aplikacje, które przy wyłączonym ekranie nie odtwarzają dźwięku. Brakuje wtedy tego, co nadano podczas wstrzymania.</string>
+    <string name="shift_keep_how_vivo">Na następnym ekranie otwórz „Bateria”, a potem na samym dole kontrolę zużycia energii w tle, i wybierz opcję, która na nie zezwala. Audycja będzie wtedy nadal odbierana.</string>
+    <string name="shift_keep_done">Audycja jest teraz odbierana także przy wyłączonym ekranie.</string>
+    <string name="shift_keep_not_done">Jeszcze nie zezwolono. Przy wyłączonym ekranie może brakować tego, co nadano podczas wstrzymania.</string>
 </resources>

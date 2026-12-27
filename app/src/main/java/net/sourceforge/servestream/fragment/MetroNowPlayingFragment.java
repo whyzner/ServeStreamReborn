@@ -40,6 +40,7 @@ public class MetroNowPlayingFragment extends Fragment {
     private ImageView mArt;
     private ImageButton mPlay, mShuffle, mRepeat;
     private SeekBar mSeek;
+    private net.sourceforge.servestream.activity.ShiftBar mShift;
     private boolean mDragging;
     private String mArtUri;
     private net.sourceforge.servestream.activity.PlayerExtras mExtras;
@@ -79,6 +80,7 @@ public class MetroNowPlayingFragment extends Fragment {
         mRemaining = v.findViewById(R.id.metro_np_remaining);
         mQueuePos = v.findViewById(R.id.metro_np_queue_pos);
         mSeek = v.findViewById(R.id.metro_np_seek);
+        mShift = new net.sourceforge.servestream.activity.ShiftBar(mSeek, mElapsed, mRemaining);
         mPlay = v.findViewById(R.id.metro_np_play);
         mShuffle = v.findViewById(R.id.metro_np_shuffle);
         mRepeat = v.findViewById(R.id.metro_np_repeat);
@@ -153,12 +155,23 @@ public class MetroNowPlayingFragment extends Fragment {
             }
         });
         mSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) { }
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (fromUser && mShift.isActive()) {
+                    mShift.onProgress(progress);
+                }
+            }
             public void onStartTrackingTouch(SeekBar bar) {
                 mDragging = true;
+                if (mShift.isActive()) {
+                    mShift.onStart();
+                }
             }
             public void onStopTrackingTouch(SeekBar bar) {
                 mDragging = false;
+                if (mShift.isActive()) {
+                    mShift.onStop();
+                    return;
+                }
                 try {
                     IMediaPlaybackService s = MusicUtils.sService;
                     if (s != null && s.duration() > 0) s.seek(s.duration() * bar.getProgress() / 1000);
@@ -241,13 +254,19 @@ public class MetroNowPlayingFragment extends Fragment {
                 : repeat == MediaPlaybackService.REPEAT_CURRENT ? R.drawable.ic_av_repeat_one_selected : R.drawable.ic_m3_repeat);
         mRepeat.setContentDescription(getString(repeatText(repeat)));
 
-        boolean live = active && dur <= 0;
-        mLive.setVisibility(live ? View.VISIBLE : View.GONE);
-        mSeek.setVisibility(live || !active ? View.INVISIBLE : View.VISIBLE);
-        mSeek.setEnabled(!live && active);
-        mElapsed.setText(active ? MusicUtils.makeTimeString(getActivity(), Math.max(0, pos) / 1000) : "");
-        mRemaining.setText(active && !live ? "-" + MusicUtils.makeTimeString(getActivity(), Math.max(0, dur - pos) / 1000) : "");
-        if (!live && active && dur > 0 && !mDragging) mSeek.setProgress((int) (1000 * pos / dur));
+        if (mShift.refresh(active ? s : null)) {
+            // a broadcast that is kept: LIVE is at the right end of the bar
+            mLive.setVisibility(View.GONE);
+            mSeek.setVisibility(View.VISIBLE);
+        } else {
+            boolean live = active && dur <= 0;
+            mLive.setVisibility(live ? View.VISIBLE : View.GONE);
+            mSeek.setVisibility(live || !active ? View.INVISIBLE : View.VISIBLE);
+            mSeek.setEnabled(!live && active);
+            mElapsed.setText(active ? MusicUtils.makeTimeString(getActivity(), Math.max(0, pos) / 1000) : "");
+            mRemaining.setText(active && !live ? "-" + MusicUtils.makeTimeString(getActivity(), Math.max(0, dur - pos) / 1000) : "");
+            if (!live && active && dur > 0 && !mDragging) mSeek.setProgress((int) (1000 * pos / dur));
+        }
         mQueuePos.setText(active && qlen > 0 ? (qpos + 1) + " / " + qlen : "");
 
         String key = uri == null ? "" : uri;

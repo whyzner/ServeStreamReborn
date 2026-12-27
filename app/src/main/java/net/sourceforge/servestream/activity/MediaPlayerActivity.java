@@ -226,6 +226,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             seeker.setOnSeekBarChangeListener(mSeekListener);
         }
         mProgress.setMax(1000);
+        mShift = new ShiftBar(mProgress, mCurrentTime, mTotalTime);
         
         mPager = (ViewPager) findViewById(R.id.pager);
     }
@@ -245,9 +246,16 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         public void onStartTrackingTouch(SeekBar bar) {
             mLastSeekEventTime = 0;
             mFromTouch = true;
+            if (mShift.isActive()) {
+                mShift.onStart();
+            }
         }
         public void onProgressChanged(SeekBar bar, int progress, boolean fromuser) {
             if (!fromuser || (mService == null)) return;
+            if (mShift.isActive()) {
+                mShift.onProgress(progress);
+                return;
+            }
             long now = SystemClock.elapsedRealtime();
             if ((now - mLastSeekEventTime) > 250) {
                 mLastSeekEventTime = now;
@@ -267,6 +275,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         public void onStopTrackingTouch(SeekBar bar) {
             mPosOverride = -1;
             mFromTouch = false;
+            if (mShift.isActive()) {
+                mShift.onStop();
+            }
         }
     };
 
@@ -697,8 +708,22 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         return super.onKeyDown(keyCode, event);
     }
     
+    /** In a broadcast that is kept, a held button goes to and fro as in a file. */
+    private boolean scanShift(int repcnt, long delta, boolean back) {
+        if (!mShift.isActive()) {
+            return false;
+        }
+        mSeeking = repcnt != 0;
+        if (repcnt == 0) {
+            mStartSeekPos = 1000; // for a key that is only tapped: not at the beginning of anything
+        }
+        mShift.scan(repcnt, delta, back);
+        return true;
+    }
+
     private void scanBackward(int repcnt, long delta) {
         if(mService == null) return;
+        if (scanShift(repcnt, delta, true)) return;
         try {
             if(repcnt == 0) {
                 mStartSeekPos = mService.position();
@@ -738,6 +763,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 
     private void scanForward(int repcnt, long delta) {
         if(mService == null) return;
+        if (scanShift(repcnt, delta, false)) return;
         try {
             if(repcnt == 0) {
                 mStartSeekPos = mService.position();
@@ -990,7 +1016,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     	}
     	
     	try {
-			if (mService.duration() > 0) {
+			if (mService.canShift()) {
+				mPrevButton.setRepeatListener(mRewListener, 260);
+				mNextButton.setRepeatListener(mFfwdListener, 260);
+			} else if (mService.duration() > 0) {
 				mProgress.setEnabled(true);
             	mPrevButton.setRepeatListener(mRewListener, 260);
             	mNextButton.setRepeatListener(mFfwdListener, 260);
@@ -1075,6 +1104,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     
     private TextView mCurrentTime;
     private TextView mTotalTime;
+    private ShiftBar mShift;
 
     private SeekBar mProgress;
     private SeekBar mVolume;
@@ -1099,6 +1129,26 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         setPauseButtonImage();
         if(mService == null) {
             return 500;
+        }
+        boolean shifted = mShift.isActive();
+        if (mShift.refresh(mService) != shifted) {
+            // a broadcast that is kept began, or ended
+            setSeekControls();
+            if (shifted) {
+                updateTrackInfo();
+            }
+        }
+        if (mShift.isActive()) {
+            try {
+                if (!mService.isPlaying()) {
+                    // blink the counter, as for everything that is paused
+                    mCurrentTime.setVisibility(mCurrentTime.getVisibility() == View.INVISIBLE ? View.VISIBLE : View.INVISIBLE);
+                    return 500;
+                }
+            } catch (RemoteException ex) {
+            }
+            mCurrentTime.setVisibility(View.VISIBLE);
+            return 250;
         }
         try {
             long pos = mPosOverride < 0 ? mService.position() : mPosOverride;
@@ -1215,7 +1265,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         }
         try {
         	mDuration = mService.duration();
-        	mTotalTime.setText(MusicUtils.makeTimeString(this, mDuration / 1000));
+        	if (!mShift.isActive()) {
+        		mTotalTime.setText(MusicUtils.makeTimeString(this, mDuration / 1000));
+        	}
         } catch (RemoteException ex) {
         	finish();
         }

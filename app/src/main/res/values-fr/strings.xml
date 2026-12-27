@@ -327,4 +327,14 @@
     <string name="recording_no_usb">La clé USB n\'a pas pu être utilisée : sauvegardé dans le stockage interne.</string>
     <string name="recording_usb_pick">Ouvrez la clé USB dans l\'écran suivant et autorisez son utilisation.</string>
     <string name="recording_usb_wrong">Ce dossier n\'est pas sur la clé USB.</string>
+    <string name="pref_timeshift_title">Écoute en différé</string>
+    <string name="pref_timeshift_summary">Revenir jusqu\'à 30 minutes en arrière dans une émission et reprendre là où elle a été mise en pause. L\'émission est toujours reçue pendant la pause.</string>
+    <string name="shift_back_to_live">Revenir au direct</string>
+    <string name="shift_receiving">En pause, la réception continue</string>
+    <string name="shift_records_live">L\'enregistrement porte sur ce qui est diffusé maintenant, pas sur ce que vous écoutez.</string>
+    <string name="shift_keep_title">Continuer la réception écran éteint ?</string>
+    <string name="shift_keep_why">Ce téléphone arrête les applications qui n\'émettent aucun son lorsque l\'écran est éteint. Ce qui est diffusé pendant la pause manque alors.</string>
+    <string name="shift_keep_how_vivo">Sur l\'écran suivant, touchez « Batterie », puis tout en bas le contrôle de la consommation d\'énergie en arrière-plan, et choisissez l\'option qui l\'autorise. L\'émission sera alors toujours reçue.</string>
+    <string name="shift_keep_done">L\'émission est désormais reçue même écran éteint.</string>
+    <string name="shift_keep_not_done">Pas encore autorisé. Écran éteint, ce qui est diffusé pendant la pause peut manquer.</string>
 </resources>

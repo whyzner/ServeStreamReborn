@@ -156,6 +156,16 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#dialogButtonsCanBeRead Dialogs: buttons can be read and are not cut off in every theme (question, time picker)" \
          "RecorderTest#metroWindowsAreSquare Metro: windows are flat square panels (question, sleep timer, opening, list, text field)" \
          "RecorderTest#volumeBarOnlyFollows Player: the volume bar follows the phone's volume and does not write it back" \
+         "TimeShiftTest#barGoesBackAndToLive Time shift: dragging the bar and tapping LIVE in the player of every theme" \
+         "TimeShiftTest#barOfTheMetroPanorama Time shift: the same on the now playing page of Metro" \
+         "TimeShiftTest#pauseGoesOnWhereItWas Time shift: goes on after a pause where it was (card with a stop button, foreground service)" \
+         "TimeShiftTest#longPauseLetsTheStationGo Time shift: a long pause lets the station go and still goes on where it was" \
+         "TimeShiftTest#breakWhileBehindIsNotHeard Time shift: a break of the connection while behind is not heard" \
+         "TimeShiftTest#wifiStaysOnWhileItIsReceived Setting: Wi-Fi is kept on while something is received, and only then" \
+         "TimeShiftTest#filesAndTroubleGoToTheOtherPlayers Time shift: files and stations that do not open go to the other players" \
+         "TimeShiftTest#recordsWhileBehind Time shift: recording while behind and while paused" \
+         "TimeShiftTest#settingCountsAtOnce Time shift: switching it on and off while a station plays" \
+         "TimeShiftTest#switchInTheSettings Time shift: the switch in every theme, and the question on phones that stop silent apps" \
          "BackupImageTest#imageComesBackAfterRemovingIt Backup: image restored after removing it" \
          "BackupImageTest#imageComesBackWithDeletedStation Backup: deleted station restored with image" \
          "BackupImageTest#imageComesBackWhenALeftoverFileExists Backup: image restored over a leftover file" \
@@ -225,11 +235,38 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
   if [ "$res" = FAIL ]; then
-    $T adb logcat -d -v brief | grep -E "DevicesTest|RecorderTest|/Recorder|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime" | tail -90
+    $T adb logcat -d -v brief | grep -E "DevicesTest|RecorderTest|/Recorder|TimeShift|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime" | tail -90
     $T adb shell dumpsys activity exit-info $PKG | grep -m3 -A6 "ApplicationExitInfo #"
   fi
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
 done
+
+# Time shift as a listener has it, without a test running in the app: paused with a media key while the app is in
+# the background, the screen off for a minute, and then it goes on where it was
+if [ -z "$SMOKE_ONLY" ] || grep -qE "$SMOKE_ONLY" <<< "TimeShiftTest#background"; then
+  flip() { $T adb shell am instrument -w -e class "net.sourceforge.servestream.TimeShiftSwitch#$1" $PKG.test/net.sourceforge.servestream.AuditTestRunner >/dev/null 2>&1; }
+  flip on
+  $T adb shell am start -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n $PKG/.activity.MainActivity
+  sleep 25
+  shot shift_real 1
+  $T adb shell input keyevent KEYCODE_HOME; sleep 3
+  $T adb logcat -c
+  $T adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 3
+  fg=$($T adb shell dumpsys activity services $PKG/.service.MediaPlaybackService | grep -m1 "isForeground=" | tr -d '\r')
+  $T adb shell input keyevent KEYCODE_SLEEP; sleep 60
+  $T adb shell input keyevent KEYCODE_WAKEUP; $T adb shell wm dismiss-keyguard; sleep 2
+  $T adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 5
+  said=$($T adb logcat -d -v brief -s TimeShift:I TimeShiftPlayer:I MediaPlaybackService:W | grep -v "^-----" | tr -d '\r')
+  echo "$said" | cut -c1-200; echo "paused:$fg"
+  playing=$(audio_playing); res=FAIL
+  echo "$said" | grep -qE "goes on, (6[0-9]|7[0-9]) s behind" && ! echo "$said" | grep -q "opens" \
+    && [ "$playing" = 1 ] && [[ "$fg" == *isForeground=true* ]] && res=PASS
+  echo "CHECK Time shift in the background: audio_started=$playing -> $res"
+  RESULTS="$RESULTS\n$res  Time shift: paused with a media key in the background, screen off for a minute, goes on where it was"
+  $T adb shell input keyevent KEYCODE_MEDIA_STOP; sleep 2
+  flip off
+  $T adb shell am force-stop $PKG
+fi
 
 # Real stations, only when asked for by name: they are not ours to depend on. 1 = the network goes away meanwhile.
 case "$SMOKE_ONLY" in *realStation*)
@@ -256,7 +293,7 @@ STATIONS
 ;; esac
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
-for n in recording_player recording_picture_light recording_picture_dark recording_picture_classic recording_picture_metro_dark recording_picture_metro_light recording_break background_light background_dark background_classic background_metro_dark background_metro_light background_question background_ko-KR background_ko-KP background_ja-JP background_zh-CN background_zh-TW background_de-DE background_es-ES background_fr-FR background_pl-PL background_ru-RU background_settings background_not_done background_done dialog_light dialog_dark dialog_classic dialog_metro_dark dialog_metro_light time_light time_dark time_classic time_metro_dark time_metro_light window_metro_dark_question window_metro_dark_timer window_metro_dark_opening window_metro_dark_list window_metro_dark_text window_metro_light_question window_metro_light_timer window_metro_light_opening window_metro_light_list window_metro_light_text buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
+for n in shift_light shift_light_live shift_dark shift_dark_live shift_classic shift_classic_live shift_metro_dark shift_metro_dark_live shift_metro_light shift_metro_light_live shift_pano_metro_dark shift_pano_metro_dark_live shift_pano_metro_light shift_pano_metro_light_live shift_card shift_settings_light shift_settings_dark shift_settings_classic shift_settings_metro_dark shift_settings_metro_light shift_question recording_player recording_picture_light recording_picture_dark recording_picture_classic recording_picture_metro_dark recording_picture_metro_light recording_break background_light background_dark background_classic background_metro_dark background_metro_light background_question background_ko-KR background_ko-KP background_ja-JP background_zh-CN background_zh-TW background_de-DE background_es-ES background_fr-FR background_pl-PL background_ru-RU background_settings background_not_done background_done dialog_light dialog_dark dialog_classic dialog_metro_dark dialog_metro_light time_light time_dark time_classic time_metro_dark time_metro_light window_metro_dark_question window_metro_dark_timer window_metro_dark_opening window_metro_dark_list window_metro_dark_text window_metro_light_question window_metro_light_timer window_metro_light_opening window_metro_light_list window_metro_light_text buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
   $T adb shell ls /sdcard/Download/$n.png >/dev/null 2>&1 || continue
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="

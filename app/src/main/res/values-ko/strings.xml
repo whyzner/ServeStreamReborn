@@ -302,4 +302,14 @@
     <string name="recording_no_usb">USB 저장장치를 쓸 수 없어 내장 메모리에 저장했습니다.</string>
     <string name="recording_usb_pick">다음 화면에서 USB 저장장치를 열고 사용을 허용해 주세요.</string>
     <string name="recording_usb_wrong">USB 저장장치에 있는 폴더가 아닙니다.</string>
+    <string name="pref_timeshift_title">타임시프트</string>
+    <string name="pref_timeshift_summary">듣던 방송을 30분 전까지 되감아 듣고, 일시정지하면 멈춘 곳부터 이어 듣습니다. 일시정지한 동안에도 방송을 계속 받습니다.</string>
+    <string name="shift_back_to_live">실시간으로 돌아가기</string>
+    <string name="shift_receiving">일시정지, 방송은 계속 받는 중</string>
+    <string name="shift_records_live">지금 듣는 부분이 아니라 현재 방송 중인 부분부터 녹음합니다.</string>
+    <string name="shift_keep_title">화면이 꺼져도 방송을 계속 받을까요?</string>
+    <string name="shift_keep_why">이 휴대폰은 화면이 꺼지고 소리가 나지 않으면 앱을 멈춥니다. 일시정지한 동안의 방송은 받지 못합니다.</string>
+    <string name="shift_keep_how_vivo">다음 화면에서 ‘배터리’를 누르고, 맨 아래 ‘백그라운드 전력 제어’에서 ‘백그라운드 전력 사용 허용’을 고르면 방송을 계속 받습니다.</string>
+    <string name="shift_keep_done">이제 화면이 꺼져도 방송을 계속 받습니다.</string>
+    <string name="shift_keep_not_done">아직 허용되지 않았습니다. 화면이 꺼지면 일시정지한 동안의 방송이 빠질 수 있습니다.</string>
 </resources>

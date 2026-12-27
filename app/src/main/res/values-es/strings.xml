@@ -327,4 +327,14 @@
     <string name="recording_no_usb">No se pudo usar la unidad USB; se guardó en el almacenamiento interno.</string>
     <string name="recording_usb_pick">Abre la unidad USB en la siguiente pantalla y permite su uso.</string>
     <string name="recording_usb_wrong">Esa carpeta no está en la unidad USB.</string>
+    <string name="pref_timeshift_title">Escucha en diferido</string>
+    <string name="pref_timeshift_summary">Retrocede hasta 30 minutos en una emisión y continúa donde la pausaste. La emisión se sigue recibiendo durante la pausa.</string>
+    <string name="shift_back_to_live">Volver al directo</string>
+    <string name="shift_receiving">En pausa, se sigue recibiendo</string>
+    <string name="shift_records_live">Se graba lo que se emite ahora, no lo que estás escuchando.</string>
+    <string name="shift_keep_title">¿Seguir recibiendo con la pantalla apagada?</string>
+    <string name="shift_keep_why">Este teléfono detiene las aplicaciones que no emiten sonido con la pantalla apagada. Entonces falta lo que se emite durante la pausa.</string>
+    <string name="shift_keep_how_vivo">En la pantalla siguiente, toca «Batería» y, abajo del todo, el control del consumo de energía en segundo plano. Elige la opción que lo permite y la emisión se seguirá recibiendo.</string>
+    <string name="shift_keep_done">La emisión se sigue recibiendo ahora con la pantalla apagada.</string>
+    <string name="shift_keep_not_done">Aún no está permitido. Con la pantalla apagada puede faltar lo que se emite durante la pausa.</string>
 </resources>

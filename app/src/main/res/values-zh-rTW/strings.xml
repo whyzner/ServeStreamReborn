@@ -206,4 +206,14 @@
     <string name="recording_no_usb">無法使用 USB 隨身碟，已儲存到內部儲存空間。</string>
     <string name="recording_usb_pick">請在下一個畫面開啟 USB 隨身碟並允許使用。</string>
     <string name="recording_usb_wrong">該資料夾不在 USB 隨身碟上。</string>
+    <string name="pref_timeshift_title">時光平移</string>
+    <string name="pref_timeshift_summary">最多可回聽 30 分鐘前的廣播，暫停後從停下的地方繼續播放。暫停期間仍會繼續接收廣播。</string>
+    <string name="shift_back_to_live">返回直播</string>
+    <string name="shift_receiving">已暫停，仍在接收廣播</string>
+    <string name="shift_records_live">錄製的是目前正在播出的內容，而不是您正在回聽的部分。</string>
+    <string name="shift_keep_title">關閉螢幕後繼續接收廣播嗎？</string>
+    <string name="shift_keep_why">此手機在螢幕關閉時會停止沒有聲音的應用程式，暫停期間的廣播將無法接收。</string>
+    <string name="shift_keep_how_vivo">在下一個畫面點選「電池」，再開啟最下方的背景耗電管理，選擇允許背景高耗電，就會繼續接收廣播。</string>
+    <string name="shift_keep_done">現在關閉螢幕後也會繼續接收廣播。</string>
+    <string name="shift_keep_not_done">尚未允許。關閉螢幕時，暫停期間的廣播可能會缺漏。</string>
 </resources>

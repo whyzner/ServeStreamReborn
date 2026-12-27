@@ -17,7 +17,6 @@
 
 package net.sourceforge.servestream.receiver;
 
-import java.lang.reflect.Field;
 
 import net.sourceforge.servestream.service.MediaPlaybackService;
 import android.content.BroadcastReceiver;
@@ -37,7 +36,7 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 	private Context mContext = null;
 	private boolean mIsConnected = false;
 	final private WifiLock mWifiLock;
-	private int mNetworkRef = 0;
+	private boolean mInUse;
 	private boolean mLockingWifi;
 	private Object[] mLock = new Object[0];
 
@@ -48,20 +47,16 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 		// the application's: before Android 7 a WifiManager kept the context it came from (a leak)
 		final WifiManager wm = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
 		
-		// prevent WIFI throttling when the screen is off
-	    int lockType = WifiManager.WIFI_MODE_FULL;
-	    try {
-	    	Field field = wm.getClass().getField("WIFI_MODE_FULL_HIGH_PERF");
-	    	lockType = (Integer) field.get(null);
-	    } catch (Exception ex) {
-	    }
-	    
 		// devices without Wi-Fi (TV boxes on Ethernet, cars, some app containers) have no
 		// WifiManager: play without the lock instead of failing to start the player
 		WifiLock lock = null;
 		if (wm != null) {
 			try {
-				lock = wm.createWifiLock(lockType, TAG);
+				// keeps Wi-Fi from being switched off with the screen, as Android 9 and older
+				// may do. It lets Wi-Fi save power, which playing does not mind (Recorder has
+				// a lock of its own that does not).
+				lock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL, TAG);
+				lock.setReferenceCounted(false);
 			} catch (RuntimeException e) {
 				android.util.Log.w(TAG, "No Wi-Fi lock on this device: " + e);
 			}
@@ -119,54 +114,40 @@ public class ConnectivityReceiver extends BroadcastReceiver {
 		mContext.unregisterReceiver(this);
 	}
 
-	/**
-	 * Increase the number of things using the network. Acquire a Wi-Fi lock
-	 * if necessary.
-	 */
-	public void incRef() {
+	/** Whether something is received now: only then is Wi-Fi kept on. */
+	public void setInUse(boolean inUse) {
 		synchronized (mLock) {
-			mNetworkRef  += 1;
-
-			acquireWifiLockIfNecessaryLocked();
+			mInUse = inUse;
+			holdOrRelease();
 		}
 	}
 
-	/**
-	 * Decrease the number of things using the network. Release the Wi-Fi lock
-	 * if necessary.
-	 */
-	public void decRef() {
-		synchronized (mLock) {
-			mNetworkRef -= 1;
-
-			releaseWifiLockIfNecessaryLocked();
-		}
-	}
-
-	/**
-	 * @param mLockingWifi
-	 */
+	/** The setting "Keep Wi-Fi active". */
 	public void setWantWifiLock(boolean lockingWifi) {
 		synchronized (mLock) {
 			mLockingWifi = lockingWifi;
+			holdOrRelease();
+		}
+	}
 
-			if (mLockingWifi) {
-				acquireWifiLockIfNecessaryLocked();
+	/** @return whether Wi-Fi is kept on now */
+	public boolean holdsWifiLock() {
+		return mWifiLock != null && mWifiLock.isHeld();
+	}
+
+	private void holdOrRelease() {
+		if (mWifiLock == null || (mInUse && mLockingWifi) == mWifiLock.isHeld()) {
+			return;
+		}
+		try {
+			if (mInUse && mLockingWifi) {
+				mWifiLock.acquire();
 			} else {
-				releaseWifiLockIfNecessaryLocked();
+				mWifiLock.release();
 			}
-		}
-	}
-
-	private void acquireWifiLockIfNecessaryLocked() {
-		if (mWifiLock != null && mLockingWifi && mNetworkRef > 0 && !mWifiLock.isHeld()) {
-			mWifiLock.acquire();
-		}
-	}
-
-	private void releaseWifiLockIfNecessaryLocked() {
-		if (mWifiLock != null && mNetworkRef == 0 && mWifiLock.isHeld()) {
-			mWifiLock.release();
+		} catch (RuntimeException e) {
+			// the system has only so many of these locks for each app
+			Log.w(TAG, "Wi-Fi lock: " + e);
 		}
 	}
 

@@ -381,7 +381,9 @@ public final class PlayerExtras {
         if (service == null) {
             return;
         }
+        boolean behind;
         try {
+            behind = service.canShift() && service.shiftBehind() >= ShiftBar.LIVE_WITHIN;
             service.startRecording();
         } catch (RemoteException | RuntimeException e) {
             Log.w(TAG, "could not start the recording", e);
@@ -390,6 +392,11 @@ public final class PlayerExtras {
         if (mResult != null) {
             mResult.cancel(); // about an earlier try, perhaps of another station
             mResult = null;
+        }
+        if (behind) {
+            // the recorder has a connection of its own, and gets what is on the air now
+            mResult = Toast.makeText(mActivity, R.string.shift_records_live, Toast.LENGTH_LONG);
+            mResult.show();
         }
         // the recording is running already: nobody has to answer first
         BackgroundPermission.askWithRecording(mActivity);

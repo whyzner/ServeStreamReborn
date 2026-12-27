@@ -326,6 +326,7 @@ public class AlarmKlaxon extends Service implements ServiceConnection,
             try {
             	if (MusicUtils.sService.isPlaying()) {
             		MusicUtils.sService.pause();
+            		MusicUtils.sService.letGo(); // the station of an alarm is not kept for later
             	}
 			} catch (Exception e) {
 				e.printStackTrace();

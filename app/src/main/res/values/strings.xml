@@ -360,4 +360,14 @@
     <string name="recording_no_usb">The USB drive could not be used, so it was saved to the internal storage.</string>
     <string name="recording_usb_pick">Open the USB drive in the next screen and allow its use.</string>
     <string name="recording_usb_wrong">That folder is not on the USB drive.</string>
+    <string name="pref_timeshift_title">Time shift</string>
+    <string name="pref_timeshift_summary">Go back up to 30 minutes in a broadcast, and go on where you paused. The broadcast is still received while it is paused.</string>
+    <string name="shift_back_to_live">Back to live</string>
+    <string name="shift_receiving">Paused, still receiving</string>
+    <string name="shift_records_live">This records what is on the air now, not what you are hearing.</string>
+    <string name="shift_keep_title">Keep receiving while the screen is off?</string>
+    <string name="shift_keep_why">This phone stops apps that make no sound while the screen is off. What is on the air while you pause is then missing.</string>
+    <string name="shift_keep_how_vivo">In the next screen, tap “Battery”, then “Background power control” at the bottom, and choose “Allow background power usage”. Then the app keeps receiving.</string>
+    <string name="shift_keep_done">The broadcast is now received while the screen is off, too.</string>
+    <string name="shift_keep_not_done">Not allowed yet. What is on the air while you pause may be missing when the screen is off.</string>
 </resources>

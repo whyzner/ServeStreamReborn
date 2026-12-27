@@ -100,6 +100,26 @@ public class ShoutCastRetrieverTask {
 		}
 	}
 	
+	/** What a station says is on ("artist - title", or just a text), or null when it says nothing. */
+	public static Metadata song(String streamTitle) {
+		if (streamTitle == null || streamTitle.trim().equals("")) {
+			return null;
+		}
+		String title = "";
+		String artist = streamTitle.trim();
+		int dash = streamTitle.indexOf("-");
+		if (dash != -1) {
+			artist = streamTitle.substring(0, dash).trim();
+			title = streamTitle.substring(dash + 1).trim();
+		}
+		HashMap<String, Object> meta = new HashMap<String, Object>();
+		meta.put(Metadata.METADATA_KEY_TITLE, title);
+		meta.put(Metadata.METADATA_KEY_ARTIST, artist);
+		Metadata metadata = new Metadata();
+		metadata.parse(meta);
+		return metadata;
+	}
+
 	private class MetadataTask implements Runnable {
 		private boolean mIsCancelled;
 		private AsyncTask.Status mStatus;
@@ -169,8 +189,6 @@ public class ShoutCastRetrieverTask {
 		}
 		
 		private Metadata parseMetadata(String icyMetadata) {		
-			String title = null;
-			String artist = null;
 			Metadata metadata = null;
 			
 			if (icyMetadata == null) {
@@ -200,32 +218,7 @@ public class ShoutCastRetrieverTask {
 				}	
 			}
 			
-			// check if the stream title contain a "-" character. This is usually done
-			// to indicate "artist - title". If not, don't try to parse up the string
-			// just store it
-			if (streamTitle.indexOf("-") != -1) {
-				artist = streamTitle.substring(0, streamTitle.indexOf("-")).trim();
-				title = streamTitle.substring(streamTitle.indexOf("-") + 1).trim();
-			} else {
-				artist = streamTitle.trim();
-				title = "";
-			}
-			
-			// if we didn't obtain at least the title and artist then don't store
-			// the metadata since it's pretty useless
-			if (title != null && 
-					artist != null) {
-			
-				HashMap<String, Object> meta = new HashMap<String, Object>();
-				meta.put(Metadata.METADATA_KEY_TITLE, title);
-				meta.put(Metadata.METADATA_KEY_ARTIST, artist);
-				
-				// Form an array specifying which columns to return. 
-				metadata = new Metadata();
-				metadata.parse(meta);
-			}
-			
-			return metadata;
+			return song(streamTitle);
 		}
 		
 		private synchronized boolean isCancelled() {

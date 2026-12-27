@@ -65,4 +65,11 @@ interface IMediaPlaybackService
     void stopRecording();
     boolean isRecording();
     long getRecordingStart();
+    // time shift: how far the listener is behind the broadcast, and could be, in milliseconds
+    boolean canShift();
+    long shiftBehind();
+    long shiftLimit();
+    void shiftTo(long ms);
+    // what is paused is not kept any longer
+    void letGo();
 }

@@ -44,14 +44,19 @@
 #define SR_OVERLAP_USEC   (600 * 1000000LL) /* how far back an HLS playlist may start after a break */
 #define SR_CATCH_UP_USEC  (20 * 1000000LL)  /* how long skipping what is in the file already may take */
 #define SR_HEARD          2048              /* packets to compare with after a break, 40 s or more */
+#define SR_DOUBTFUL       8                 /* how many may come before it is clear whether they are new */
+#define SR_PROBE          8192              /* bytes to look at for the first whole frame */
 
 struct SRContext {
     /* the connection; opened again after a break */
     AVFormatContext *ic;
+    int (*io_open)(AVFormatContext *, AVIOContext **, const char *, int, AVDictionary **);
+    int aligned;            /* see sr_io_open() */
     int stream;             /* the audio stream that is recorded */
     int started;            /* the first packet came */
     int64_t first_ts;       /* its timestamp, */
     int64_t first_at;       /* and when that was */
+    int same_start;         /* the connection before this one began with the same timestamp */
     int64_t offset;         /* from the timestamps of the stream to those of the file */
     int live;               /* see sr_is_live() */
 
@@ -64,6 +69,7 @@ struct SRContext {
     int fd;
     int header;             /* written: the file needs its trailer */
     int write_error;        /* first error of write(), an AVERROR code */
+    int unfit;              /* packets in a row that the muxer did not take */
     int64_t next;           /* where the next packet belongs */
     int64_t last;           /* the last timestamp that was written */
 
@@ -217,6 +223,61 @@ static int sr_fits(const SRContext *c, const AVCodecParameters *par)
             old->extradata + old_from, old->extradata_size - old_from);
 }
 
+/* The length of the AAC frame that begins here, 0 when none does. */
+static int sr_adts(const uint8_t *d)
+{
+    const int n = (d[3] & 3) << 11 | d[4] << 3 | d[5] >> 5;
+    return d[0] == 0xFF && (d[1] & 0xF6) == 0xF0 && (d[2] >> 2 & 15) < 13 && n > 7 ? n : 0;
+}
+
+/* Goes to the first AAC frame that has others right behind it, among what is in the buffer. */
+static void sr_to_first_frame(AVIOContext *pb)
+{
+    const uint8_t *const d = pb->buf_ptr;
+    const int64_t end = pb->buf_end - pb->buf_ptr;
+    int64_t i, at;
+    int frames, n;
+
+    for (i = 0; i + 7 <= end; i++) {
+        for (frames = 0, at = i; frames < 4 && at + 7 <= end; frames++, at += n) {
+            n = sr_adts(d + at);
+            /* the kind of sound does not change from one frame to the next */
+            if (!n || d[at + 1] != d[i + 1] || d[at + 2] != d[i + 2] || ((d[at + 3] ^ d[i + 3]) & 0xC0)) {
+                frames = 0;
+                break;
+            }
+        }
+        if (frames >= 2) {
+            avio_skip(pb, i);
+            return;
+        }
+    }
+}
+
+/*
+ * A radio server begins in the middle of a frame. For AAC FFmpeg takes the first
+ * bytes there that look like a header for one, once in fourteen times wrongly or
+ * more often, and then loses its place: damaged frames would go into the file. So
+ * the first thing that is opened, the stream itself, begins with a whole frame. The
+ * segments of HLS, which come later, do that anyway.
+ */
+static int sr_io_open(AVFormatContext *s, AVIOContext **pb, const char *url, int flags, AVDictionary **options)
+{
+    SRContext *c = s->opaque;
+    const int ret = c->io_open(s, pb, url, flags, options);
+
+    if (ret >= 0 && !c->aligned) {
+        const AVInputFormat *format = NULL;
+        c->aligned = 1;
+        av_probe_input_buffer2(*pb, &format, url, NULL, 0, SR_PROBE); /* puts back what it read */
+        if (format && !strcmp(format->name, "aac")) {
+            sr_to_first_frame(*pb);
+            s->iformat = format; /* looking once more would lose what was skipped at another place */
+        }
+    }
+    return ret;
+}
+
 int sr_open(SRContext *c, const char *url, const char *user_agent)
 {
     AVDictionary *options = NULL;
@@ -258,6 +319,10 @@ int sr_open(SRContext *c, const char *url, const char *user_agent)
     /* lets sr_stop() end a connect or a read that is waiting for the network */
     c->ic->interrupt_callback.callback = sr_interrupt;
     c->ic->interrupt_callback.opaque = c;
+    c->ic->opaque = c;
+    c->io_open = c->ic->io_open;
+    c->ic->io_open = sr_io_open;
+    c->aligned = 0;
 
     ret = avformat_open_input(&c->ic, url, NULL, &options); /* frees c->ic when it fails */
     av_dict_free(&options);
@@ -570,32 +635,144 @@ static int sr_looks_live(const SRContext *c, int64_t took_ms, int64_t got_ms)
     return radio || (took_ms >= 20000 && got_ms <= took_ms + 60000);
 }
 
+static uint32_t sr_sum(const AVPacket *pkt)
+{
+    return av_crc(av_crc_get_table(AV_CRC_32_IEEE), 0, pkt->data, (size_t) pkt->size);
+}
+
+/*
+ * After a break: whether nothing tells yet if this packet is new. A radio server
+ * begins anywhere, also in the middle of a frame, and what is read then may look
+ * like a packet without being one. When known ones follow, it was that; when
+ * several like it come, the broadcast went on without us.
+ */
+static int sr_doubts(const SRContext *c, const AVPacket *pkt)
+{
+    uint32_t sum;
+    int64_t i;
+
+    if (!c->joining || sr_is_hls(c) || (c->echo > 0 && c->echo == c->packets)) {
+        return 0;
+    }
+    sum = sr_sum(pkt);
+    for (i = FFMAX(c->packets - SR_HEARD, 0); i < c->packets; i++) {
+        if (c->heard[i % SR_HEARD] == sum) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* A packet that came at this time, into the file unless it is there already. 0, or an error that ends the recording. */
+static int sr_put(SRContext *c, AVPacket *pkt, int64_t now)
+{
+    const AVStream *in = c->ic->streams[c->stream], *out = c->oc->streams[0];
+    const int64_t one_second = av_rescale_q(1, (AVRational) { 1, 1 }, out->time_base);
+    const uint32_t sum = sr_sum(pkt);
+    int64_t ts = pkt->dts != AV_NOPTS_VALUE ? pkt->dts : pkt->pts, t, duration;
+    int ret;
+
+    if (!c->started) {
+        /* a server that counts from the start of each connection says nothing about the broadcast */
+        c->same_start = ts == c->first_ts && now - c->first_at > 30 * 1000000LL;
+        c->first_ts = ts;
+        c->first_at = now;
+        c->started = 1;
+        c->offset = AV_NOPTS_VALUE;
+    }
+    if (c->joining && !sr_join(c, in, ts, FFMAX(pkt->duration, 0), sum, c->same_start, now)) {
+        av_packet_unref(pkt);
+        return 0;
+    }
+    c->heard[c->packets++ % SR_HEARD] = sum;
+    t = sr_skipped(c, in, ts, now);
+    if (t > 0) {
+        atomic_fetch_add(&c->gap_us, t);
+        c->offset = AV_NOPTS_VALUE;
+    }
+
+    /*
+     * The file starts at zero and its timestamps only go up, whatever the
+     * broadcast does: live streams start anywhere, some carry no
+     * timestamps at all, and a reconnect or an HLS playlist that wraps
+     * around jumps backwards or far ahead.
+     */
+    duration = pkt->duration > 0
+            ? av_rescale_q(pkt->duration, in->time_base, out->time_base) : 0;
+    c->source_end = ts != AV_NOPTS_VALUE ? ts + FFMAX(pkt->duration, 0) : AV_NOPTS_VALUE;
+    c->source_base = in->time_base;
+    if (ts == AV_NOPTS_VALUE) {
+        t = c->next;
+    } else {
+        ts = av_rescale_q(ts, in->time_base, out->time_base);
+        if (c->offset == AV_NOPTS_VALUE) {
+            c->offset = c->next - ts;
+        }
+        t = ts + c->offset;
+        if (t < c->next - one_second || t > c->next + 10 * one_second) {
+            c->offset = c->next - ts;
+            t = c->next;
+        }
+    }
+    if (c->last != AV_NOPTS_VALUE && t <= c->last) {
+        t = c->last + 1;
+    }
+    c->last = t;
+    c->next = t + duration;
+
+    pkt->pts = pkt->dts = t;
+    pkt->duration = duration;
+    pkt->stream_index = 0;
+    pkt->pos = -1;
+
+    ret = av_write_frame(c->oc, pkt);
+    av_packet_unref(pkt);
+    if (ret < 0 && !c->write_error) {
+        /* a damaged packet is left out; when none of them fits, opening the stream again does not help */
+        if (++c->unfit < 100) {
+            return 0;
+        }
+        c->write_error = ret;
+    }
+    if (c->write_error) {
+        return c->write_error;
+    }
+    c->unfit = 0;
+    c->heard_at = now;
+    t = av_rescale_q(c->next, out->time_base, AV_TIME_BASE_Q);
+    c->lead = FFMAX(c->lead, t - (now - c->begun_at));
+    atomic_store(&c->media_ms, t / 1000);
+    return 0;
+}
+
 int sr_copy(SRContext *c)
 {
-    AVPacket *pkt;
-    AVStream *in, *out;
-    const AVCRC *table = av_crc_get_table(AV_CRC_32_IEEE);
-    uint32_t sum;
-    int ret, same_start = 0, unfit = 0;
-    int64_t one_second, last_flush, since, before;
+    /*
+     * A connection that breaks off does so in the middle of a packet, and what
+     * came of it looks like a whole one. So each waits until the next has come;
+     * the last one of a broadcast is dropped, the next connection brings it again.
+     */
+    AVPacket *pkt, *waiting, *doubtful[SR_DOUBTFUL] = { NULL };
+    int64_t came = 0, waited = 0, doubtful_came[SR_DOUBTFUL]; /* when that was */
+    int64_t last_flush, since, before;
+    int ret, i, in_doubt = 0;
 
     if (!c || !c->ic || c->stream < 0 || !c->header) {
         return AVERROR(EINVAL);
     }
     pkt = av_packet_alloc();
-    if (!pkt) {
-        return AVERROR(ENOMEM);
+    waiting = av_packet_alloc();
+    for (i = 0; i < SR_DOUBTFUL; i++) {
+        doubtful[i] = av_packet_alloc();
+        if (!doubtful[i]) {
+            av_packet_free(&pkt);
+        }
     }
-    in = c->ic->streams[c->stream];
-    out = c->oc->streams[0];
-    one_second = av_rescale_q(1, (AVRational) { 1, 1 }, out->time_base);
     since = last_flush = c->joining_since = sr_now();
     c->echo = 0;
     before = atomic_load(&c->media_ms);
 
-    for (;;) {
-        int64_t ts, t, duration, now;
-
+    for (ret = pkt && waiting ? 0 : AVERROR(ENOMEM); ret >= 0; ) {
         if (atomic_load(&c->stop)) {
             ret = SR_STOPPED;
             break;
@@ -603,6 +780,7 @@ int sr_copy(SRContext *c)
         ret = av_read_frame(c->ic, pkt);
         if (ret == AVERROR(EAGAIN)) {
             av_usleep(10000);
+            ret = 0;
             continue;
         }
         if (ret < 0) {
@@ -624,98 +802,54 @@ int sr_copy(SRContext *c)
             continue;
         }
 
-        now = sr_now();
-        ts = pkt->dts != AV_NOPTS_VALUE ? pkt->dts : pkt->pts;
-        if (!c->started) {
-            /* a server that counts from the start of each connection says nothing about the broadcast */
-            same_start = ts == c->first_ts && now - c->first_at > 30 * 1000000LL;
-            c->first_ts = ts;
-            c->first_at = now;
-            c->started = 1;
-            c->offset = AV_NOPTS_VALUE;
+        FFSWAP(AVPacket *, pkt, waiting);
+        came = waited;
+        waited = sr_now();
+        if (!pkt->size) {
+            continue; /* the first one */
         }
-        sum = av_crc(table, 0, pkt->data, (size_t) pkt->size);
-        if (c->joining && !sr_join(c, in, ts, FFMAX(pkt->duration, 0), sum, same_start, now)) {
-            av_packet_unref(pkt);
-            continue;
-        }
-        c->heard[c->packets++ % SR_HEARD] = sum;
-        t = sr_skipped(c, in, ts, now);
-        if (t > 0) {
-            atomic_fetch_add(&c->gap_us, t);
-            c->offset = AV_NOPTS_VALUE;
-        }
-
-        /*
-         * The file starts at zero and its timestamps only go up, whatever the
-         * broadcast does: live streams start anywhere, some carry no
-         * timestamps at all, and a reconnect or an HLS playlist that wraps
-         * around jumps backwards or far ahead.
-         */
-        duration = pkt->duration > 0
-                ? av_rescale_q(pkt->duration, in->time_base, out->time_base) : 0;
-        c->source_end = ts != AV_NOPTS_VALUE ? ts + FFMAX(pkt->duration, 0) : AV_NOPTS_VALUE;
-        c->source_base = in->time_base;
-        if (ts == AV_NOPTS_VALUE) {
-            t = c->next;
-        } else {
-            ts = av_rescale_q(ts, in->time_base, out->time_base);
-            if (c->offset == AV_NOPTS_VALUE) {
-                c->offset = c->next - ts;
-            }
-            t = ts + c->offset;
-            if (t < c->next - one_second || t > c->next + 10 * one_second) {
-                c->offset = c->next - ts;
-                t = c->next;
-            }
-        }
-        if (c->last != AV_NOPTS_VALUE && t <= c->last) {
-            t = c->last + 1;
-        }
-        c->last = t;
-        c->next = t + duration;
-
-        pkt->pts = pkt->dts = t;
-        pkt->duration = duration;
-        pkt->stream_index = 0;
-        pkt->pos = -1;
-
-        ret = av_write_frame(c->oc, pkt);
-        av_packet_unref(pkt);
-        if (ret < 0 && !c->write_error) {
-            /* a damaged packet is left out; when none of them fits, opening the stream again does not help */
-            if (++unfit < 100) {
+        if (sr_doubts(c, pkt)) {
+            if (in_doubt < SR_DOUBTFUL) {
+                av_packet_move_ref(doubtful[in_doubt], pkt);
+                doubtful_came[in_doubt++] = came;
                 continue;
             }
-            c->write_error = ret;
-        }
-        if (c->write_error) {
-            ret = c->write_error;
-            break;
-        }
-        unfit = 0;
-        c->heard_at = now;
-        t = av_rescale_q(c->next, out->time_base, AV_TIME_BASE_Q);
-        c->lead = FFMAX(c->lead, t - (now - c->begun_at));
-        atomic_store(&c->media_ms, t / 1000);
-
-        if (now - last_flush >= SR_FLUSH_USEC) {
-            last_flush = now;
-            ret = sr_flush(c);
-            if (ret < 0) {
-                break;
+            /* so many are no junk, but the first one may be, and nobody misses it beside a gap */
+            for (i = 1; i < in_doubt && ret >= 0; i++) {
+                ret = sr_put(c, doubtful[i], doubtful_came[i]);
             }
         }
+        for (i = 0; i < in_doubt; i++) {
+            av_packet_unref(doubtful[i]);
+        }
+        in_doubt = 0;
+        if (ret >= 0) {
+            ret = sr_put(c, pkt, came);
+        }
+        if (ret >= 0 && waited - last_flush >= SR_FLUSH_USEC) {
+            last_flush = waited;
+            ret = sr_flush(c);
+        }
     }
-    av_packet_free(&pkt);
-    if (!c->write_error) {
-        sr_flush(c); /* nothing is held back while the connection is away */
-    }
-    sr_settle(c);
     c->live = sr_looks_live(c, (sr_now() - since) / 1000, atomic_load(&c->media_ms) - before);
     if (ret == AVERROR(EIO) && !c->live && !(c->ic->duration > 0)) {
         ret = SR_ENDED; /* how a file ends that came without its length */
     }
+    if (waiting && waiting->size && (ret == SR_STOPPED || (ret == SR_ENDED && !c->live))) {
+        const int error = sr_put(c, waiting, waited); /* nothing broke it off */
+        if (error < 0) {
+            ret = error;
+        }
+    }
+    av_packet_free(&pkt);
+    av_packet_free(&waiting);
+    for (i = 0; i < SR_DOUBTFUL; i++) {
+        av_packet_free(&doubtful[i]);
+    }
+    if (!c->write_error) {
+        sr_flush(c); /* nothing is held back while the connection is away */
+    }
+    sr_settle(c);
     return ret >= 0 && c->write_error ? c->write_error : ret;
 }
 

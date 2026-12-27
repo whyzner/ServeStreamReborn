@@ -122,6 +122,12 @@
 			android:summary="@string/pref_retrieveshoutcastmetadata_summary"
 			android:defaultValue="false" />
 
+		<CheckBoxPreference
+			android:key="timeshift"
+			android:title="@string/pref_timeshift_title"
+			android:summary="@string/pref_timeshift_summary"
+			android:defaultValue="false" />
+
 		<net.sourceforge.servestream.preference.ValueBoxListPreference
 			android:key="recording_storage"
 			android:title="@string/pref_recording_storage_title"

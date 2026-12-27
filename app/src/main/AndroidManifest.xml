@@ -45,7 +45,7 @@
 	</queries>
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-	<!-- a recording that goes on while the player is paused -->
+	<!-- a recording, or a broadcast that is kept, while the player is paused -->
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 	<!-- to ask whether the app may run in the background: some phones (vivo) stop it in the middle of a recording -->
 	<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -373,7 +373,7 @@
 			android:description="@string/media_service_desc">
 			<property
 			    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-			    android:value="Records the internet radio broadcast the listener chose, from the Record button until Stop recording. The recording goes on while the player is paused or another app plays." />
+			    android:value="Records the internet radio broadcast the listener chose, from the Record button until Stop recording. The recording goes on while the player is paused or another app plays. With the time shift setting on, a paused broadcast is received for up to 30 minutes, until Play or Stop, so that it goes on where the listener paused." />
 			<!-- Android Auto / media browsers: saved stations and playback controls -->
 			<intent-filter>
 				<action android:name="android.media.browse.MediaBrowserService" />

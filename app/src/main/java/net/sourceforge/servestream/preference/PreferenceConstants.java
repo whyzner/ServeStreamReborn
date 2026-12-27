@@ -34,6 +34,8 @@ public final class PreferenceConstants {
 	public static final String PAUSE_ON_FOCUS_LOSS = "pauseonfocusloss";
 	public static final String WAKELOCK = "wakelock";
 	public static final String WIFI_LOCK = "wifilock";
+	/** Keep the last half hour of a broadcast, so that one can go back in it. */
+	public static final String TIME_SHIFT = "timeshift";
 	public static final String HEADPHONE_PAUSE = "headphonepause";
 	public static final String RETRIEVE_METADATA = "retrievemetadata";
 	public static final String RETRIEVE_ALBUM_ART = "retrievealbumart";

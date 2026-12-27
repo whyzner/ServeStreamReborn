@@ -332,4 +332,14 @@
     <string name="recording_no_usb">Das USB-Laufwerk war nicht nutzbar, daher im internen Speicher gespeichert.</string>
     <string name="recording_usb_pick">Bitte im nächsten Bildschirm das USB-Laufwerk öffnen und die Nutzung erlauben.</string>
     <string name="recording_usb_wrong">Dieser Ordner liegt nicht auf dem USB-Laufwerk.</string>
+    <string name="pref_timeshift_title">Zeitversetzt hören</string>
+    <string name="pref_timeshift_summary">In einer Sendung bis zu 30 Minuten zurückgehen und nach einer Pause an derselben Stelle weiterhören. Während der Pause wird die Sendung weiter empfangen.</string>
+    <string name="shift_back_to_live">Zurück zu Live</string>
+    <string name="shift_receiving">Pausiert, wird weiter empfangen</string>
+    <string name="shift_records_live">Aufgenommen wird, was gerade gesendet wird, nicht, was du gerade hörst.</string>
+    <string name="shift_keep_title">Bei ausgeschaltetem Bildschirm weiter empfangen?</string>
+    <string name="shift_keep_why">Dieses Telefon hält Apps an, die bei ausgeschaltetem Bildschirm keinen Ton ausgeben. Dann fehlt, was während der Pause gesendet wird.</string>
+    <string name="shift_keep_how_vivo">Tippe auf der nächsten Seite auf „Akku“, dann ganz unten auf die Steuerung des Stromverbrauchs im Hintergrund, und wähle die Option, die ihn erlaubt. Dann wird die Sendung weiter empfangen.</string>
+    <string name="shift_keep_done">Die Sendung wird jetzt auch bei ausgeschaltetem Bildschirm weiter empfangen.</string>
+    <string name="shift_keep_not_done">Noch nicht erlaubt. Bei ausgeschaltetem Bildschirm kann fehlen, was während der Pause gesendet wird.</string>
 </resources>

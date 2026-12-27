@@ -303,4 +303,14 @@
     <string name="recording_no_usb">USB기억기를 쓸수 없어 내부기억기에 보관하였습니다.</string>
     <string name="recording_usb_pick">다음 화면에서 USB기억기를 열고 사용을 허용하십시오.</string>
     <string name="recording_usb_wrong">USB기억기에 있는 등록부가 아닙니다.</string>
+    <string name="pref_timeshift_title">되돌려듣기</string>
+    <string name="pref_timeshift_summary">듣던 방송을 30분전까지 되돌려 듣고, 일시정지하면 멈춘 곳부터 이어듣습니다. 일시정지한 동안에도 방송을 계속 받습니다.</string>
+    <string name="shift_back_to_live">실시간으로 돌아가기</string>
+    <string name="shift_receiving">일시정지, 방송은 계속 받는중</string>
+    <string name="shift_records_live">지금 듣는 부분이 아니라 현재 방송되는 부분부터 록음합니다.</string>
+    <string name="shift_keep_title">화면이 꺼져도 방송을 계속 받겠습니까?</string>
+    <string name="shift_keep_why">이 손전화기는 화면이 꺼지고 소리가 나지 않으면 응용프로그람을 멈춥니다. 일시정지한 동안의 방송은 받지 못합니다.</string>
+    <string name="shift_keep_how_vivo">다음 화면에서 《배터리》(전지)를 누르고, 맨아래의 《백그라운드 전력 제어》(배경전력조종)에 들어가 《백그라운드 전력 사용 허용》을 고르십시오. 그러면 방송을 계속 받습니다.</string>
+    <string name="shift_keep_done">이제는 화면이 꺼져도 방송을 계속 받습니다.</string>
+    <string name="shift_keep_not_done">아직 허용되지 않았습니다. 화면이 꺼지면 일시정지한 동안의 방송이 빠질수 있습니다.</string>
 </resources>
