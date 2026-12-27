@@ -84,6 +84,8 @@ T = [
     ('shift: jumps while paused', 'ice/full.mp3', 'full.mp3', 18, [], (2, 0.03, 9, 6.2), ['8 pause', '9 shift=6', '10 shift=9', '11 shift=8', '14 resume'], 48000, 1, 60),
     ('shift: the window slides', 'ice/full.mp3', 'full.mp3', 40, [], (2, 0.03, 10.6, 0.1), ['25 shift=10'], 48000, 1, 10),
     ('shift: little memory', 'ice/full.flac', 'full.flac', 40, [], (2, 0.03, 15.5, 0.1), ['25 shift=20'], 48000, 1, 60, 1500000),
+    ('shift: live, and the station jumps ahead', 'hls/fmp4', 'full.aac', 52, ['-1 late=6', '38 late=0'], WHOLE, [], 48000, 1, 60),
+    ('shift: back to live, and it jumps ahead', 'hls/ts', 'full.aac', 40, ['-1 late=6', '26 late=0'], (3, 7.5, 7.5, 0.1), ['8 shift=5', '16 shift=0'], 48000, 1, 60),
     ('shift: a file goes on after a pause', 'file/full.mp3', 'full.mp3', 12, [], (2, 0.03, 0.03, 2.2), ['4 pause', '6 resume'], 48000, 1, 60),
 
     ('no such page', 'code/404', None, 6, [], None),
@@ -92,6 +94,8 @@ T = [
 ]
 SAYS = {
     'shift: paused longer than is kept': r'not receiving', 'shift: the window slides': r'of 1[01]\.',  # what the program has to say, beyond the sound
+    'shift: live, and the station jumps ahead': r'(?m)^ *49\.\d+ .*(, 0\.\d s behind|behind 0\.\d )',
+    'shift: back to live, and it jumps ahead': r'(?m)^ *37\.\d+ .*(, 0\.\d s behind|behind 0\.\d )',
     'no such page': r'failed: not found', 'denied': r'failed: denied', 'web page': r'failed: not sound',
     'titles': r'title: 첫 번째 노래 - 가수[\s\S]*title: |title: [\s\S]*첫 번째', 'file, played to its end': r'\bended\b',
     'HLS broadcast ends': r'\bended\b', 'MP3 away 15 s': r'reconnecting', '44.1 kHz to 48 kHz': r'at the end: playing',

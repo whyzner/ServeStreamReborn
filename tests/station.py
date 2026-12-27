@@ -16,7 +16,8 @@
 /ctl?...           ttl=S token life; down=S nobody answers for S s; fail=N the next N lists fail;
                    drop=1 cut every stream; stall=S send nothing for S s; pace=X faster or slower
                    than the clock; burst=S; end=1 the HLS broadcast ends; lose=N the next N segments
-                   are gone; swap=<file> /ice/ sends this file from now on; http=CODE for fail"""
+                   are gone; swap=<file> /ice/ sends this file from now on; http=CODE for fail;
+                   late=S the HLS list comes from a server that is S s behind the others"""
 import os
 import secrets
 import socket
@@ -30,7 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT, ROOT = int(sys.argv[1]), sys.argv[2]
 LOG = open(sys.argv[3], 'w', buffering=1)
 T0 = time.time() - 30
-S = dict(ttl=1e9, down=0.0, fail=0, http=503, wave=0, end=0, stall=0.0, pace=1.0, burst=4.0, lose=0, swap='', skew=0.0, skew_at=T0)
+S = dict(ttl=1e9, down=0.0, fail=0, http=503, wave=0, end=0, stall=0.0, pace=1.0, burst=4.0, lose=0, swap='', skew=0.0, skew_at=T0, late=0.0)
 TYPES = dict(mp3='audio/mpeg', mp2='audio/mpeg', aac='audio/aac', ogg='application/ogg', opus='audio/ogg', flac='audio/flac', wma='video/x-ms-asf')
 TITLES = ['첫 번째 노래 - 가수', 'Second song', '세 번째 노래']
 tokens, lock, SEG = {}, threading.Lock(), {}
@@ -149,7 +150,7 @@ class H(BaseHTTPRequestHandler):
             with lock:
                 if S['fail'] > 0:
                     S['fail'] -= 1; return self.text('busy', code=int(S['http']))
-            now = clock()
+            now = clock() - S['late']
             segs = [(i, s) for i, s in enumerate(SEG[kind]) if s[0] + s[1] <= now][-5:]
             b = '#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:%d\n' % segs[0][0]
             if kind == 'fmp4':

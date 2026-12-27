@@ -143,6 +143,7 @@ private:
     int64_t edge_at_ = 0;      /* and when that was; it goes on with the clock */
     int64_t usual_ = 0;        /* how far behind that a listener is who hears it as it comes */
     int64_t settled_at_ = -1;  /* until then that is being found out; -1: nothing was played yet */
+    bool at_live_ = true;      /* he hears it as it comes: never paused and never went back, or came back to live */
     State state_;
     Retry retry_;
     bool hurry_ = false;
