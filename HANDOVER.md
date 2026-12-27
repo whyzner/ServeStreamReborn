@@ -3,15 +3,17 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2026-12-27 Claude: 타임시프트 (브랜치 `feature/timeshift-20261227`)
-- 내용은 CHANGELOG 2.20.x. 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
+- 내용은 CHANGELOG 2.20.9 (정식판, 2026-12-27. 사용자가 19:19에 "바로 정식으로 내자"고 해서 시험판 없이 냄. 실제 폰에서는 아직). 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
 - 엔진(`app/src/main/jni/timeshift/engine`)은 윈도우 브랜치 `windows`의 `src/engine`을 복사한 것(`output_wasapi.cpp`만 뺌). **여기서 고치지 말고** `windows`에서 고쳐 그쪽 시험(`tests/run.py` 63가지, `tests/unit`)을 돌린 다음 다시 복사할 것. 안드로이드에만 있는 것은 `net_sourceforge_servestream_media_TimeShiftEngine.cpp`(JNI)와 자바의 `TimeShiftEngine`, `TimeShiftPlayer`
 - 재생기 고르기는 `MultiPlayer.getTimeShiftPlayer()`. 파일(길이가 있음)과 열리지 않는 방송은 `openWithoutShift()`로 다른 재생기에 넘김. 엔진이 연 뒤에는 끊겨도 엔진이 스스로 다시 열고, 한 시간 동안 안 되면 오류를 냄(그때부터 서비스의 재연결)
 - 서비스: `isKeeping()` = 일시정지했고 이어 들을 것이 있음, `mPlayer.isReceiving()` = 아직 받는 중. 새로 재생을 끝내는 길을 만들면 `letGo()`도 부를 것(안 부르면 30분 동안 계속 받음). 30분이 차고 60초 뒤 `RESTING`, 거기서 30분 뒤 `KEPT_LONG`
 - 재생 시간(`duration()`)은 전처럼 0이라 생방송으로 다루는 코드는 그대로임. 되감기는 `canShift/shiftBehind/shiftLimit/shiftTo`(AIDL)로만 함
 - 화면의 막대는 `activity/ShiftBar` 하나가 맡음 (재생 화면 `MediaPlayerActivity`, 메트로 `MetroNowPlayingFragment`)
 - 기기 검사: `TimeShiftTest`(smoke.sh 목록), 시험이 앱 안에서 돌지 않는 상태의 검사는 smoke.sh의 "Time shift as a listener has it" 부분. `TimeShiftSwitch`는 검사가 아니라 거기서 쓰는 스위치. 실제 방송국 7곳으로 듣는 검사는 `only=realShift`이고, 이름을 적어야만 돔. GitHub 에뮬레이터 검사는 녹음과 타임시프트에 한해 사용자가 허용함
+- 다른 안드로이드 버전에서 돌리기: 워크플로 입력 `versions`에 검사 이름의 패턴을 적으면 Android 5.0~17의 에뮬레이터 12개에서 설치·재생·회전·백그라운드와 함께 돔(`compat.sh`). Android 5의 에뮬레이터에는 SD 카드를 줘야 녹음이 됨. Android 7 전에는 `cmd`가 없고, 없는 명령을 `executeShellCommand`로 부르면 검사가 통째로 끝나 버림. Android 13~15는 앱의 알림이 둘이면 묶는 알림(번호 `Integer.MAX_VALUE`)을 스스로 만듦
+- AudioTrack에 넣는 쪽(`TimeShiftPlayer.Output`)에서 지킬 것: 비운 트랙은 소리를 한꺼번에 가져가므로 `nativeReady()`로 엔진을 기다림. Android 5·6의 `write()`는 일시정지로 깨면 -4를 돌려주는데 오류가 아님. 개발 환경의 AudioTrack 흉내에도 이 두 가지 폰이 있음
 - 소리가 정확한지는 에뮬레이터에서 알 수 없음. 개발 환경에서 `TimeShiftPlayer`를 AudioTrack 흉내와 함께 자바에서 돌려, 나온 소리를 원본과 한 표본씩 비교함(결과는 CHANGELOG). 실제 폰의 AudioTrack으로는 귀로만 확인할 수 있음
-- 아직 안 한 것: 되감은 자리에서 녹음하기(녹음은 따로 접속해서 지금 방송을 받음), 폰의 시계와 방송국의 시계가 조금씩 어긋나는 것을 맞추기(오래 들으면 뒤처진 정도가 하루 몇 초씩 달라질 수 있음)
+- 아직 안 한 것: 되감은 자리에서 녹음하기(녹음은 따로 접속해서 지금 방송을 받음), 폰의 시계와 방송국의 시계가 조금씩 어긋나는 것을 맞추기(오래 들으면 뒤처진 정도가 하루 몇 초씩 달라질 수 있음). Android 5에서 메트로 파노라마의 지금 구역 표시가 밑줄이 아니라 파란 네모로 채워짐(전부터 그랬음. 2026-12-27 캡처에서 봄)
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
 - 내용은 CHANGELOG 2.19.9 (정식판, 2026-12-27). 녹음기는 `app/src/main/jni/recorder`(한 파일을 begin으로 시작하고, 끊기면 open과 copy를 되풀이해 이어 씀), 다시 여는 쪽은 `recorder/Recorder`와 `Retry`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
