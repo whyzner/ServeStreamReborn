@@ -1024,7 +1024,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             	mPrevButton.setRepeatListener(mRewListener, 260);
             	mNextButton.setRepeatListener(mFfwdListener, 260);
 			} else {
-				mProgress.setEnabled(false);
+				if (!showsLive()) {
+					mProgress.setEnabled(false);
+				}
     			mPrevButton.setRepeatListener(null, -1);
     			mNextButton.setRepeatListener(null, -1);
 			}

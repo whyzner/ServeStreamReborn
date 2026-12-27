@@ -475,9 +475,11 @@ public class TimeShiftTest {
         final TextView right = screen.findViewById(rightId);
         final String live = screen.getString(R.string.metro_live);
         final int accent = colour(screen, androidx.appcompat.R.attr.colorPrimary);
+        final int grey = colour(screen, com.google.android.material.R.attr.colorOnSurfaceVariant);
         final Check stands = new Check() {
             public boolean ok() {
-                return bar.isShown() && !bar.isEnabled() && bar.getProgress() == bar.getMax() && right.isShown()
+                return bar.isShown() && bar.getWidth() > 0 && bar.getProgress() == bar.getMax() && right.isShown()
+                        && bar.getThumbTintList() != null && bar.getThumbTintList().getDefaultColor() == grey
                         && live.contentEquals(right.getText()) && right.getCurrentTextColor() == accent
                         && !right.isClickable() && left.getText().toString().matches("\\d+:\\d\\d");
             }
@@ -512,6 +514,7 @@ public class TimeShiftTest {
             await(look + ": the bar of a file", 15000, new Check() {
                 public boolean ok() {
                     return bar.isShown() && bar.isEnabled() && bar.getProgress() < bar.getMax()
+                            && bar.getThumbTintList().getDefaultColor() == accent
                             && right.getText().toString().matches(text) && right.getCurrentTextColor() != accent
                             && (right.getTypeface() == null || !right.getTypeface().isBold());
                 }

@@ -20,11 +20,14 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.RemoteException;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -43,7 +46,7 @@ import net.sourceforge.servestream.utils.MusicUtils;
  * the bar as they always did. Only Metro shows a broadcast like this even when it is not kept, with
  * a bar that cannot be moved: see showLive().
  */
-public final class ShiftBar implements View.OnClickListener, View.OnLayoutChangeListener {
+public final class ShiftBar implements View.OnClickListener, View.OnLayoutChangeListener, View.OnTouchListener {
     /** The phone and the network make up for that much, which nobody hears. */
     static final long LIVE_WITHIN = 3000;
 
@@ -54,6 +57,9 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     private final TextView mLeft;
     private final TextView mRight;
     private final int mAccent;
+    private final int mGrey;
+    private final boolean mMetro = AppearanceSettings.isMetro();
+    private boolean mFixed; // Metro: the bar stays where it is
 
     private IMediaPlaybackService mService;
     private boolean mActive;
@@ -83,14 +89,47 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         if (mBar.getParent() instanceof View) {
             ((View) mBar.getParent()).addOnLayoutChangeListener(this);
         }
-        if (AppearanceSettings.isMetro()) {
-            // grey while there is nowhere to go, as in the other looks (the tint of a style has one colour)
-            context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, v, true);
-            int grey = v.resourceId != 0 ? androidx.core.content.ContextCompat.getColor(context, v.resourceId) : v.data;
-            mBar.setThumbTintList(new ColorStateList(
-                    new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {grey, mAccent}));
-        }
+        context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, v, true);
+        mGrey = v.resourceId != 0 ? androidx.core.content.ContextCompat.getColor(context, v.resourceId) : v.data;
     }
+
+    /**
+     * Whether there is somewhere to go. In the other looks a bar that cannot be moved is switched off,
+     * and Android draws an empty line then. In Metro the line stays full up to LIVE; only its thumb is
+     * grey, and it does not follow a finger, a key or a screen reader.
+     */
+    private void setMovable(boolean movable) {
+        if (!mMetro) {
+            mBar.setEnabled(movable);
+            return;
+        }
+        if (mFixed == movable) {
+            mFixed = !movable;
+            mBar.setThumbTintList(ColorStateList.valueOf(mFixed ? mGrey : mAccent));
+            mBar.setOnTouchListener(mFixed ? this : null);
+            mBar.setFocusable(movable);
+            mBar.setAccessibilityDelegate(mFixed ? FIXED : null);
+        }
+        mBar.setEnabled(true);
+    }
+
+    @Override
+    public boolean onTouch(View v, MotionEvent event) {
+        return true;
+    }
+
+    private static final View.AccessibilityDelegate FIXED = new View.AccessibilityDelegate() {
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            info.setEnabled(false);
+            info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+            info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+            if (Build.VERSION.SDK_INT >= 24) {
+                info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+            }
+        }
+    };
 
     /** Whether what plays comes from the network and has no length. */
     public static boolean isBroadcast(IMediaPlaybackService service) {
@@ -137,7 +176,7 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
             behind = mTarget;
         }
         say(behind, position);
-        mBar.setEnabled(mLimit >= WORTH_IT);
+        setMovable(mLimit >= WORTH_IT);
         if (!mTouching) {
             int most = mBar.getMax();
             mBar.setProgress(behind < LIVE_WITHIN || mLimit <= 0 ? most
@@ -153,14 +192,17 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         }
         dress(true);
         say(0, position);
-        mBar.setEnabled(false);
+        setMovable(false);
         mBar.setProgress(mBar.getMax());
     }
 
-    /** No broadcast: the text at the right is the screen's own again. */
+    /** No broadcast: the bar and the text at the right are the screen's own again. */
     public void showFile() {
         if (!mActive) {
             dress(false);
+            if (mFixed) {
+                setMovable(true);
+            }
         }
     }
 
