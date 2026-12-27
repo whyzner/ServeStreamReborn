@@ -11,6 +11,10 @@ on:
         description: With tests - run only the device tests whose name matches this pattern (for example RecorderTest|AutoBrowse)
         type: string
         default: ''
+      versions:
+        description: With tests - also open and play on older and newer Androids (5.0 to 17), and run the device tests whose name matches this pattern there
+        type: string
+        default: ''
       live_radio:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
@@ -226,38 +230,20 @@ jobs:
 
   compat:
     name: Android API ${{ matrix.api }}${{ matrix.note }} compatibility
-    if: ${{ inputs.tests && inputs.audit }}
+    if: ${{ inputs.tests && (inputs.audit || inputs.versions != '') }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # every Android version from 5.0 to 17; 8.1 has only the plain image;
-        # one more Android 16 with 16 KB memory pages (newer phones)
-        include:
-          - api: 21
-          - api: 22
-          - api: 23
-          - api: 24
-          - api: 25
-          - api: 26
-          - api: 27
-            target: default
-          - api: 28
-          - api: 29
-          - api: 30
-          - api: 31
-          - api: 32
-          - api: 33
-          - api: 34
-          - api: 35
-          - api: 36
-          - api: 36
-            target: google_apis_ps16k
-            note: ' (16 KB pages)'
-          # Android 17's SDK packages are named android-37.0
-          - api: '37.0'
+        # audit: every Android version from 5.0 to 17; 8.1 has only the plain image; one more
+        # Android 16 with 16 KB memory pages (newer phones); Android 17's SDK packages are named
+        # android-37.0. versions: those where something about sound, services or files changed.
+        include: >-
+          ${{ fromJSON(inputs.audit
+          && '[{"api":21},{"api":22},{"api":23},{"api":24},{"api":25},{"api":26},{"api":27,"target":"default"},{"api":28},{"api":29},{"api":30},{"api":31},{"api":32},{"api":33},{"api":34},{"api":35},{"api":36},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]'
+          || '[{"api":21},{"api":23},{"api":24},{"api":26},{"api":28},{"api":29},{"api":31},{"api":33},{"api":34},{"api":35},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]') }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -288,6 +274,8 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/compat.sh net.sourceforge.servestream
+        env:
+          COMPAT_ONLY: ${{ inputs.versions }}
 
   screens:
     name: Screen sizes (phone, tablet, foldable)

@@ -155,7 +155,14 @@ device_tests() {
   if ! { $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1 || { sleep 10; $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1; }; }; then
     fail "device tests: install the test APK" "$(tail -1 /tmp/install-test.log)"; return
   fi
-  lines=$(bash .github/scripts/device_tests.sh "$PKG" 2>&1)
+  # COMPAT_ONLY (a pattern): these tests of the classes it names instead of DevicesTest
+  if [ -n "$COMPAT_ONLY" ]; then
+    lines=$(for class in $(grep -oE '[A-Za-z0-9]+Test' <<< "$COMPAT_ONLY" | sort -u); do
+      bash .github/scripts/device_tests.sh "$PKG" "$class" "$COMPAT_ONLY" 2>&1
+    done)
+  else
+    lines=$(bash .github/scripts/device_tests.sh "$PKG" 2>&1)
+  fi
   echo "$lines"
   while IFS= read -r l; do
     case "$l" in
@@ -203,6 +210,14 @@ $(sed 's/^/        /' <<< "$first")"
 fi
 RESULTS=""
 device_tests
+# screens the tests left behind
+for n in shift_light shift_classic shift_metro_dark shift_pano_metro_light shift_card; do
+  rm -f "/tmp/$n.png"
+  $T adb pull "/sdcard/Download/$n.png" "/tmp/$n.png" >/dev/null 2>&1 && [ -s "/tmp/$n.png" ] || continue
+  out="/tmp/$n.png"
+  if command -v convert >/dev/null 2>&1; then convert "$out" -resize 50% -quality 80 "/tmp/$n.jpg" && out="/tmp/$n.jpg"; fi
+  echo "=====SHOT compat_api${SDK}_$n BEGIN====="; base64 -w 3000 "$out"; echo "=====SHOT compat_api${SDK}_$n END====="
+done
 if [ -n "$RESULTS" ]; then
   summary="$summary
 $(printf '%b' "$RESULTS" | sed '/^$/d')"
