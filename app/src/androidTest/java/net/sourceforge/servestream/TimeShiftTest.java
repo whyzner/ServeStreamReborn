@@ -515,7 +515,7 @@ public class TimeShiftTest {
         assertNotNull("no stop button on the card", stopOn(card));
         String line = foreground();
         assertTrue(line, line.contains("isForeground=true"));
-        if (android.os.Build.VERSION.SDK_INT >= 34) assertTrue(line, line.contains("types=0x40000002"));
+        if (android.os.Build.VERSION.SDK_INT >= 34) assertTrue(line, line.matches(".*types=(0x)?40000002\\b.*"));
         long heard = service.position();
         shell("cmd statusbar expand-notifications");
         shot("shift_card");
@@ -543,7 +543,7 @@ public class TimeShiftTest {
         assertEquals("the station was asked again", asked, station.asked.get());
         assertTrue("a stop button while it plays", stopOn(card()) == null);
         line = foreground();
-        if (android.os.Build.VERSION.SDK_INT >= 34) assertTrue(line, line.contains("types=0x00000002"));
+        if (android.os.Build.VERSION.SDK_INT >= 34) assertTrue(line, line.matches(".*types=(0x)?0*2\\b.*"));
 
         // the stop button of the card: nothing more is received, and the card goes
         press(false);

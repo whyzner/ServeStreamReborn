@@ -1176,7 +1176,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             // the counter can be updated at just the right time
             long remaining = 1000 - (pos % 1000);
             if (mDuration <= 0) {
-                return Math.max(remaining, 20); // a broadcast: only the counter moves
+                // a broadcast: only the counter moves (and the player tells its position every tenth
+                // of a second or so: just before the next second there is no use in asking at once)
+                return Math.max(remaining, 100);
             }
 
             // approximate how often we would need to refresh the slider to
