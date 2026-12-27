@@ -10,4 +10,6 @@ for f in src/engine/{base,address,connection,timeline,session,shelf,ring,decoder
 done; wait
 E="$O/base.o $O/address.o $O/connection.o $O/timeline.o $O/session.o $O/shelf.o $O/ring.o $O/decoder.o $O/player.o"
 L="-L$F/lib -Wl,-rpath,$PWD/$F/lib -lavformat -lavcodec -lswresample -lavutil -lpthread"
-g++ $X $O/play.o $E $L -o $O/play && { [ ! -f $O/unit.o ] || g++ $X $O/unit.o $E $L -o $O/unit; } && echo "built $O"
+g++ $X $O/play.o $E $L -o $O/play && { [ ! -f $O/unit.o ] || g++ $X $O/unit.o $E $L -o $O/unit; } || exit 1
+# the parts of the program that know nothing of Windows
+g++ -std=c++17 -g -O1 -Wall -Wextra $X tests/unit_app.cpp src/app/json.cpp src/app/stations.cpp -o $O/unit_app && echo "built $O"

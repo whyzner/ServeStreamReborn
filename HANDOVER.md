@@ -35,7 +35,9 @@ tests/build.sh address                      # 또는 thread
 export LD_LIBRARY_PATH=$PWD/build/ffmpeg-linux/lib
 build/tests-address/unit
 tests/build_windows.sh x86_64               # 윈도우용 시험 프로그램. tests/wine.sh로 돌림
-python3 tests/run.py build/tests-address/play build/media build/run 8
+build/tests-address/unit_app                # 목록, 백업, JSON (윈도우를 모르는 부분)
+tests/phone.sh <안드로이드 저장소> <android.jar>   # 백업 파일을 앱의 진짜 코드로 확인
+python3 tests/run.py build/tests-address/play build/media build/run 8   # 9300~9900 포트를 씀: 창 시험이 띄운 방송국(9800)이 남아 있으면 첫 시나리오가 실패함
 python3 tests/breaks.py build/tests-address/play build/media build/breaks ice/full.mp3 full.mp3
 ```
 

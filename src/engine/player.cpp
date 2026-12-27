@@ -463,8 +463,11 @@ void Player::feed()
         if (done < total) {
             done += ring_.write(&pcm[done * 2], total - done, pcm_end, rate, run);
             const int late = late_.exchange(0);
-            if (steady_.exchange(true) && late) {
+            if (steady_ && late) {
                 log("held up: %d ms of silence in the middle of the sound", late * 1000 / rate);
+            }
+            if (done < total) {
+                steady_ = true; /* the ring is full: from now on there must always be something in it */
             }
             if (done < total) {
                 bell_->wait(50); /* full: rings when some of it was played */
