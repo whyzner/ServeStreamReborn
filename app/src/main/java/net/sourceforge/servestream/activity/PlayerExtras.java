@@ -32,6 +32,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.widget.Space;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -62,12 +64,16 @@ public final class PlayerExtras {
     private static final String TAG = "PlayerExtras";
     private static final int METRO_RED = 0xFFE51400;
 
+    /** A row of buttons with this tag takes ours, too: a phone on its side has no height for one more row. */
+    private static final String TAKES_OURS = "takes_station_buttons";
+
     /** Android 6 - 9: the storage permission for Music on the internal storage. */
     public static final int REQUEST_RECORDING_PERMISSION = 71;
 
     private final Activity mActivity;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private View mRow;
+    private View[] mJoined; // our buttons in the row of previous / play / next, instead of a row of their own
     private ImageButton mPrevious;
     private ImageButton mNext;
     private ImageButton mRecord;
@@ -135,15 +141,20 @@ public final class PlayerExtras {
             return;
         }
         mRow = LayoutInflater.from(activity).inflate(R.layout.player_extra_row, parent, false);
-        parent.addView(mRow, Math.max(0, Math.min(index, parent.getChildCount())));
         mPrevious = (ImageButton) mRow.findViewById(R.id.prev_station_button);
         mNext = (ImageButton) mRow.findViewById(R.id.next_station_button);
         mRecord = (ImageButton) mRow.findViewById(R.id.record_button);
         mRecordGroup = mRow.findViewById(R.id.record_group);
         mRecordLabel = (TextView) mRow.findViewById(R.id.record_label);
-        if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro() && transport instanceof ViewGroup) {
-            alignWith((ViewGroup) transport);
+        if (transport instanceof LinearLayout && TAKES_OURS.equals(transport.getTag())) {
+            join((LinearLayout) transport);
             labelAfter(time);
+        } else {
+            parent.addView(mRow, Math.max(0, Math.min(index, parent.getChildCount())));
+            if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro() && transport instanceof ViewGroup) {
+                alignWith((ViewGroup) transport);
+                labelAfter(time);
+            }
         }
         mPrevious.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -164,6 +175,17 @@ public final class PlayerExtras {
             }
         });
         showRecordLabel();
+    }
+
+    /** Record and the previous station go to the left end of the row, the next station to the right; play stays in the middle. */
+    private void join(LinearLayout transport) {
+        mJoined = new View[] {mRecordGroup, (View) mPrevious.getParent(), (View) mNext.getParent(), new Space(mActivity)};
+        ((ViewGroup) mRow).removeAllViews();
+        for (int i = 0; i < mJoined.length; i++) {
+            mJoined[i].setVisibility(View.GONE); // until there is something for them, see update()
+            transport.addView(mJoined[i], i < 2 ? i : transport.getChildCount(),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        }
     }
 
     /**
@@ -205,13 +227,22 @@ public final class PlayerExtras {
     }
 
     private void labelAfter(View time) {
-        if (!(time instanceof TextView) || !(time.getParent() instanceof LinearLayout)) {
+        if (!(time instanceof TextView)
+                || !(time.getParent() instanceof LinearLayout || time.getParent() instanceof RelativeLayout)) {
             return;
         }
-        LinearLayout line = (LinearLayout) time.getParent();
+        ViewGroup line = (ViewGroup) time.getParent();
         ((ViewGroup) mRecordGroup).removeView(mRecordLabel);
-        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ViewGroup.MarginLayoutParams at;
+        if (line instanceof RelativeLayout) {
+            RelativeLayout.LayoutParams beside = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            beside.addRule(RelativeLayout.END_OF, time.getId());
+            beside.addRule(RelativeLayout.ALIGN_BASELINE, time.getId());
+            at = beside;
+        } else {
+            at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         at.setMarginStart(Math.round(14 * mActivity.getResources().getDisplayMetrics().density));
         line.addView(mRecordLabel, line.indexOfChild(time) + 1, at);
         mRecordLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ((TextView) time).getTextSize());
@@ -299,7 +330,15 @@ public final class PlayerExtras {
         mNext.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
         mRecordGroup.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
         mRecordLabel.setVisibility((mMetroLabel ? recording : record) ? View.VISIBLE : View.GONE);
-        mRow.setVisibility(stations || record ? View.VISIBLE : View.GONE);
+        int row = stations || record ? View.VISIBLE : View.GONE;
+        if (mJoined == null) {
+            mRow.setVisibility(row);
+        } else if (row == View.GONE) {
+            mRecordGroup.setVisibility(row); // (else it keeps its place in the row)
+        }
+        for (int i = 1; mJoined != null && i < mJoined.length; i++) {
+            mJoined[i].setVisibility(row);
+        }
         showRecordLabel();
         mHandler.removeCallbacks(mTick);
         if (recording && mStarted) {

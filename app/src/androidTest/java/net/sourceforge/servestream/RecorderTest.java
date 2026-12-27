@@ -660,6 +660,80 @@ public class RecorderTest {
         }
     }
 
+    /** Nothing of it is cut off, neither by the edge of the screen nor by what is around it. */
+    private static void whole(String look, Activity screen, int... ids) {
+        for (int id : ids) {
+            android.view.View v = screen.findViewById(id);
+            android.graphics.Rect seen = new android.graphics.Rect();
+            boolean there = v.isShown() && v.getWidth() > 0 && v.getGlobalVisibleRect(seen);
+            assertTrue(look + ": of " + screen.getResources().getResourceEntryName(id) + " (" + v.getWidth() + "x" + v.getHeight()
+                            + ") one sees " + (there ? seen.width() + "x" + seen.height() : "nothing"),
+                    there && seen.width() == v.getWidth() && seen.height() == v.getHeight());
+        }
+    }
+
+    /** A phone on its side: the name of the station and all the buttons are whole, and there is a picture. */
+    @Test
+    public void playerOfAPhoneOnItsSide() throws Exception {
+        playBroadcast();
+        String[][] screens = {{"1480x720", "320", "360"}, {"2400x1080", "420", "411"}};
+        try {
+            for (String[] size : screens) {
+                shell("wm size " + size[0]);
+                shell("wm density " + size[1]);
+                SystemClock.sleep(3000);
+                for (final String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
+                    String on = look + ", " + size[2] + " dp high";
+                    theme(look);
+                    final Activity player = show(MediaPlayerActivity.class);
+                    await("the player in " + on, 10000, new Check() {
+                        public boolean ok() {
+                            return player.findViewById(R.id.record_button).isShown() && player.findViewById(R.id.trackname) != null
+                                    && player.findViewById(R.id.trackname).getHeight() > 0;
+                        }
+                    });
+                    SystemClock.sleep(1000);
+                    shot("side_" + look + "_" + size[2]);
+                    float dp = player.getResources().getDisplayMetrics().density;
+                    whole(on, player, R.id.track_number_text, R.id.trackname, R.id.seek_bar, R.id.position_text, R.id.duration_text,
+                            R.id.record_button, R.id.shuffle_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button,
+                            R.id.repeat_button);
+                    if (player.findViewById(R.id.next_station_button).isShown()) {
+                        whole(on, player, R.id.prev_station_button, R.id.next_station_button);
+                    }
+                    int picture = player.findViewById(R.id.album_art).getHeight();
+                    assertTrue(on + ": the picture is only " + picture / dp + " dp high", picture >= 44 * dp);
+                    assertEquals(on + ": play is not in the middle", player.getWindow().getDecorView().getWidth() / 2f,
+                            centre(player, R.id.play_pause_button), 30 * dp); // (a camera at one side takes some of the width)
+                    if ("light".equals(look) || "metro_dark".equals(look)) {
+                        // while it records, its time stands beside that of the player
+                        startRecording();
+                        await("the time of the recording in " + on, 20000, new Check() {
+                            public boolean ok() {
+                                android.widget.TextView label = player.findViewById(R.id.record_label);
+                                return label.isShown() && label.getText().toString().matches(".* 0:0[2-9]");
+                            }
+                        });
+                        whole(on, player, R.id.record_label, R.id.position_text, R.id.record_button);
+                        shot("side_" + look + "_" + size[2] + "_rec");
+                        onMain(new Call() {
+                            public void run() throws Exception {
+                                service.stopRecording();
+                            }
+                        });
+                        awaitEnd();
+                    }
+                    player.finish();
+                    SystemClock.sleep(800);
+                }
+            }
+        } finally {
+            shell("wm size reset");
+            shell("wm density reset");
+            theme("light");
+        }
+    }
+
     private static float centre(Activity screen, int id) {
         android.view.View v = screen.findViewById(id);
         int[] at = new int[2];
