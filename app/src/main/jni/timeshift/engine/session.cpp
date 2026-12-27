@@ -22,7 +22,7 @@ static const int64_t SETTLE = 30 * 1000000LL;
 static const int REST = 60;
 
 static std::mutex g_mutex;
-static std::condition_variable g_gone;
+static std::condition_variable &g_gone = *new std::condition_variable; /* never destroyed, as in connection.cpp */
 static int g_running;
 
 std::shared_ptr<Session> Session::start(const std::string &address, const std::string &found, std::shared_ptr<Bell> bell,

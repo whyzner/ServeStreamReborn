@@ -265,7 +265,9 @@ public class TimeShiftTest {
         throw new AssertionError("timed out: " + what);
     }
 
+    /** (Before Android 7 there is no "cmd", and a command that is not there ends the test.) */
     private static String shell(String command) throws Exception {
+        if (command.startsWith("cmd ") && android.os.Build.VERSION.SDK_INT < 24) return "";
         ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation()
                 .executeShellCommand(command);
         String said = new String(read(new FileInputStream(pfd.getFileDescriptor())), "UTF-8");
@@ -472,7 +474,8 @@ public class TimeShiftTest {
         Notification card = null;
         for (StatusBarNotification n : nm.getActiveNotifications()) {
             if (n.getId() == 4) continue; // the result of an earlier recording
-            assertTrue("two cards", card == null);
+            if (n.getId() == Integer.MAX_VALUE) continue; // Android's own, around all of the app (13 to 15)
+            assertTrue("two cards, the other is " + n, card == null);
             card = n.getNotification();
         }
         return card;
@@ -915,7 +918,9 @@ public class TimeShiftTest {
                 SystemClock.sleep(600);
             }
             theme("metro_dark");
-            for (final boolean strict : new boolean[] {false, true}) {
+            // (Android 5 stops no app for its battery: nothing to ask)
+            boolean[] phones = android.os.Build.VERSION.SDK_INT < 23 ? new boolean[] {false} : new boolean[] {false, true};
+            for (final boolean strict : phones) {
                 BackgroundPermission.sStrictPhoneForTest = strict;
                 final Activity settings = show(SettingsActivity.class);
                 SystemClock.sleep(1500);

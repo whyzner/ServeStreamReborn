@@ -373,6 +373,9 @@ public final class TimeShiftPlayer extends AbstractMediaPlayer {
 
     /** Asks the engine for sound and hands it to the phone, at the pace the phone plays it. */
     private static final class Output extends Thread {
+        /** Android 5 and 6: a pause ended write() before anything was written (-EINTR). Later ones say 0. */
+        private static final int INTERRUPTED = -4;
+
         private final long mEngine;
         private final int mRate;
         private final int mSession;
@@ -384,6 +387,15 @@ public final class TimeShiftPlayer extends AbstractMediaPlayer {
         private boolean mRun;            // guarded by mLock
         private boolean mEnd;            // guarded by mLock
         private boolean mDrop;           // guarded by mLock
+
+        /**
+         * A track that is empty takes what it gets at once, faster than the engine makes sound of a
+         * place it has just gone to: it would get silence, or sound in pieces. While it is filled, the
+         * engine is waited for, but not longer than this many rests in all.
+         */
+        private static final int PATIENCE = 60;
+        private int mEmpty;              // frames the phone takes at once; only in run()
+        private int mPatience;           // only in run()
 
         Output(long engine, int session) {
             super("TimeShiftOutput");
@@ -409,7 +421,20 @@ public final class TimeShiftPlayer extends AbstractMediaPlayer {
                 throw new IllegalStateException("the phone gave no audio track");
             }
             mBufferMs = size / FRAME_BYTES * 1000 / mRate;
+            empty();
             return track;
+        }
+
+        /** The track has nothing to play. */
+        private void empty() {
+            mEmpty = mBufferMs * mRate / 1000;
+            mPatience = PATIENCE;
+        }
+
+        /** Whether the engine has enough for what comes next. Always, once the phone has something to play. */
+        private boolean ready() {
+            return mEmpty <= 0 || mPatience <= 0
+                    || TimeShiftEngine.nativeReady(mEngine) >= Math.min(2 * FRAMES, mRate / 4);
         }
 
         int bufferMs() {
@@ -512,23 +537,30 @@ public final class TimeShiftPlayer extends AbstractMediaPlayer {
                     track = mTrack;
                 }
                 if (track == null) {
-                    rest(); // the phone has no audio track to give now
+                    rest(50); // the phone has no audio track to give now
                     continue;
                 }
                 if (!pcm.hasRemaining()) {
+                    if (!ready()) {
+                        mPatience--;
+                        rest(5);
+                        continue;
+                    }
                     pcm.clear();
                     TimeShiftEngine.nativePull(mEngine, pcm, FRAMES, mBufferMs * 1000L);
                 }
                 // returns early when it is paused: the rest is written when it goes on
                 int n = track.write(pcm, pcm.remaining(), AudioTrack.WRITE_BLOCKING);
-                if (n < 0) {
+                if (n < 0 && n != INTERRUPTED) {
                     Log.w(TAG, "the audio track is gone (" + n + ")");
                     synchronized (mLock) {
                         track.release();
                         mTrack = null;
                     }
-                } else if (n == 0) {
-                    rest();
+                } else if (n <= 0) {
+                    rest(50);
+                } else if (mEmpty > 0) {
+                    mEmpty -= n / FRAME_BYTES;
                 }
             }
             synchronized (mLock) {
@@ -539,11 +571,11 @@ public final class TimeShiftPlayer extends AbstractMediaPlayer {
             }
         }
 
-        private void rest() {
+        private void rest(int ms) {
             synchronized (mLock) {
                 if (mRun && !mEnd) {
                     try {
-                        mLock.wait(50);
+                        mLock.wait(ms);
                     } catch (InterruptedException ignored) {
                     }
                 }
@@ -561,6 +593,7 @@ public final class TimeShiftPlayer extends AbstractMediaPlayer {
                     mTrack.pause();
                 }
                 mTrack.flush();
+                empty();
                 if (playing) {
                     mTrack.play();
                 }

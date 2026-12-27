@@ -92,6 +92,7 @@ private:
     bool wanted() override;
     void pull(float *pcm, size_t frames, int64_t delay_us) override;
     void silenced() override;
+    size_t ready() override;
 
     void feed();
     void jump(const std::function<void(Session &)> &go);

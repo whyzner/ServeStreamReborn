@@ -242,8 +242,8 @@ jobs:
         # android-37.0. versions: those where something about sound, services or files changed.
         include: >-
           ${{ fromJSON(inputs.audit
-          && '[{"api":21},{"api":22},{"api":23},{"api":24},{"api":25},{"api":26},{"api":27,"target":"default"},{"api":28},{"api":29},{"api":30},{"api":31},{"api":32},{"api":33},{"api":34},{"api":35},{"api":36},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]'
-          || '[{"api":21},{"api":23},{"api":24},{"api":26},{"api":28},{"api":29},{"api":31},{"api":33},{"api":34},{"api":35},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]') }}
+          && '[{"api":21,"sdcard":"128M"},{"api":22,"sdcard":"128M"},{"api":23},{"api":24},{"api":25},{"api":26},{"api":27,"target":"default"},{"api":28},{"api":29},{"api":30},{"api":31},{"api":32},{"api":33},{"api":34},{"api":35},{"api":36},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]'
+          || '[{"api":21,"sdcard":"128M"},{"api":23},{"api":24},{"api":26},{"api":28},{"api":29},{"api":31},{"api":33},{"api":34},{"api":35},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]') }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -270,6 +270,8 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: ${{ matrix.target || 'google_apis' }}
+          # Android 5 has no storage of its own to save a recording to, only a card
+          sdcard-path-or-size: ${{ matrix.sdcard }}
           disable-animations: true
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim

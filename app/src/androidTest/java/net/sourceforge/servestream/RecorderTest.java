@@ -437,6 +437,7 @@ public class RecorderTest {
             boolean stop = false;
             for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
                 if (n.getId() == 4) continue; // the result of an earlier recording
+                if (n.getId() == Integer.MAX_VALUE) continue; // Android's own, around all of the app (13 to 15)
                 cards++;
                 if (n.getNotification().actions == null) continue;
                 for (android.app.Notification.Action action : n.getNotification().actions) {
@@ -480,6 +481,46 @@ public class RecorderTest {
 
         assertTrue("delete", RecordingStore.delete(ctx, r));
         assertTrue("still listed after deleting", newest() == null);
+    }
+
+    /** The player with a broadcast: the counter goes on second by second, and the phone may rest in between. */
+    @Test
+    public void playerRestsBetweenTheSeconds() throws Exception {
+        playBroadcast();
+        final Activity player = show(MediaPlayerActivity.class);
+        final android.widget.TextView counter = player.findViewById(R.id.position_text);
+        SystemClock.sleep(2000);
+        final java.util.concurrent.atomic.AtomicInteger refreshed = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.TreeSet<String> seen = new java.util.TreeSet<>();
+        onMain(new Call() {
+            public void run() {
+                android.os.Looper.getMainLooper().setMessageLogging(new android.util.Printer() {
+                    public void println(String line) {
+                        if (line.startsWith(">>>>>") && line.contains("MediaPlayerActivity$")) refreshed.incrementAndGet();
+                    }
+                });
+            }
+        });
+        try {
+            for (int i = 0; i < 100; i++) {
+                onMain(new Call() {
+                    public void run() {
+                        seen.add(counter.getText().toString());
+                    }
+                });
+                SystemClock.sleep(50);
+            }
+        } finally {
+            onMain(new Call() {
+                public void run() {
+                    android.os.Looper.getMainLooper().setMessageLogging(null);
+                }
+            });
+        }
+        player.finish();
+        String said = seen + ", refreshed " + refreshed + " times";
+        assertTrue(said, seen.size() >= 5 && seen.size() <= 9);
+        assertTrue(said, refreshed.get() >= 4 && refreshed.get() <= 20);
     }
 
     @Test

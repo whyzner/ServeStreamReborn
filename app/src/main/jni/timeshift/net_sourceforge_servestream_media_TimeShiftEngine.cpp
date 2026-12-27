@@ -149,6 +149,12 @@ NATIVE(jboolean, nativePull)(JNIEnv *env, jclass, jlong handle, jobject buffer, 
     return more ? JNI_TRUE : JNI_FALSE;
 }
 
+/* How many frames of sound nativePull() would find now. */
+NATIVE(jint, nativeReady)(JNIEnv *, jclass, jlong handle)
+{
+    return (jint) engine(handle)->output->ready();
+}
+
 /* The phone threw away what it had not played yet, for a jump: there is nothing left to fade out. */
 NATIVE(void, nativeSilenced)(JNIEnv *, jclass, jlong handle)
 {

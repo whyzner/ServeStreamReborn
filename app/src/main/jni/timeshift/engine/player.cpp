@@ -340,6 +340,11 @@ void Player::silenced()
     ring_.silenced();
 }
 
+size_t Player::ready()
+{
+    return ring_.frames();
+}
+
 /* ---- from packets to sound ---- */
 
 static void ramp(float *pcm, size_t frames, bool up)

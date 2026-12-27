@@ -117,6 +117,9 @@ final class TimeShiftEngine {
      */
     static native boolean nativePull(long handle, ByteBuffer pcm, int frames, long delayUs);
 
+    /** How many frames of sound nativePull() would find now. */
+    static native int nativeReady(long handle);
+
     /** What was pulled last is not played: it was thrown away, for a jump to another place. */
     static native void nativeSilenced(long handle);
 

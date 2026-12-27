@@ -156,6 +156,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#backgroundQuestionLeadsToWhatHelps Recording: the question leads to the settings of the phone and checks them" \
          "RecorderTest#dialogButtonsCanBeRead Dialogs: buttons can be read and are not cut off in every theme (question, time picker)" \
          "RecorderTest#metroWindowsAreSquare Metro: windows are flat square panels (question, sleep timer, opening, list, text field)" \
+         "RecorderTest#playerRestsBetweenTheSeconds Player: the counter of a broadcast goes second by second, and the screen rests in between" \
          "RecorderTest#volumeBarOnlyFollows Player: the volume bar follows the phone's volume and does not write it back" \
          "TimeShiftTest#barGoesBackAndToLive Time shift: dragging the bar and tapping LIVE in the player of every theme" \
          "TimeShiftTest#barOfTheMetroPanorama Time shift: the same on the now playing page of Metro" \
