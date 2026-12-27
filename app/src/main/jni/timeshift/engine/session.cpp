@@ -18,6 +18,9 @@ static const int64_t AHEAD_BYTES = 24 * 1024 * 1024;
 /* HLS comes in pieces: it takes some of them until it shows how far behind the broadcast one usually is. */
 static const int64_t SETTLE = 30 * 1000000LL;
 
+/* Later, by how much the station has to turn out to be further on, to be more than an odd packet. */
+static const int64_t LEAP = 1000000;
+
 /* A station that has to wait for a listener who paused is let go after this long. */
 static const int REST = 60;
 
@@ -143,8 +146,13 @@ bool Session::take(Item &item, int64_t unheard)
             if (settled_at_ < 0) {
                 settled_at_ = now + SETTLE;
             }
-            if (now < settled_at_) {
-                usual_ = std::max(usual_, behind(now) + unheard);
+            const int64_t is = behind(now) + unheard;
+            if (now < settled_at_ || (at_live_ && is > usual_ + LEAP)) {
+                /*
+                 * (Later: another server of the station answers, and its list goes further than
+                 * those before. He who hears it live did not move, and still hears it live.)
+                 */
+                usual_ = std::max(usual_, is);
             }
         }
         tidy();
@@ -232,6 +240,8 @@ void Session::shift_to(int64_t shift)
         } else {
             settled_at_ = std::min(settled_at_, now);
         }
+        /* (not when the connection is away and what is there ends long before that) */
+        at_live_ = shift <= 0 && behind(now) <= usual_ + LEAP;
         turn_++;
     }
     changed_.notify_all();
@@ -242,6 +252,7 @@ void Session::fell_behind()
     std::lock_guard<std::mutex> lock(mutex_);
     if (settled_at_ >= 0) {
         settled_at_ = std::min(settled_at_, now_us());
+        at_live_ = false;
     }
 }
 
