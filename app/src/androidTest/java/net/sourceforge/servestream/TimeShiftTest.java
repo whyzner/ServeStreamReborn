@@ -628,35 +628,32 @@ public class TimeShiftTest {
         assertEquals("listeners at the station", 1, station.listeners.get());
     }
 
-    private int wifiLocks() throws Exception {
-        String all = shell("dumpsys wifi");
-        int from = all.indexOf("Locks held:");
-        Assume.assumeTrue("dumpsys does not tell the locks", from >= 0);
-        int count = 0;
-        String[] lines = all.substring(from).split("\n");
-        // one line for each; what follows them tells of those that were held once
-        for (int i = 1; i < lines.length && lines[i].contains("WifiLock{"); i++) {
-            if (lines[i].contains("ConnectivityReceiver")) count++;
-        }
-        return count;
+    /** Whether the service holds its Wi-Fi lock. (dumpsys wifi lists the locks in another way with every Android.) */
+    private boolean wifiLock() throws Exception {
+        java.lang.reflect.Field field = service.getClass().getDeclaredField("mService");
+        field.setAccessible(true);
+        Object player = ((java.lang.ref.WeakReference<?>) field.get(service)).get();
+        field = MediaPlaybackService.class.getDeclaredField("mConnectivityManager");
+        field.setAccessible(true);
+        return ((net.sourceforge.servestream.receiver.ConnectivityReceiver) field.get(player)).holdsWifiLock();
     }
 
     /** The setting "Keep Wi-Fi active": while something is received, also when it is paused, and only then. */
     @Test
     public void wifiStaysOnWhileItIsReceived() throws Exception {
-        assertEquals("before", 0, wifiLocks());
+        assertFalse("before", wifiLock());
         play("/live.aac");
-        assertEquals("while it plays", 1, wifiLocks());
+        assertTrue("while it plays", wifiLock());
         press(false);
         SystemClock.sleep(1000);
-        assertEquals("paused, and still received", 1, wifiLocks());
+        assertTrue("paused, and still received", wifiLock());
         onMain(new Call() {
             public void run() throws Exception {
                 service.letGo();
             }
         });
         SystemClock.sleep(1000);
-        assertEquals("let go", 0, wifiLocks());
+        assertFalse("let go", wifiLock());
         preferences().edit().putBoolean(PreferenceConstants.WIFI_LOCK, false).commit();
         try {
             press(true);
@@ -665,10 +662,10 @@ public class TimeShiftTest {
                     return service.isPlaying() && service.position() > 500;
                 }
             });
-            assertEquals("with the setting off", 0, wifiLocks());
+            assertFalse("with the setting off", wifiLock());
             preferences().edit().putBoolean(PreferenceConstants.WIFI_LOCK, true).commit();
             SystemClock.sleep(1000);
-            assertEquals("switched on while it plays", 1, wifiLocks());
+            assertTrue("switched on while it plays", wifiLock());
         } finally {
             preferences().edit().remove(PreferenceConstants.WIFI_LOCK).commit();
         }
