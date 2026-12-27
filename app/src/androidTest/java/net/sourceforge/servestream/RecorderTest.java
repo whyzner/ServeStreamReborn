@@ -867,6 +867,107 @@ public class RecorderTest {
         }
     }
 
+    /**
+     * The Metro player on every kind of screen: the picture is a whole square, nothing is cut off, and from top to
+     * bottom come the picture, the time with its bar, and the buttons, in columns where there are two rows of them.
+     *
+     * @param screens pixels, dpi, how it is called, and the size of the letters
+     */
+    private void metroOn(String[][] screens) throws Exception {
+        StreamDatabase db = new StreamDatabase(ctx);
+        UriBean other = TransportFactory.getTransport("http").createUri(Uri.parse("http://127.0.0.1:1/other.mp3"));
+        other.setNickname(NAME);
+        db.saveUri(other);
+        db.close();
+        playBroadcast();
+        StringBuilder wrong = new StringBuilder();
+        theme("metro_dark");
+        try {
+            for (String[] size : screens) {
+                shell("wm size " + size[0]);
+                shell("wm density " + size[1]);
+                shell("settings put system font_scale " + (size.length > 3 ? size[3] : "1.0"));
+                SystemClock.sleep(2500);
+                final String on = size[2];
+                try {
+                    final Activity shown = show(MediaPlayerActivity.class);
+                    await("the player on " + on, 10000, new Check() {
+                        public boolean ok() {
+                            Activity a = asItStands(shown);
+                            return a.findViewById(R.id.record_button).isShown() && page(a) != null
+                                    && page(a).findViewById(R.id.trackname).getHeight() > 0;
+                        }
+                    });
+                    shot("every_" + on);
+                    Activity player = asItStands(shown);
+                    float dp = player.getResources().getDisplayMetrics().density;
+                    android.view.View page = page(player), all = player.getWindow().getDecorView();
+                    android.view.View art = page.findViewById(R.id.album_art);
+                    android.content.res.Configuration c = player.getResources().getConfiguration();
+                    String is = on + " (" + c.screenWidthDp + "x" + c.screenHeightDp + " dp, letters " + c.fontScale + "): ";
+                    android.util.Log.i("DevicesTest", is + "a picture of " + Math.round(art.getHeight() / dp) + " dp");
+                    try {
+                        whole(is, page, R.id.trackname, R.id.album_art);
+                        whole(is, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
+                                R.id.next_station_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button, R.id.shuffle_button,
+                                R.id.repeat_button);
+                        assertEquals(is + "the picture is no square", art.getWidth(), art.getHeight(), 2);
+                        assertTrue(is + "a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp);
+                        int time = top(all, R.id.position_text), stations = top(all, R.id.record_button), play = top(all, R.id.play_pause_button);
+                        assertTrue(is + "the time is not between the picture and the buttons",
+                                top(page, R.id.album_art) + art.getHeight() <= time && time < stations && time < play);
+                        int button = player.findViewById(R.id.record_button).getHeight();
+                        if (play > stations + button) { // two rows
+                            assertTrue(is + "something is between the two rows of buttons", play - stations - button <= 32 * dp);
+                            columns(is, player);
+                        }
+                    } catch (AssertionError e) {
+                        wrong.append("\n").append(e.getMessage());
+                    }
+                    player.finish();
+                    SystemClock.sleep(600);
+                } catch (AssertionError e) {
+                    wrong.append("\n").append(on).append(": ").append(e.getMessage());
+                }
+            }
+        } finally {
+            shell("wm size reset");
+            shell("wm density reset");
+            shell("settings put system font_scale 1.0");
+            theme("light");
+        }
+        assertEquals("", wrong.toString());
+    }
+
+    private static final String[][] SCREENS = {
+            {"720x1280", "360", "small"},             // 320x569 dp: an old, small phone
+            {"1080x2340", "480", "narrow"},           // 360x780 dp
+            {"904x2316", "420", "cover"},             // 344x882 dp: a foldable that is closed (Galaxy Z Fold4)
+            {"1200x1920", "320", "tablet7"},          // 600x960 dp
+            {"1600x2560", "320", "tablet10"},         // 800x1280 dp
+            {"1080x2400", "540", "zoomed", "1.3"},    // 320x711 dp, large letters
+            {"1080x2400", "420", "letters", "2.0"},   // the largest letters there are
+            {"1080x1170", "420", "half"},             // 411x446 dp: half of a phone (split screen)
+            {"948x1048", "420", "flip"},              // 361x399 dp: the small screen of a closed Galaxy Z Flip
+    };
+
+    @Test
+    public void metroPlayerOnEveryScreen() throws Exception {
+        metroOn(SCREENS);
+    }
+
+    @Test
+    public void metroPlayerOnEveryScreenOnItsSide() throws Exception {
+        String[][] turned = new String[SCREENS.length][];
+        for (int i = 0; i < turned.length; i++) {
+            turned[i] = SCREENS[i].clone();
+            String[] size = turned[i][0].split("x");
+            turned[i][0] = size[1] + "x" + size[0];
+            turned[i][2] += "_side";
+        }
+        metroOn(turned);
+    }
+
     /** The buttons of the two rows stand right above each other. */
     private static void columns(String on, Activity player) {
         assertEquals(on + ": record is not above play", centre(player, R.id.play_pause_button), centre(player, R.id.record_button), 2);

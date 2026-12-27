@@ -103,7 +103,8 @@ public class AddressTest {
                     service.stop();
                 }
             });
-            PreferenceManager.getDefaultSharedPreferences(ctx).edit().remove(PreferenceConstants.USE_FFMPEG_PLAYER).commit();
+            PreferenceManager.getDefaultSharedPreferences(ctx).edit().remove(PreferenceConstants.USE_FFMPEG_PLAYER)
+                    .remove(PreferenceConstants.TIME_SHIFT).commit();
             SystemClock.sleep(1000);
             ctx.unbindService(connection);
         }
@@ -139,11 +140,13 @@ public class AddressTest {
                 {"mmst://a.example:1755/live", "mmst://a.example:1755/live"},
                 {"rtmp://a.example/live", "rtmp://a.example:1935/live"},
                 {"http://a.example/live", "http://a.example:80/live"},
+                {"http://me:p%40w@a.example/x", "http://me:p%40w@a.example:80/x"},
+                {"http://[::1]:8000/live", "http://[::1]:8000/live"},
+                {"http://my_radio.example/live", "http://my_radio.example:80/live"},
                 {"Http://a.example/Live", "http://a.example:80/Live"},
                 {"HTTPS://a.example/live", "https://a.example:443/live"},
                 // nothing that could be opened. Some of these ended the app.
                 {"http:abc", null}, {"http://", null}, {"http:///x", null}, {"http://a.example:port/x", null}, {"https:abc", null},
-                {"http://me:p%40w@a.example/x", null},
                 {"rtsp:abc", null}, {"rtsp://", null}, {"rtsp:///x", null}, {"rtsp://a.example:port/x", null},
                 {"rtmp:abc", null}, {"rtmp://", null}, {"rtmp://a.example:port/x", null},
                 {"mms:abc", null}, {"mms://", null}, {"", null}, {"abc", null}, {":", null}, {"http", null},
@@ -172,7 +175,7 @@ public class AddressTest {
         StreamDatabase db = new StreamDatabase(new OtherList(ctx));
         try {
             for (String typed : new String[] {"http://a.example/live", "https://me:pw@a.example/x?y=z#part", "rtsp://a.example/live",
-                    "rtsp://me:pw@a.example:8554/live#part", "rtmp://a.example/live", "mms://a.example/live", "mmsh://a.example/live?x=y",
+                    "rtsp://me:pw@a.example:8554/live#part", "rtmp://a.example/live", "http://[::1]:8000/live", "rtsp://[::1]/live", "http://me:p%40w:x@a.example/live", "mms://a.example/live", "mmsh://a.example/live?x=y",
                     "mmst://a.example:1755/live", "file:///sdcard/a b.mp3"}) {
                 Uri uri = TransportFactory.getUri(typed);
                 assertNull(typed + " is there already", TransportFactory.findUri(db, uri));
@@ -530,8 +533,7 @@ public class AddressTest {
         });
     }
 
-    @Test
-    public void rtspIsHeard() throws Exception {
+    private void bind() throws Exception {
         final CountDownLatch connected = new CountDownLatch(1);
         ServiceConnection c = new ServiceConnection() {
             public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -545,6 +547,11 @@ public class AddressTest {
         assertTrue(ctx.bindService(new Intent(ctx, MediaPlaybackService.class), c, Context.BIND_AUTO_CREATE));
         assertTrue("service did not connect", connected.await(30, TimeUnit.SECONDS));
         connection = c;
+    }
+
+    @Test
+    public void rtspIsHeard() throws Exception {
+        bind();
         Rtsp server = new Rtsp(asset("tone10.mp3"));
         server.start();
         try {
@@ -553,6 +560,187 @@ public class AddressTest {
             hear(server, "/mp3", true);
         } finally {
             server.socket.close();
+        }
+    }
+
+    /* ---- user name and password ---- */
+
+    private static final String NAME = "Guarded Radio";
+    private static final String USER = "listener", PASSWORD = "s3cret";
+
+    /** An http server: /live.mp3 wants a user name and a password, /moved too and leads to another server, /open.mp3 wants none. */
+    private static final class Guarded extends Thread {
+        final ServerSocket socket;
+        final byte[] mp3;
+        final List<String> asked = Collections.synchronizedList(new ArrayList<String>());
+        volatile String elsewhere;
+
+        Guarded(byte[] mp3) throws Exception {
+            this.mp3 = mp3;
+            socket = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"));
+            setDaemon(true);
+            start();
+        }
+
+        String address(String path) {
+            return "http://127.0.0.1:" + socket.getLocalPort() + path;
+        }
+
+        @Override
+        public void run() {
+            while (!socket.isClosed()) {
+                try {
+                    final Socket s = socket.accept();
+                    Thread t = new Thread(new Runnable() {
+                        public void run() {
+                            try {
+                                serve(s);
+                            } catch (Exception ignored) {
+                            } finally {
+                                try {
+                                    s.close();
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                    });
+                    t.setDaemon(true);
+                    t.start();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        private void serve(Socket s) throws Exception {
+            StringBuilder text = new StringBuilder();
+            while (text.indexOf("\r\n\r\n") < 0) {
+                int c = s.getInputStream().read();
+                if (c < 0) return;
+                text.append((char) c);
+            }
+            String who = null;
+            for (String line : text.toString().split("\r\n")) {
+                if (line.toLowerCase(java.util.Locale.US).startsWith("authorization: basic ")) {
+                    who = new String(android.util.Base64.decode(line.substring(21).trim(), 0), "UTF-8");
+                }
+            }
+            String path = text.toString().split(" ")[1];
+            asked.add(path + " by " + who);
+            OutputStream out = s.getOutputStream();
+            if (!path.equals("/open.mp3") && !(USER + ":" + PASSWORD).equals(who)) {
+                out.write("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"radio\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("UTF-8"));
+                return;
+            }
+            if (path.equals("/moved")) {
+                out.write(("HTTP/1.1 302 Found\r\nLocation: " + elsewhere + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                return;
+            }
+            out.write("HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\nicy-name: Guarded\r\n\r\n".getBytes("UTF-8"));
+            if (text.toString().startsWith("HEAD")) return;
+            out.write(mp3, 0, 64000); // four seconds at once
+            for (int at = 64000; ; at = (at + 1600) % (mp3.length - 1600)) {
+                out.write(mp3, at, 1600);
+                out.flush();
+                SystemClock.sleep(100);
+            }
+        }
+    }
+
+    private void hear(UriBean station, String what) throws Exception {
+        final long[] list = MusicUtils.storeFile(ctx, station.getScrubbedUri().toString()); // as the list of stations does it
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.open(list, 0);
+            }
+        });
+        long end = SystemClock.elapsedRealtime() + 40000, reached = 0;
+        while (SystemClock.elapsedRealtime() < end && reached < 2500) {
+            reached = service.isPlaying() ? service.position() : 0;
+            SystemClock.sleep(200);
+        }
+        assertTrue(what + " was not heard: " + reached + " ms", reached >= 2500);
+        assertFalse(what + ": the password is in what plays: " + service.getMediaUri(), String.valueOf(service.getMediaUri()).contains("@"));
+    }
+
+    /** A station with a user name and a password is heard and recorded, and no other server is told them. */
+    @Test
+    public void stationWithAPasswordIsHeard() throws Exception {
+        bind();
+        byte[] mp3 = asset("tone10.mp3");
+        Guarded server = new Guarded(mp3), other = new Guarded(mp3);
+        server.elsewhere = "http://localhost:" + other.socket.getLocalPort() + "/open.mp3";
+        StreamDatabase db = new StreamDatabase(ctx);
+        try {
+            UriBean[] stations = new UriBean[2];
+            for (int i = 0; i < 2; i++) {
+                Uri uri = TransportFactory.getUri(server.address(i == 0 ? "/live.mp3" : "/moved"));
+                stations[i] = TransportFactory.getTransport(uri.getScheme()).createUri(uri);
+                stations[i].setNickname(NAME);
+                stations[i].setUsername(USER); // as the editor does it
+                stations[i].setPassword(PASSWORD);
+                db.saveUri(stations[i]);
+                UriBean found = TransportFactory.findUri(db, TransportFactory.getUri(stations[i].getUri().toString()));
+                assertNotNull("not found again: " + stations[i].getUri(), found);
+                assertEquals(stations[i].getId(), found.getId());
+            }
+            hear(stations[0], "the station");
+            onMain(new Call() {
+                public void run() throws Exception {
+                    assertTrue(service.canRecord());
+                    service.startRecording();
+                }
+            });
+            long end = SystemClock.elapsedRealtime() + 20000;
+            while (service.getRecordingStart() <= 0 && SystemClock.elapsedRealtime() < end) SystemClock.sleep(200);
+            assertTrue("it is not recorded: " + server.asked, service.getRecordingStart() > 0);
+            SystemClock.sleep(3000);
+            onMain(new Call() {
+                public void run() throws Exception {
+                    service.stopRecording();
+                }
+            });
+            hear(stations[1], "the station that leads to another server");
+            PreferenceManager.getDefaultSharedPreferences(ctx).edit().putBoolean(PreferenceConstants.TIME_SHIFT, true).commit();
+            hear(stations[0], "the station with the time shift");
+            assertTrue("the time shift does not know the password", service.canShift());
+            android.util.Log.i("AddressTest", "asked: " + server.asked + ", the other: " + other.asked);
+            assertFalse("the other server was not asked", other.asked.isEmpty());
+            for (String line : other.asked) {
+                assertTrue("told another server: " + line, line.endsWith(" by null"));
+            }
+        } finally {
+            for (UriBean u : db.getUris()) {
+                if (NAME.equals(u.getNickname())) db.deleteUri(u);
+            }
+            db.close();
+            server.socket.close();
+            other.socket.close();
+            for (net.sourceforge.servestream.recorder.RecordingStore.Recording r : net.sourceforge.servestream.recorder.RecordingStore.list(ctx)) {
+                if (r.name.startsWith(NAME)) net.sourceforge.servestream.recorder.RecordingStore.delete(ctx, r);
+            }
+        }
+    }
+
+    /** A port that is none (the editor took "99999999999") does not keep the list from opening. */
+    @Test
+    public void listWithAPortThatIsNoneOpens() {
+        Context other = new OtherList(ctx);
+        new StreamDatabase(other).close();
+        for (String port : new String[] {"99999999999", "-1", "", "x"}) {
+            SQLiteDatabase db = SQLiteDatabase.openDatabase(other.getDatabasePath(StreamDatabase.DATABASE_NAME).getPath(), null,
+                    SQLiteDatabase.OPEN_READWRITE);
+            db.execSQL("DELETE FROM streams");
+            db.execSQL("INSERT INTO streams (listposition, nickname, protocol, hostname, port, path) VALUES (1, 'x', 'http', 'a.example', ?, '/live')",
+                    new String[] {port});
+            StreamDatabase now = new StreamDatabase(other);
+            assertEquals(port, 1, now.getUris().size());
+            assertEquals(port, "http://a.example/live", now.getUris().get(0).getUri().toString());
+            now.close();
+            db.setVersion(6); // an older version of the app: the usual port is put in
+            db.close();
+            now = new StreamDatabase(other);
+            assertEquals(port, "http://a.example:80/live", now.getUris().get(0).getUri().toString());
+            now.close();
         }
     }
 }
