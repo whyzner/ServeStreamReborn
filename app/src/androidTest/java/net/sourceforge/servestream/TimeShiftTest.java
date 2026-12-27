@@ -633,9 +633,10 @@ public class TimeShiftTest {
         int from = all.indexOf("Locks held:");
         Assume.assumeTrue("dumpsys does not tell the locks", from >= 0);
         int count = 0;
-        for (String line : all.substring(from).split("\n")) {
-            if (line.trim().isEmpty() && count > 0) break;
-            if (line.contains("WifiLock{") && line.contains("ConnectivityReceiver")) count++;
+        String[] lines = all.substring(from).split("\n");
+        // one line for each; what follows them tells of those that were held once
+        for (int i = 1; i < lines.length && lines[i].contains("WifiLock{"); i++) {
+            if (lines[i].contains("ConnectivityReceiver")) count++;
         }
         return count;
     }
@@ -758,6 +759,79 @@ public class TimeShiftTest {
                 return service.isPlaying() && service.shiftBehind() > 9000;
             }
         });
+    }
+
+    /** Listens for so long. How much of the time nothing was heard, in ms. */
+    private long silence(long ms) throws Exception {
+        long from = SystemClock.elapsedRealtime();
+        long heard = service.position();
+        SystemClock.sleep(ms);
+        return SystemClock.elapsedRealtime() - from - (service.position() - heard);
+    }
+
+    private void shift(final long ms) throws Exception {
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.shiftTo(ms);
+            }
+        });
+        SystemClock.sleep(1000);
+    }
+
+    /** A real station, that smoke.sh names when it is asked to: live, back, a pause, and without a network for a while. */
+    @Test
+    public void realStation() throws Exception {
+        android.os.Bundle arguments = InstrumentationRegistry.getArguments();
+        String address = arguments.getString("station");
+        Assume.assumeTrue(address != null);
+        long began = SystemClock.elapsedRealtime();
+        open(address);
+        await("plays", 40000, new Check() {
+            public boolean ok() throws Exception {
+                return service.isPlaying() && service.position() > 0;
+            }
+        });
+        StringBuilder said = new StringBuilder("first sound after " + (SystemClock.elapsedRealtime() - began) / 100 / 10.0 + " s");
+        assertTrue("is not kept", service.canShift());
+        SystemClock.sleep(1000);
+        long[] quiet = new long[6];
+        quiet[0] = silence(35000);
+        long live = service.shiftBehind();
+        shift(15000);
+        long back = service.shiftBehind();
+        quiet[1] = silence(8000);
+        press(false);
+        SystemClock.sleep(8000);
+        press(true);
+        SystemClock.sleep(1000);
+        long paused = service.shiftBehind();
+        quiet[2] = silence(6000);
+        boolean cut = "1".equals(arguments.getString("cut"));
+        if (cut) {
+            shift(45000);
+            long from = SystemClock.elapsedRealtime();
+            long heard = service.position();
+            try {
+                shell("cmd connectivity airplane-mode enable");
+                SystemClock.sleep(15000);
+            } finally {
+                shell("cmd connectivity airplane-mode disable");
+            }
+            SystemClock.sleep(24000);
+            quiet[3] = SystemClock.elapsedRealtime() - from - (service.position() - heard);
+        }
+        shift(0);
+        long again = service.shiftBehind();
+        quiet[4] = silence(10000);
+        said.append(", live ").append(live).append(", back ").append(back).append(", after 8 s of pause ").append(paused)
+                .append(", live again ").append(again).append(" ms behind, kept ").append(service.shiftLimit() / 1000)
+                .append(" s, silent for ").append(java.util.Arrays.toString(quiet)).append(" ms");
+        android.os.Bundle told = new android.os.Bundle();
+        told.putString("heard", said.toString());
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, told);
+        for (long q : quiet) assertTrue(said.toString(), q < 1000);
+        assertTrue(said.toString(), live < 3000 && back > 13500 && back < 16500 && paused > back + 7000 && paused < back + 10500
+                && again < 3000);
     }
 
     /* ---- the settings ---- */

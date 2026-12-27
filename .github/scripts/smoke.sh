@@ -34,7 +34,8 @@ shot() {
 # keep enough log for the StrictMode reports of all tests (summarised at the end)
 $T adb logcat -G 16M >/dev/null 2>&1
 
-uid_of_app() { $T adb shell cmd package list packages -U $PKG | sed -n 's/.*uid:\([0-9]*\).*/\1/p' | head -1; }
+# (the name to the end: once they are installed, the tests are a package of their own, $PKG.test)
+uid_of_app() { $T adb shell cmd package list packages -U $PKG | tr -d '\r' | sed -n "s/^package:$PKG uid:\([0-9]*\).*/\1/p" | head -1; }
 
 # 1 = our app has an AudioTrack in "started" state, 0 otherwise
 audio_playing() {
@@ -268,19 +269,21 @@ if [ -z "$SMOKE_ONLY" ] || grep -qE "$SMOKE_ONLY" <<< "TimeShiftTest#background"
   $T adb shell am force-stop $PKG
 fi
 
-# Real stations, only when asked for by name: they are not ours to depend on. 1 = the network goes away meanwhile.
-case "$SMOKE_ONLY" in *realStation*)
+# Real stations, only when asked for by name (realStation: recording, realShift: time shift): they are not ours to
+# depend on. 1 = the network goes away meanwhile.
+real_stations() {
+  local class=$1 key=$2 what=$3 cut name url out res said
   while read -r cut name url; do
-    $T adb logcat -c
-    out=$(timeout 420 adb shell "am instrument -w -r -e class net.sourceforge.servestream.RecorderTest#realStation -e cut $cut \
+    $T adb logcat -c < /dev/null
+    out=$(timeout 420 adb shell "am instrument -w -r -e class net.sourceforge.servestream.$class#realStation -e cut $cut \
           -e station '$url' $PKG.test/net.sourceforge.servestream.AuditTestRunner" 2>&1 < /dev/null | tr -d '\r')
     res="FAIL"; echo "$out" | grep -q "^OK (1 test)" && res="PASS"
-    said=$(echo "$out" | sed -n 's/^INSTRUMENTATION_STATUS: recorded=//p' | tail -1)
+    said=$(echo "$out" | sed -n "s/^INSTRUMENTATION_STATUS: $key=//p" | tail -1)
     [ "$res" = PASS ] || echo "$out" | grep -vE "^INSTRUMENTATION_STATUS: (class|current|id|numtests)=" | sed -E 's/\?[^ ]*//g' | head -30
-    $T adb logcat -d -v time < /dev/null | grep -E "[VDIWE]/(Recorder|StreamPointer) *\(" | sed -E 's/\?[^ ]*//g' | tail -12
-    [ "$cut" = 1 ] && name="$name, network away for 20 s"
-    echo "CHECK Real station $name: $said -> $res"
-    RESULTS="$RESULTS\n$res  Real station $name: $said"
+    $T adb logcat -d -v time < /dev/null | grep -E "[VDIWE]/(Recorder|StreamPointer|TimeShift|TimeShiftPlayer) *\(" | sed -E 's/\?[^ ]*//g' | cut -c1-220 | tail -24
+    [ "$cut" = 1 ] && name="$name, network away for a while"
+    echo "CHECK $what, real station $name: $said -> $res"
+    RESULTS="$RESULTS\n$res  $what, real station $name: $said"
   done <<'STATIONS'
 1 SBS_PowerFM https://apis.sbs.co.kr/play-api/1.0/livestream/powerpc/powerfm?protocol=hls&ssl=Y
 0 SBS_LoveFM https://apis.sbs.co.kr/play-api/1.0/livestream/lovepc/lovefm?protocol=hls&ssl=Y
@@ -290,7 +293,9 @@ case "$SMOKE_ONLY" in *realStation*)
 1 CBS_FM https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8
 1 Radio_Seoul http://onair1.radioseoul1650.com:8000/radioseoul.mp3
 STATIONS
-;; esac
+}
+case "$SMOKE_ONLY" in *realStation*) real_stations RecorderTest recorded Recording ;; esac
+case "$SMOKE_ONLY" in *realShift*) real_stations TimeShiftTest heard "Time shift" ;; esac
 
 $T adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
 for n in shift_light shift_light_live shift_dark shift_dark_live shift_classic shift_classic_live shift_metro_dark shift_metro_dark_live shift_metro_light shift_metro_light_live shift_pano_metro_dark shift_pano_metro_dark_live shift_pano_metro_light shift_pano_metro_light_live shift_card shift_settings_light shift_settings_dark shift_settings_classic shift_settings_metro_dark shift_settings_metro_light shift_question recording_player recording_picture_light recording_picture_dark recording_picture_classic recording_picture_metro_dark recording_picture_metro_light recording_break background_light background_dark background_classic background_metro_dark background_metro_light background_question background_ko-KR background_ko-KP background_ja-JP background_zh-CN background_zh-TW background_de-DE background_es-ES background_fr-FR background_pl-PL background_ru-RU background_settings background_not_done background_done dialog_light dialog_dark dialog_classic dialog_metro_dark dialog_metro_light time_light time_dark time_classic time_metro_dark time_metro_light window_metro_dark_question window_metro_dark_timer window_metro_dark_opening window_metro_dark_list window_metro_dark_text window_metro_light_question window_metro_light_timer window_metro_light_opening window_metro_light_list window_metro_light_text buttons_light buttons_dark buttons_classic buttons_metro_dark buttons_metro_light recordings_list recordings_sd classic_main classic_drawer classic_settings classic_player metro_dark_main metro_dark_settings metro_light_main metro_light_settings metro_dark_list metro_dark_favorites metro_light_list metro_light_favorites metro_dark_wide_main metro_dark_wide_now metro_dark_tablet_land_main metro_dark_tablet_land_now metro_dark_tablet_port_main metro_dark_tablet_port_now metro_dark_phone_land_now metro_dark_phone_land_low_now metro_dark_pano_stations metro_dark_pano_now metro_dark_pano_explore metro_dark_pano_alarms metro_dark_pano_settings metro_dark_pano_playing metro_light_pano_stations metro_light_pano_now metro_light_pano_explore metro_light_pano_alarms metro_light_pano_settings metro_light_pano_playing settings_light settings_dark settings_classic settings_metro_dark settings_metro_light; do
