@@ -7,11 +7,16 @@ if ! pactl info > /dev/null 2>&1; then
     mkdir -p /tmp/servestream-pulse
     pulseaudio -n --exit-idle-time=-1 --daemonize --log-target=file:/tmp/servestream-pulse/log \
         -L "module-null-sink sink_name=card format=float32le rate=48000 channels=2" \
-        -L "module-native-protocol-unix auth-anonymous=1 socket=/tmp/servestream-pulse/native" 2> /dev/null
+        -L "module-native-protocol-unix auth-anonymous=1 socket=/tmp/servestream-pulse/native" > /dev/null 2>&1 < /dev/null
     sleep 1
 fi
-# the server of Wine outlives the programs: it must not hold on to our output
-env -i HOME="$HOME" PATH=/usr/bin:/bin WINEPREFIX="${WINEPREFIX:-$HOME/.wine}" wineserver -p60 > /dev/null 2>&1 < /dev/null
+# what Wine starts beside the program outlives it: it must not hold on to our output, so it is started by itself
+export WINEPREFIX="${WINEPREFIX:-$HOME/.wine}"
+( flock 9
+  if ! pgrep -f 'system32.services.exe' > /dev/null; then
+      env -i HOME="$HOME" PATH=/usr/bin:/bin WINEPREFIX="$WINEPREFIX" wineserver -p120 > /dev/null 2>&1 < /dev/null 9>&-
+      env -i HOME="$HOME" PATH=/usr/bin:/bin WINEPREFIX="$WINEPREFIX" WINEDEBUG=-all setsid wine ping -n 90 127.0.0.1 > /dev/null 2>&1 < /dev/null 9>&- & sleep 2
+  fi ) 9> /tmp/servestream-wine.lock
 if [ -n "$RECORD" ]; then
     parec -d card.monitor --format=float32le --rate=48000 --channels=2 --latency-msec=50 > "$RECORD" & P=$!; sleep 0.3
 fi

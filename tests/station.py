@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """A radio station that goes on by the clock, with faults on demand.
 
-    station.py <port> <media folder> <log>
+    station.py <port> <media folder> <log> [certificate and key]
+
+With a certificate it can also be heard through https, on the port that is 500 higher.
 
 /ice/<file>        Icecast: live at the position of the clock, a burst of 4 s at first, no length
 /mute/<file>       the same without the icy headers
 /title/<file>      the same with titles (icy-metaint)
+/loop/<file>       the same without end, for tests that take long: the others stop after five minutes
 /hls/<kind>        HLS: a master list, then five segments of 2 s (ts, fmp4, packed)
 /api/<kind>        SBS and MBC: one line of text/html with the address and a new token
 /json/<kind>       KBS: JSON with several addresses
@@ -21,6 +24,7 @@
 import os
 import secrets
 import socket
+import ssl
 import struct
 import sys
 import threading
@@ -87,7 +91,7 @@ class H(BaseHTTPRequestHandler):
             log('client left', self.path)
 
     def answer(self):
-        u = urllib.parse.urlparse(self.path); p = u.path.strip('/').split('/'); here = 'http://127.0.0.1:%d' % PORT
+        u = urllib.parse.urlparse(self.path); p = u.path.strip('/').split('/'); here = '%s://%s' % ('https' if isinstance(self.connection, ssl.SSLSocket) else 'http', self.headers['Host'])
         if p[0] == 'ctl':
             for k, v in urllib.parse.parse_qsl(u.query):
                 if k == 'down': S['down'] = time.time() + float(v); S['wave'] += 1
@@ -120,7 +124,7 @@ class H(BaseHTTPRequestHandler):
             return self.text('<?xml version="1.0"?><playlist version="1" xmlns="http://xspf.org/ns/0/"><trackList><track><location>%s</location></track><track><location>%s</location></track></trackList></playlist>' % (dead, good), 'application/xspf+xml')
         if p[0] in ('hls', 't'):
             return self.hls(p, here)
-        name = os.path.basename(S['swap'] or p[-1]) if p[0] in ('ice', 'mute', 'title') else os.path.basename(p[-1])
+        name = os.path.basename(S['swap'] or p[-1]) if p[0] in ('ice', 'mute', 'title', 'loop') else os.path.basename(p[-1])
         f = os.path.join(ROOT, name)
         if not os.path.isfile(f):
             return self.text('no', code=404)
@@ -193,7 +197,10 @@ class H(BaseHTTPRequestHandler):
                         end += 1
                     out = data[ogg[k][0]:ogg[end][0]] if end > k else b''; k = end
                 else:
-                    end = int((now - (T if ctype == 'audio/flac' or 'asf' in ctype else 0)) * rate); out = data[pos:end]; pos = max(pos, end)
+                    end = int((now - (T if ctype == 'audio/flac' or 'asf' in ctype else 0)) * rate); out = data[pos:end] if how != 'loop' else b''
+                    while how == 'loop' and pos < end:
+                        a = pos % len(data); out += data[a:a + end - pos]; pos += min(end - pos, len(data) - a)
+                    pos = max(pos, end)
                 while every and out:
                     n = min(every - sent, len(out)); self.wfile.write(out[:n]); out = out[n:]; sent += n
                     if sent == every:
@@ -212,4 +219,9 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 50
 
 
+if len(sys.argv) > 4:
+    c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain(sys.argv[4])
+    safe = Server(('127.0.0.1', PORT + 500), H)
+    safe.socket = c.wrap_socket(safe.socket, server_side=True)
+    threading.Thread(target=safe.serve_forever, daemon=True).start()
 Server(('127.0.0.1', PORT), H).serve_forever()

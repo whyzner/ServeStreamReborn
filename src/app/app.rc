@@ -1,0 +1,28 @@
+#include <windows.h>
+#include "version.h"
+1 ICON "../../assets/windows/icon.ico"
+2 ICON "../../assets/windows/icon-dark.ico"
+1 24 "app.manifest"
+1 VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041204b0"
+        BEGIN
+            VALUE "FileDescription", "ServeStream"
+            VALUE "ProductName", "ServeStream"
+            VALUE "FileVersion", VERSION_TEXT
+            VALUE "ProductVersion", VERSION_TEXT
+            VALUE "OriginalFilename", "ServeStream.exe"
+            VALUE "LegalCopyright", "Apache License 2.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x412, 1200
+    END
+END

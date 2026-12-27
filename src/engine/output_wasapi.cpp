@@ -230,6 +230,13 @@ private:
         if (FAILED(h)) {
             return gone(h);
         }
+        if (!waiting && sounded_) { /* this thread, or the whole PC, was held up for longer than the buffer lasts */
+            const DWORD now = GetTickCount();
+            if (++dry_ == 1 || now - told_dry_ > 10000) {
+                log("the sound device ran dry (%u since it was opened)", dry_);
+                told_dry_ = now;
+            }
+        }
         const UINT32 room = size_ - std::min(waiting, size_);
         if (!room) {
             return true;
@@ -240,6 +247,7 @@ private:
             return gone(h);
         }
         pcm_.resize(room * 2);
+        sounded_ = source_->ready() > 0;
         source_->pull(pcm_.data(), room, latency_ + (int64_t) waiting * 1000000 / rate_);
         fill(to, room);
         h = render_->ReleaseBuffer(room, 0);
@@ -256,6 +264,8 @@ private:
     void play()
     {
         UINT32 given = 0;
+        sounded_ = false;
+        dry_ = 0;
         source_->opened(rate_);
         if (!feed(&given)) {
             return;
@@ -324,6 +334,9 @@ private:
     UINT32 size_ = 0;
     int64_t latency_ = 0;
     int rate_ = 0, channels_ = 0, bytes_ = 0;
+    bool sounded_ = false;            /* what it was given last was sound */
+    unsigned dry_ = 0;                /* how often it had nothing left in the middle of the sound */
+    DWORD told_dry_ = 0;
     enum { Float, Whole } kind_ = Float;
     std::vector<float> pcm_;
 };

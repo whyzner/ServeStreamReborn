@@ -1,0 +1,103 @@
+# The name of the file is that of the Android build: GitHub starts a workflow by hand only when the main
+# branch has a file of that name, and then runs the one of the branch it is started for.
+name: ServeStream Windows Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      try_it:
+        description: Also open the program on real Windows, play the seven real stations and the test station, and break things
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends g++-mingw-w64-x86-64-posix g++-mingw-w64-i686-posix nasm pkg-config zip ffmpeg python3-numpy > /dev/null
+          x86_64-w64-mingw32-g++-posix --version | head -1; dpkg-query -W 'g*mingw-w64*' 'mingw-w64*' 'binutils-mingw*' nasm
+
+      - name: FFmpeg and OpenSSL, when they were built before
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/ffmpeg-x86_64
+            build/ffmpeg-i686
+            build/licenses
+          key: third-party-${{ hashFiles('third_party/**') }}
+
+      - name: The broadcasts of the test station, when they were made before
+        uses: actions/cache@v4
+        with:
+          path: build/media
+          key: media-${{ hashFiles('tests/media.py') }}
+
+      - name: Build
+        run: |
+          for A in x86_64 i686; do
+            [ -d build/ffmpeg-$A ] || third_party/build.sh $A
+            ./build_app.sh $A
+            tests/build_windows.sh $A
+          done
+          ./pack.sh
+          if [ ! -d build/media ]; then python3 tests/media.py build/media; rm -f build/media/ref-*; fi
+
+      - name: For the next job
+        if: inputs.try_it
+        run: |
+          mkdir out
+          cp -r build/ServeStream-Windows-*/64bit out/app-x86_64
+          cp -r build/ServeStream-Windows-*/32bit out/app-i686
+          for A in x86_64 i686; do mkdir out/tests-$A; cp build/tests-$A/{unit,play,listen}.exe build/tests-$A/*.dll out/tests-$A/; done
+          mkdir out/media; cp -r build/media/{full.mp3,full.aac,ts} out/media/
+
+      # by the cache, not as an artifact: those count against the storage of the account
+      - uses: actions/cache/save@v4
+        if: inputs.try_it
+        with:
+          path: out
+          key: windows-try-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
+
+  windows:
+    needs: build
+    if: inputs.try_it
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: out
+          key: windows-try-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+
+      - name: What the test needs
+        run: python -m pip install -q --disable-pip-version-check numpy pillow imageio-ffmpeg
+
+      - name: Without a sound card
+        run: python tests/windows.py out nocard
+
+      - name: A sound card that does not exist
+        uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925
+
+      - name: The program
+        if: always()
+        run: python tests/windows.py out x86_64 i686

@@ -17,7 +17,16 @@
 
 기록(`log`)에는 방송 주소의 서버 이름만 남김. 뒷부분에는 비밀번호나 그 사람만의 토큰이 있을 수 있음.
 
+## 창 (`src/app`)
+
+- `window`: 창 하나를 직접 그림. 누를 수 있는 곳(`Spot`)은 그릴 때마다 새로 적으므로, 누르고 있는 동안에도 그려져야 함(✕가 그래서 안 눌렸음). 재생 중에는 0.08초마다 막대 세 개만, 0.5초마다 전체를 그림
+- `paint`: 그리기. 앞서 그린 것이 남아 있어서(`RETAIN_CONTENTS`) 바뀐 곳만 그릴 수 있음. `radio`: 목록과 재생. `files`: 설정(`%APPDATA%\ServeStream`)과 기록(`%LOCALAPPDATA%\ServeStream`). `later.h`: 윈도우 7에 없을 수 있는 함수는 여기로 부름
+- 윈도우 7은 Aero가 꺼져 있으면 제목이나 아이콘이 바뀔 때 옛 제목 표시줄을 우리 창 위에 그림(`quietly()`가 막음). 이름이 한글인 파일은 윈도우 7의 탐색기가 압축에서 풀지 못하므로 묶음 안의 이름은 영문으로 둠
+- 튕긴 자리 읽기: 기록의 `ServeStream.exe+0x1234`를 `x86_64-w64-mingw32-addr2line -e build/ServeStream-x86_64.debug 0x140001234`로 (32비트는 `0x401234`)
+
 ## 시험
+
+`tests/window.sh`는 Wine에서 창을 켜고 사람이 하듯 누르며 그림을 찍음. `tests/windows.py`는 진짜 윈도우용이고, GitHub에서 `gh workflow run android-build.yml --ref windows`로 돌림. 파일 이름이 안드로이드 것인 까닭은 그 파일 첫머리에 있음. artifact는 쓰지 않음(계정의 저장 한도).
 
 ```
 third_party/build.sh linux
@@ -25,6 +34,7 @@ python3 tests/media.py build/media          # 시험 방송 만들기
 tests/build.sh address                      # 또는 thread
 export LD_LIBRARY_PATH=$PWD/build/ffmpeg-linux/lib
 build/tests-address/unit
+tests/build_windows.sh x86_64               # 윈도우용 시험 프로그램. tests/wine.sh로 돌림
 python3 tests/run.py build/tests-address/play build/media build/run 8
 python3 tests/breaks.py build/tests-address/play build/media build/breaks ice/full.mp3 full.mp3
 ```

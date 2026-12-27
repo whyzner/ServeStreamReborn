@@ -18,6 +18,12 @@ ONLY = sys.argv[5:]
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT, exist_ok=True)
 
+CERT = os.path.join(OUT, 'station.pem')             # one that only those know who are told: SS_CA
+subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30', '-subj', '/CN=The test station', '-addext', 'subjectAltName=DNS:localhost',
+                '-keyout', CERT + '.key', '-out', CERT + '.crt'], check=True, stderr=subprocess.DEVNULL)
+with open(CERT, 'w') as f: f.write(open(CERT + '.crt').read() + open(CERT + '.key').read())
+
+# https:<path> goes to the station through TLS
 # name, path, reference, seconds, [station: "second fault"], what must hold, [player: "second deed"], rate, pace, window, bytes
 # whole: one stretch, nothing missing; otherwise limits for (stretches, missing, twice, silence)
 WHOLE = (1, 0.03, 0.03, 0.03)
@@ -44,6 +50,9 @@ T = [
     ('XSPF, first entry dead', 'xspf/full.mp3', 'full.mp3', 8, [], WHOLE),
     ('redirect', 'moved/ice/full.mp3', 'full.mp3', 8, [], WHOLE),
     ('titles', 'title/full.mp3', 'full.mp3', 14, [], WHOLE),
+    ('https', 'https:ice/full.mp3', 'full.mp3', 10, [], WHOLE),
+    ('https, HLS by API, cut', 'https:api/ts', 'full.aac', 24, ['8 down=3'], WHOLE),
+    ('https, nobody knows the certificate', 'https:api/ts', 'full.aac', 14, [], WHOLE),
 
     ('MP3 cut twice', 'ice/full.mp3', 'full.mp3', 22, ['6 drop=1', '14 drop=1'], WHOLE),
     ('AAC cut', 'mute/full.aac', 'full.aac', 16, ['6 drop=1'], WHOLE),
@@ -93,6 +102,7 @@ T = [
     ('web page', 'page', None, 6, [], None),
 ]
 SAYS = {
+    'https': 'certificate not in question', 'https, HLS by API, cut': 'certificate not in question', 'https, nobody knows the certificate': 'certificate failed',
     'shift: paused longer than is kept': r'not receiving', 'shift: the window slides': r'of 1[01]\.',  # what the program has to say, beyond the sound
     'shift: live, and the station jumps ahead': r'(?m)^ *49\.\d+ .*(, 0\.\d s behind|behind 0\.\d )',
     'shift: back to live, and it jumps ahead': r'(?m)^ *37\.\d+ .*(, 0\.\d s behind|behind 0\.\d )',
@@ -107,10 +117,11 @@ gate, results, lock = threading.Semaphore(AT_ONCE), [], threading.Lock()
 def one(k, t):
     name, path, ref, secs, faults, must = t[:6]
     deeds, rate, pace = (t[6] if len(t) > 6 else []), (t[7] if len(t) > 7 else 48000), (t[8] if len(t) > 8 else 1)
-    env = dict(os.environ, SS_WINDOW=str(t[9]) if len(t) > 9 else '', SS_BYTES=str(t[10]) if len(t) > 10 else '')
+    env = dict(os.environ, SS_WINDOW=str(t[9]) if len(t) > 9 else '', SS_BYTES=str(t[10]) if len(t) > 10 else '',
+               SS_CA=HERE + '/../assets/windows/cacert.pem' if 'nobody' in name else CERT + '.crt')
     with gate:
         port = 9300 + k; base = '%s/%02d' % (OUT, k)
-        station = subprocess.Popen([sys.executable, HERE + '/station.py', str(port), MEDIA, base + '.station'], stderr=subprocess.DEVNULL)
+        station = subprocess.Popen([sys.executable, HERE + '/station.py', str(port), MEDIA, base + '.station', CERT], stderr=subprocess.DEVNULL)
         time.sleep(1.2)
         ctl = lambda q: subprocess.run(['curl', '-s', 'http://127.0.0.1:%d/ctl?%s' % (port, q)], stdout=subprocess.DEVNULL)
         timers = []
@@ -120,7 +131,8 @@ def one(k, t):
             else: timers.append(threading.Timer(float(at), ctl, [q]))
         for x in timers: x.start()
         pcm = base + '.f32'; began = time.time()
-        r = subprocess.run(PLAY + ['http://127.0.0.1:%d/%s' % (port, path), str(secs), pcm, str(rate), str(pace)] + deeds, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=secs + 60, env=env)
+        a = 'https://localhost:%d/%s' % (port + 500, path[6:]) if path.startswith('https:') else 'http://127.0.0.1:%d/%s' % (port, path)
+        r = subprocess.run(PLAY + [a, str(secs), pcm, str(rate), str(pace)] + deeds, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=secs + 60, env=env)
         took = time.time() - began; station.kill(); station.wait()
         text = r.stdout.decode('utf-8', 'replace'); said = [] if r.returncode == 0 else ['exit code %d' % r.returncode]
         if re.search(r'Sanitizer|runtime error', text): said.append('SANITIZER')

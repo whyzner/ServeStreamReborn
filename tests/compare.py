@@ -7,11 +7,15 @@ Both are stereo floats. Says from where of the reference each stretch of sound c
 between the stretches: silence, something missing, something heard twice. The last line is for
 scripts: stretches, seconds of sound, seconds missing, seconds heard twice, the longest silence
 inside, and the largest difference."""
-import fcntl
 import os
 import sys
 import tempfile
 import numpy as np
+
+try:
+    import fcntl
+except ImportError:                                 # Windows: there nobody runs two of them
+    fcntl = None
 
 RATE = int(sys.argv[3]) if len(sys.argv) > 3 else 48000
 MS = RATE // 1000
@@ -34,7 +38,8 @@ class Reference:
 
 def main():
     turn = open(os.path.join(tempfile.gettempdir(), 'servestream-compare.lock'), 'w')
-    fcntl.flock(turn, fcntl.LOCK_EX)                # one at a time: it takes a gigabyte
+    if fcntl:
+        fcntl.flock(turn, fcntl.LOCK_EX)            # one at a time: it takes a gigabyte
     a = np.fromfile(sys.argv[1], dtype=np.float32).reshape(-1, 2)
     ref = Reference(np.fromfile(sys.argv[2], dtype=np.float32).reshape(-1, 2)); b = ref.b
     blocks = len(a) // MS

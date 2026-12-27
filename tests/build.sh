@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."
 S=${1:-address}; O=build/tests-$S; F=build/ffmpeg-linux; mkdir -p $O
 case $S in address) X="-fsanitize=address,undefined -fno-sanitize-recover=undefined";; thread) X="-fsanitize=thread";; *) X="";; esac
-for f in src/engine/{base,address,connection,timeline,session,shelf,ring,decoder,player}.cpp tests/*.cpp; do
+for f in src/engine/{base,address,connection,timeline,session,shelf,ring,decoder,player}.cpp tests/play.cpp tests/unit.cpp; do
     o=$O/$(basename $f .cpp).o
     [ $o -nt $f ] && [ -z "$(find src/engine tests -name '*.h' -newer $o)" ] || { echo $f; g++ -std=c++17 -g -O1 -Wall -Wextra $X -I$F/include -c $f -o $o & }
     while [ "$(jobs -r | wc -l)" -ge "$(nproc)" ]; do sleep 0.05; done
