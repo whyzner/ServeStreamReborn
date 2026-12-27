@@ -5,7 +5,7 @@
 
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
-## 2.22.1 (2026-12-28)
+## 2.22.3 (2026-12-28)
 타임시프트를 켜고 방송을 틀었을 때 LIVE가 잠깐 꺼져 보일 수 있던 문제를 고침. (윈도우 버전을 시험하다가 발견. 같은 엔진)
 
 ### 주요 개선사항
