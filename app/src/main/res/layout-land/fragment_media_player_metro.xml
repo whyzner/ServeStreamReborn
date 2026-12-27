@@ -19,7 +19,11 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="16dp">
+        android:paddingStart="48dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="48dp"
+        android:paddingBottom="16dp"
+        android:clipToPadding="false">
 
         <ImageView
             android:id="@+id/metro_bars_left"
@@ -35,6 +39,8 @@
             app:layout_constraintHeight_percent="0.5"
             app:layout_constraintStart_toStartOf="parent" />
 
+        <!-- the largest square there is room for (a share of the width made a strip of it, with the
+             picture cut off above and below) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/metro_art_card"
             style="@style/Widget.Material3.CardView.Filled"
@@ -48,8 +54,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintVertical_bias="0.85"
-            app:layout_constraintWidth_max="420dp"
-            app:layout_constraintWidth_percent="0.75">
+            app:layout_constraintWidth_max="420dp">
 
             <net.sourceforge.servestream.utils.CoverView
                 android:id="@+id/album_art"

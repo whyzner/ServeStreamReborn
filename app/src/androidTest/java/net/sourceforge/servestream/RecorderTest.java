@@ -675,6 +675,12 @@ public class RecorderTest {
     /** A phone on its side: the name of the station and all the buttons are whole, and there is a picture. */
     @Test
     public void playerOfAPhoneOnItsSide() throws Exception {
+        // a second station, so that there is one to go to
+        StreamDatabase db = new StreamDatabase(ctx);
+        UriBean other = TransportFactory.getTransport("http").createUri(Uri.parse("http://127.0.0.1:1/other.mp3"));
+        other.setNickname(NAME);
+        db.saveUri(other);
+        db.close();
         playBroadcast();
         String[][] screens = {{"1480x720", "320", "360"}, {"2400x1080", "420", "411"}};
         try {
@@ -697,12 +703,10 @@ public class RecorderTest {
                     float dp = player.getResources().getDisplayMetrics().density;
                     whole(on, player, R.id.track_number_text, R.id.trackname, R.id.seek_bar, R.id.position_text, R.id.duration_text,
                             R.id.record_button, R.id.shuffle_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button,
-                            R.id.repeat_button);
-                    if (player.findViewById(R.id.next_station_button).isShown()) {
-                        whole(on, player, R.id.prev_station_button, R.id.next_station_button);
-                    }
+                            R.id.repeat_button, R.id.prev_station_button, R.id.next_station_button);
                     int picture = player.findViewById(R.id.album_art).getHeight();
                     assertTrue(on + ": the picture is only " + picture / dp + " dp high", picture >= 44 * dp);
+                    assertEquals(on + ": the picture is no square", player.findViewById(R.id.album_art).getWidth(), picture, 2);
                     assertEquals(on + ": play is not in the middle", player.getWindow().getDecorView().getWidth() / 2f,
                             centre(player, R.id.play_pause_button), 30 * dp); // (a camera at one side takes some of the width)
                     if ("light".equals(look) || "metro_dark".equals(look)) {
