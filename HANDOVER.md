@@ -9,7 +9,7 @@
 - 서비스: `isKeeping()` = 일시정지했고 이어 들을 것이 있음, `mPlayer.isReceiving()` = 아직 받는 중. 새로 재생을 끝내는 길을 만들면 `letGo()`도 부를 것(안 부르면 30분 동안 계속 받음). 30분이 차고 60초 뒤 `RESTING`, 거기서 30분 뒤 `KEPT_LONG`
 - 재생 시간(`duration()`)은 전처럼 0이라 생방송으로 다루는 코드는 그대로임. 되감기는 `canShift/shiftBehind/shiftLimit/shiftTo`(AIDL)로만 함
 - 화면의 막대는 `activity/ShiftBar` 하나가 맡음 (재생 화면 `MediaPlayerActivity`, 메트로 `MetroNowPlayingFragment`)
-- 기기 검사: `TimeShiftTest`(smoke.sh 목록), 시험이 앱 안에서 돌지 않는 상태의 검사는 smoke.sh의 "Time shift as a listener has it" 부분. `TimeShiftSwitch`는 검사가 아니라 거기서 쓰는 스위치. GitHub 에뮬레이터 검사는 녹음과 타임시프트에 한해 사용자가 허용함
+- 기기 검사: `TimeShiftTest`(smoke.sh 목록), 시험이 앱 안에서 돌지 않는 상태의 검사는 smoke.sh의 "Time shift as a listener has it" 부분. `TimeShiftSwitch`는 검사가 아니라 거기서 쓰는 스위치. 실제 방송국 7곳으로 듣는 검사는 `only=realShift`이고, 이름을 적어야만 돔. GitHub 에뮬레이터 검사는 녹음과 타임시프트에 한해 사용자가 허용함
 - 소리가 정확한지는 에뮬레이터에서 알 수 없음. 개발 환경에서 `TimeShiftPlayer`를 AudioTrack 흉내와 함께 자바에서 돌려, 나온 소리를 원본과 한 표본씩 비교함(결과는 CHANGELOG). 실제 폰의 AudioTrack으로는 귀로만 확인할 수 있음
 - 아직 안 한 것: 되감은 자리에서 녹음하기(녹음은 따로 접속해서 지금 방송을 받음), 폰의 시계와 방송국의 시계가 조금씩 어긋나는 것을 맞추기(오래 들으면 뒤처진 정도가 하루 몇 초씩 달라질 수 있음)
 
