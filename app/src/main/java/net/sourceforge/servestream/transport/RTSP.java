@@ -33,7 +33,7 @@ import android.webkit.MimeTypeMap;
 public class RTSP extends AbsTransport {
 
 	private static final String PROTOCOL = "rtsp";
-	private static final int DEFAULT_PORT = 80;
+	static final int DEFAULT_PORT = 554;
 	
 	public RTSP() {
 		super();
@@ -59,6 +59,12 @@ public class RTSP extends AbsTransport {
 		return getUri(input, false);
 	}
 	
+	/** What a station is called that was given no name: its address without user and password. */
+	static String getName(String input) {
+		Uri uri = getUri(input, true);
+		return uri == null ? null : uri.toString();
+	}
+	
 	/**
 	 * Encode the current transport into a URI that can be passed via intent calls.
 	 * @return URI to host
@@ -75,9 +81,16 @@ public class RTSP extends AbsTransport {
 			input = URLDecoder.decode(input, "UTF-8");
 		} catch (UnsupportedEncodingException e1) {
 			return null;
+		} catch (IllegalArgumentException e) {
+			// a stray "%" (e.g. ".../100%"): keep the address as typed
 		}
 		
 		Uri uri = Uri.parse(input);
+		
+		if (uri.getHost() == null || uri.getHost().length() == 0) {
+			// no server in it ("rtsp:abc", "rtsp:///x"): nothing that could be opened
+			return null;
+		}
 		
 		// the following code is used as a temporary fix to deal with Android's
 		// handling of URL's that contain "special characters" such as "[" (Issue 12724)
@@ -85,7 +98,20 @@ public class RTSP extends AbsTransport {
 		
 		if (split.length == 2) {
 			hostname = split[0];
-			port = Integer.valueOf(split[1]);
+			try {
+				port = Integer.valueOf(split[1]);
+			} catch (NumberFormatException e) {
+				return null;
+			}
+		}
+		
+		String reference = uri.getFragment();
+		
+		if (AddressRepair.isServerAgain(reference, uri.getHost())) {
+			reference = null;
+			if (uri.getPort() == AddressRepair.WRONG_RTSP_PORT) {
+				port = DEFAULT_PORT;
+			}
 		}
 		
 		StringBuilder sb = new StringBuilder();
@@ -131,9 +157,9 @@ public class RTSP extends AbsTransport {
 				.append(uri.getQuery());
 		}
 		
-		if (uri.getAuthority() != null) {
+		if (reference != null) {
 		    sb.append("#")
-				.append(uri.getAuthority());
+				.append(reference);
 		}
 		
 		Uri uri2 = Uri.parse(sb.toString());
@@ -220,8 +246,8 @@ public class RTSP extends AbsTransport {
 		host.setQuery(uri.getQuery());
 		host.setReference(uri.getFragment());
 
-		String nickname = getUri(uri.toString(), true).toString();
-		host.setNickname(nickname);
+		String nickname = getName(uri.toString());
+		host.setNickname(nickname != null ? nickname : uri.toString());
 
 		return host;
 	}

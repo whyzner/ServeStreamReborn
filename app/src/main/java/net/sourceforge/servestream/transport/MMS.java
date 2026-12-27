@@ -53,7 +53,15 @@ public class MMS extends AbsTransport {
 	 * @return URI to host
 	 */
 	public static Uri getUri(String input) {
-		return Uri.parse(input);
+		// no port is no port, not ":-1" (see AddressRepair)
+		Uri uri = Uri.parse(AddressRepair.addressWithoutNoPort(input));
+		
+		if (uri.getHost() == null || uri.getHost().length() == 0) {
+			// no server in it ("mms:abc"): nothing that could be opened
+			return null;
+		}
+		
+		return uri;
 	}
 	
 	@Override

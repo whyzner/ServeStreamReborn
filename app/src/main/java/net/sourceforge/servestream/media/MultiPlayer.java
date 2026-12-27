@@ -229,7 +229,8 @@ public final class MultiPlayer implements HTTPRequestListener {
         	
         	// Retry a failed network stream once with the other player
         	if (!mFallbackTried && mStreamPath != null &&
-        			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName()))) {
+        			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName())
+        					|| mStreamPath.startsWith(RTSP.getProtocolName()))) {
         		mFallbackTried = true;
         		final String path = mStreamPath;
         		debugToast("Retrying with " + (wasFFmpeg ? "system" : "FFmpeg") + " player");

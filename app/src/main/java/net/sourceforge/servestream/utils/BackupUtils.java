@@ -201,6 +201,8 @@ public class BackupUtils {
 	      			}
 	      		}
 	      		
+				// a backup of an older version may have rtsp and mms addresses in a wrong form
+				net.sourceforge.servestream.transport.AddressRepair.repair(uriBean);
 				uris.add(uriBean);
 			}
 		}

@@ -667,6 +667,12 @@ static int player_prepare_state(State *state, int from_thread)
     if (state->headers[0]) {
     	av_dict_set(&options, "headers", state->headers, 0);
     }
+    if (strncmp(state->filename, "rtsp:", 5) == 0) {
+    	// the sound inside the connection that is there anyway: by UDP it does not get
+    	// through most networks, and that takes 10 s to find out
+    	av_dict_set(&options, "rtsp_flags", "prefer_tcp", 0);
+    	av_dict_set(&options, "timeout", "15000000", 0);
+    }
     
     // Allocate the context up front so the interrupt callback can abort a
     // blocking open/read when the player is reset.
