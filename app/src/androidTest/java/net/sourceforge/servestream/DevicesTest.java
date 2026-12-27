@@ -380,10 +380,11 @@ public class DevicesTest {
             }
         };
         ConnectivityReceiver receiver = new ConnectivityReceiver(noWifi, true);
-        receiver.incRef();
+        receiver.setInUse(true);
+        assertFalse(receiver.holdsWifiLock());
         receiver.setWantWifiLock(false);
         receiver.setWantWifiLock(true);
-        receiver.decRef();
+        receiver.setInUse(false);
         receiver.cleanup();
     }
 

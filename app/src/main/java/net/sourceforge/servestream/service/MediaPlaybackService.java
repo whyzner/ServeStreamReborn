@@ -432,10 +432,7 @@ public class MediaPlaybackService extends Service implements
 	public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
 			String key) {
   	    if (key.equals(PreferenceConstants.WIFI_LOCK)) {
-			if (sharedPreferences.getBoolean(PreferenceConstants.WIFI_LOCK, true)) {
-				final boolean lockingWifi = mPreferences.getBoolean(PreferenceConstants.WIFI_LOCK, true);
-				mConnectivityManager.setWantWifiLock(lockingWifi);
-  	        }
+			mConnectivityManager.setWantWifiLock(sharedPreferences.getBoolean(PreferenceConstants.WIFI_LOCK, true));
   	    } else if (key.equals(PreferenceConstants.RETRIEVE_SHOUTCAST_METADATA)) {
   	    	mRetrieveShoutCastMetadata = sharedPreferences.getBoolean(PreferenceConstants.RETRIEVE_SHOUTCAST_METADATA, false);
   	    	
@@ -666,6 +663,10 @@ public class MediaPlaybackService extends Service implements
      * soon as playback is paused or stopped.
      */
     private void updateWakeLock() {
+        if (mConnectivityManager != null) {
+            // the setting "Keep Wi-Fi active", for what comes from the network
+            mConnectivityManager.setInUse(mIsSupposedToBePlaying && isNetworkStream());
+        }
         if (mWakeLock == null) {
             return;
         }
@@ -720,9 +721,11 @@ public class MediaPlaybackService extends Service implements
      * miss and playback stayed stopped.
      */
     private boolean isLiveNetworkStream() {
-        if (!mIsSupposedToBePlaying || mPreparedDuration > 0) {
-            return false;
-        }
+        return mIsSupposedToBePlaying && mPreparedDuration <= 0 && isNetworkStream();
+    }
+
+    /** Whether what is played, or paused, comes from the network. */
+    private boolean isNetworkStream() {
         String path = mFileToPlay != null ? mFileToPlay : getMediaUri();
         return path != null && (path.startsWith("http") || path.startsWith("mms") || path.startsWith("rtsp"));
     }
@@ -1895,9 +1898,9 @@ public class MediaPlaybackService extends Service implements
             updateNotification(false);
             if (!mIsSupposedToBePlaying) {
                 mIsSupposedToBePlaying = true;
-                updateWakeLock();
                 notifyChange(PLAYSTATE_CHANGED);
             }
+            updateWakeLock(); // also after a change from a file to a station while it plays
 
         } else {
         	openCurrentAndNext();
