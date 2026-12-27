@@ -39,5 +39,13 @@
 
     <dimen name="fab_margin">16dp</dimen>
 
+    <!-- The player of a phone on its side when the window is very low, as with the largest display
+         size: the buttons give way to the picture and the name of the station. Where there are 330 dp
+         or more the values of values-h330dp count. -->
+    <dimen name="player_side_art_margin">8dp</dimen>
+    <dimen name="player_side_row_gap">2dp</dimen>
+    <dimen name="player_side_play">64dp</dimen>
+    <dimen name="player_side_bottom">4dp</dimen>
+
 
 </resources>

@@ -703,9 +703,12 @@ public class RecorderTest {
             android.view.View v = in.findViewById(id);
             android.graphics.Rect seen = new android.graphics.Rect();
             boolean there = v.isShown() && v.getWidth() > 0 && v.getGlobalVisibleRect(seen);
-            if (!there || seen.width() != v.getWidth() || seen.height() != v.getHeight()) {
+            // (a text for which there is no room is made lower than its line, and not cut off by anything around it)
+            int line = v instanceof android.widget.TextView && ((android.widget.TextView) v).getLayout() != null
+                    ? ((android.widget.TextView) v).getLayout().getHeight() + v.getPaddingTop() + v.getPaddingBottom() : 0;
+            if (!there || seen.width() != v.getWidth() || seen.height() != v.getHeight() || line > v.getHeight()) {
                 throw new AssertionError(look + ": of " + in.getResources().getResourceEntryName(id) + " (" + v.getWidth() + "x"
-                        + v.getHeight() + ") one sees " + (there ? seen.toShortString() : "nothing") + place(v));
+                        + v.getHeight() + ", line " + line + ") one sees " + (there ? seen.toShortString() : "nothing") + place(v));
             }
         }
     }
@@ -720,11 +723,13 @@ public class RecorderTest {
         db.saveUri(other);
         db.close();
         playBroadcast();
-        String[][] screens = {{"1480x720", "320", "360"}, {"2400x1080", "420", "411"}};
+        // the last one: a phone of 1080 pixels with the largest display size and larger letters
+        String[][] screens = {{"1480x720", "320", "360", "1.0"}, {"2400x1080", "420", "411", "1.0"}, {"2400x1080", "540", "320", "1.3"}};
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
                 shell("wm density " + size[1]);
+                shell("settings put system font_scale " + size[3]);
                 SystemClock.sleep(3000);
                 for (final String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
                     String on = look + ", " + size[2] + " dp high";
@@ -742,6 +747,15 @@ public class RecorderTest {
                     final Activity player = asItStands(shown);
                     if (player != shown) android.util.Log.i("DevicesTest", "made anew: " + on);
                     float dp = player.getResources().getDisplayMetrics().density;
+                    int high = player.findViewById(android.R.id.content).getRootView().getHeight()
+                            - bars(player);
+                    android.util.Log.i("DevicesTest", on + ": " + high / dp + " dp for the app");
+                    if (high < 270 * dp) {
+                        // no phone: its bar with the three buttons is at the side then
+                        player.finish();
+                        SystemClock.sleep(800);
+                        continue;
+                    }
                     android.view.View page = page(player);
                     whole(on, page, R.id.track_number_text, R.id.trackname);
                     whole(on, player.getWindow().getDecorView(), R.id.seek_bar, R.id.position_text, R.id.duration_text,
@@ -778,8 +792,17 @@ public class RecorderTest {
         } finally {
             shell("wm size reset");
             shell("wm density reset");
+            shell("settings put system font_scale 1.0");
             theme("light");
         }
+    }
+
+    /** How high the bars of Android at the top and at the bottom are together. */
+    private static int bars(Activity a) {
+        androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(a.getWindow().getDecorView());
+        if (insets == null) return 0;
+        androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        return bars.top + bars.bottom;
     }
 
     private static float centre(Activity screen, int id) {

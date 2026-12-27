@@ -15,6 +15,10 @@ on:
         description: With tests - also open and play on older and newer Androids (5.0 to 17), and run the device tests whose name matches this pattern there
         type: string
         default: ''
+      apis:
+        description: With versions - only these Androids, as JSON (for example [{"api":31},{"api":21,"sdcard":"128M"}])
+        type: string
+        default: ''
       live_radio:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
@@ -241,7 +245,7 @@ jobs:
         # Android 16 with 16 KB memory pages (newer phones); Android 17's SDK packages are named
         # android-37.0. versions: those where something about sound, services or files changed.
         include: >-
-          ${{ fromJSON(inputs.audit
+          ${{ fromJSON(inputs.apis != '' && inputs.apis || inputs.audit
           && '[{"api":21,"sdcard":"128M"},{"api":22,"sdcard":"128M"},{"api":23},{"api":24},{"api":25},{"api":26},{"api":27,"target":"default"},{"api":28},{"api":29},{"api":30},{"api":31},{"api":32},{"api":33},{"api":34},{"api":35},{"api":36},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]'
           || '[{"api":21,"sdcard":"128M"},{"api":23},{"api":24},{"api":26},{"api":28},{"api":29},{"api":31},{"api":33},{"api":34},{"api":35},{"api":36,"target":"google_apis_ps16k","note":" (16 KB pages)"},{"api":"37.0"}]') }}
     steps:
