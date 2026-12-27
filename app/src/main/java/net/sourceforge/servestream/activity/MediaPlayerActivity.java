@@ -1159,6 +1159,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
                 } else {
                 	mProgress.setProgress(1000);
                 }
+                if (showsLive()) {
+                    mShift.showLive(pos);
+                }
                 
                 if (mService.isPlaying()) {
                     mCurrentTime.setVisibility(View.VISIBLE);
@@ -1264,13 +1267,19 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         }
     }
 
+    /** Metro shows a broadcast in the same way whether it is kept (time shift) or not: the bar at its end, and LIVE. */
+    private boolean showsLive() {
+        return net.sourceforge.servestream.utils.AppearanceSettings.isMetro() && ShiftBar.isBroadcast(mService);
+    }
+
     private void updateTrackInfo() {
         if (mService == null) {
             return;
         }
         try {
         	mDuration = mService.duration();
-        	if (!mShift.isActive()) {
+        	if (!mShift.isActive() && !showsLive()) {
+        		mShift.showFile();
         		mTotalTime.setText(MusicUtils.makeTimeString(this, mDuration / 1000));
         	}
         } catch (RemoteException ex) {

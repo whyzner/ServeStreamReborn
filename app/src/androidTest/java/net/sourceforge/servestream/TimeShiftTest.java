@@ -459,11 +459,112 @@ public class TimeShiftTest {
                 awaitLimit(16000);
                 useBar(look + " panorama", main, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_remaining,
                         "shift_pano_" + look);
-                assertFalse("LIVE is there twice", main.findViewById(R.id.metro_np_live).isShown());
                 main.finish();
                 SystemClock.sleep(800);
             }
         } finally {
+            theme("light");
+        }
+    }
+
+    /** The bar of a broadcast that is not kept: at its end, LIVE is lit, and a finger changes nothing. */
+    private void lookAtBar(final String look, final Activity screen, int barId, int leftId, int rightId, String shot)
+            throws Exception {
+        final android.widget.SeekBar bar = screen.findViewById(barId);
+        final TextView left = screen.findViewById(leftId);
+        final TextView right = screen.findViewById(rightId);
+        final String live = screen.getString(R.string.metro_live);
+        final int accent = colour(screen, androidx.appcompat.R.attr.colorPrimary);
+        final Check stands = new Check() {
+            public boolean ok() {
+                return bar.isShown() && !bar.isEnabled() && bar.getProgress() == bar.getMax() && right.isShown()
+                        && live.contentEquals(right.getText()) && right.getCurrentTextColor() == accent
+                        && !right.isClickable() && left.getText().toString().matches("\\d+:\\d\\d");
+            }
+        };
+        await(look + ": the bar and LIVE", 10000, stands);
+        float dp = screen.getResources().getDisplayMetrics().density;
+        assertTrue(look + ": the bar is only " + bar.getWidth() / dp + " dp long", bar.getWidth() > 100 * dp);
+        android.graphics.Rect seen = new android.graphics.Rect();
+        assertTrue(look + ": LIVE is cut off", right.getGlobalVisibleRect(seen) && seen.width() == right.getWidth()
+                && seen.height() == right.getHeight());
+        if (shot != null) shot(shot);
+        drag(bar, 0.97, 0.3);
+        SystemClock.sleep(1000);
+        assertTrue(look + ": a finger moved it", stands.ok());
+        assertTrue(look + ": plays on", service.isPlaying());
+        String time = left.getText().toString();
+        SystemClock.sleep(2500);
+        assertFalse(look + ": the time stands still at " + time, time.contentEquals(left.getText()));
+        press(false);
+        SystemClock.sleep(1500);
+        assertTrue(look + ": gone while it is paused", stands.ok());
+        press(true);
+    }
+
+    /** A file after it: the bar is that of the file again. */
+    private void lookAtFile(final String look, final Activity screen, int barId, int rightId, final String text) throws Exception {
+        final android.widget.SeekBar bar = screen.findViewById(barId);
+        final TextView right = screen.findViewById(rightId);
+        final int accent = colour(screen, androidx.appcompat.R.attr.colorPrimary);
+        open(station.address("/file.mp3"));
+        try {
+            await(look + ": the bar of a file", 15000, new Check() {
+                public boolean ok() {
+                    return bar.isShown() && bar.isEnabled() && bar.getProgress() < bar.getMax()
+                            && right.getText().toString().matches(text) && right.getCurrentTextColor() != accent
+                            && (right.getTypeface() == null || !right.getTypeface().isBold());
+                }
+            });
+        } catch (AssertionError e) {
+            throw new AssertionError(e.getMessage() + ": " + bar.isEnabled() + " " + bar.getProgress() + " " + right.getText());
+        }
+    }
+
+    /** Metro shows the bar of a broadcast with the time shift switched off, too (the owner's wish of 2026-12-27). */
+    @Test
+    public void metroShowsTheBarWithoutTimeShift() throws Exception {
+        preferences().edit().putBoolean(PreferenceConstants.TIME_SHIFT, false).commit();
+        // a phone upright, and lying on its side: there the row is short
+        String[][] screens = {null, {"1480x720", "320"}};
+        try {
+            for (final String look : new String[] {"metro_dark", "metro_light"}) {
+                for (String[] size : screens) {
+                    if (size != null) {
+                        shell("wm size " + size[0]);
+                        shell("wm density " + size[1]);
+                        SystemClock.sleep(3000);
+                    }
+                    String on = look + (size == null ? "" : " on its side");
+                    String shot = "live_" + look + (size == null ? "" : "_side");
+                    theme(look);
+                    play("/live.aac");
+                    assertFalse("is kept", service.canShift());
+                    final MainActivity main = (MainActivity) show(MainActivity.class);
+                    onMain(new Call() {
+                        public void run() {
+                            main.metroShow(1);
+                        }
+                    });
+                    lookAtBar(on + ", now playing", main, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_remaining, shot + "_pano");
+                    lookAtFile(on + ", now playing", main, R.id.metro_np_seek, R.id.metro_np_remaining, "-0:0\\d|-0:10");
+                    play("/live.aac");
+                    Activity player = show(MediaPlayerActivity.class);
+                    lookAtBar(on + ", player", player, R.id.seek_bar, R.id.position_text, R.id.duration_text, shot);
+                    lookAtFile(on + ", player", player, R.id.seek_bar, R.id.duration_text, "0:10|0:09");
+                    player.finish();
+                    main.finish();
+                    SystemClock.sleep(800);
+                    if (size != null) {
+                        shell("wm size reset");
+                        shell("wm density reset");
+                        SystemClock.sleep(2000);
+                    }
+                }
+            }
+        } finally {
+            shell("wm size reset");
+            shell("wm density reset");
             theme("light");
         }
     }

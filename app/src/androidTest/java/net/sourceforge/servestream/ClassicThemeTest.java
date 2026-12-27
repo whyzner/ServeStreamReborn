@@ -615,10 +615,12 @@ public class ClassicThemeTest {
             inst.runOnMainSync(new Runnable() {
                 public void run() {
                     android.widget.TextView title = main.findViewById(R.id.metro_np_title);
-                    View live = main.findViewById(R.id.metro_np_live);
+                    android.widget.TextView live = main.findViewById(R.id.metro_np_remaining);
+                    View bar = main.findViewById(R.id.metro_np_seek);
                     View play = main.findViewById(R.id.metro_np_play);
                     if (title == null || title.getText().length() == 0) err[0] = "no title";
-                    else if (live == null || !live.isShown()) err[0] = "no LIVE for a radio stream";
+                    else if (live == null || !live.isShown() || !main.getString(R.string.metro_live).contentEquals(live.getText())) err[0] = "no LIVE for a radio stream";
+                    else if (bar == null || !bar.isShown()) err[0] = "no bar for a radio stream";
                     else if (!main.getString(R.string.pause).contentEquals(play.getContentDescription())) err[0] = "button is not pause while playing";
                     else if (!shown(main, R.id.metro_np_queue)) err[0] = "no queue button";
                 }

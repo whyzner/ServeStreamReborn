@@ -30,6 +30,7 @@ import android.widget.TextView;
 
 import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.service.IMediaPlaybackService;
+import net.sourceforge.servestream.utils.AppearanceSettings;
 import net.sourceforge.servestream.utils.MusicUtils;
 
 /**
@@ -39,7 +40,8 @@ import net.sourceforge.servestream.utils.MusicUtils;
  * comes, and brings him back to it when it is not.
  *
  * The player and the now playing page of Metro share it. For everything else that plays they draw
- * the bar as they always did.
+ * the bar as they always did. Only Metro shows a broadcast like this even when it is not kept, with
+ * a bar that cannot be moved: see showLive().
  */
 public final class ShiftBar implements View.OnClickListener, View.OnLayoutChangeListener {
     /** The phone and the network make up for that much, which nobody hears. */
@@ -55,6 +57,7 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
 
     private IMediaPlaybackService mService;
     private boolean mActive;
+    private boolean mDressed; // LIVE stands where the length or the rest of a file would be
     private boolean mTouching;
     private boolean mLit;
     private long mLimit;
@@ -79,6 +82,24 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         mRight.addOnLayoutChangeListener(this);
         if (mBar.getParent() instanceof View) {
             ((View) mBar.getParent()).addOnLayoutChangeListener(this);
+        }
+        if (AppearanceSettings.isMetro()) {
+            // grey while there is nowhere to go, as in the other looks (the tint of a style has one colour)
+            context.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, v, true);
+            int grey = v.resourceId != 0 ? androidx.core.content.ContextCompat.getColor(context, v.resourceId) : v.data;
+            mBar.setThumbTintList(new ColorStateList(
+                    new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {grey, mAccent}));
+        }
+    }
+
+    /** Whether what plays comes from the network and has no length. */
+    public static boolean isBroadcast(IMediaPlaybackService service) {
+        try {
+            String uri = service == null ? null : service.getMediaUri();
+            return uri != null && uri.contains("://") && !uri.startsWith("file:") && !uri.startsWith("content:")
+                    && service.duration() <= 0;
+        } catch (RemoteException e) {
+            return false;
         }
     }
 
@@ -105,7 +126,7 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         }
         if (active != mActive) {
             mActive = active;
-            dress();
+            dress(active);
         }
         if (!active) {
             mTarget = -1;
@@ -123,6 +144,24 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
                     : (int) Math.max(0, most * (mLimit - behind) / mLimit));
         }
         return true;
+    }
+
+    /** A broadcast that is not kept: it looks the same, but there is nowhere to go. */
+    public void showLive(long position) {
+        if (mActive) {
+            return;
+        }
+        dress(true);
+        say(0, position);
+        mBar.setEnabled(false);
+        mBar.setProgress(mBar.getMax());
+    }
+
+    /** No broadcast: the text at the right is the screen's own again. */
+    public void showFile() {
+        if (!mActive) {
+            dress(false);
+        }
     }
 
     private void say(long behind, long position) {
@@ -149,24 +188,29 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         }
     }
 
-    private void dress() {
-        if (mActive) {
-            mColour = mRight.getTextColors();
-            mFace = mRight.getTypeface();
-            mRight.setText(R.string.metro_live);
-            mRight.setTypeface(mFace, Typeface.BOLD);
-            mRight.setOnClickListener(this);
-            mLit = true;
-            light();
-        } else {
-            mRight.setOnClickListener(null);
-            mRight.setClickable(false);
-            mRight.setContentDescription(null);
-            mRight.setTextColor(mColour);
-            mRight.setTypeface(mFace);
-            mRight.setText("");
+    /** LIVE takes the place of the text at the right, or gives it back. One can tap it while there is a way back to it. */
+    private void dress(boolean live) {
+        if (live != mDressed) {
+            mDressed = live;
+            if (live) {
+                mColour = mRight.getTextColors();
+                mFace = mRight.getTypeface();
+                mRight.setText(R.string.metro_live);
+                mRight.setTypeface(mFace, Typeface.BOLD);
+                mLit = true;
+                light();
+            } else {
+                mRight.setContentDescription(null);
+                mRight.setTextColor(mColour);
+                mRight.setTypeface(mFace);
+                mRight.setText("");
+            }
         }
-        widen();
+        if (mActive != mRight.isClickable()) {
+            mRight.setOnClickListener(mActive ? this : null);
+            mRight.setClickable(mActive);
+            widen();
+        }
     }
 
     /** LIVE is a small word for a finger: what is around it counts as well. */

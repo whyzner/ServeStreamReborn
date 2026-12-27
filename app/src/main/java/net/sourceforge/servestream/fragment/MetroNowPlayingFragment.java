@@ -29,14 +29,15 @@ import net.sourceforge.servestream.utils.StationImages;
  * Metro panorama "now playing" section (Windows Phone Xbox Music look).
  * Drives the playback service directly, like the mini controller does; the
  * full player screen (MediaPlayerActivity) is untouched.
- * Live radio (no known length) shows LIVE and the time listened, never a
- * made-up remaining time.
+ * Live radio (no known length) shows the time listened, a bar that is at its
+ * end, and LIVE, never a made-up remaining time. With the time shift on the
+ * bar can be moved (ShiftBar).
  */
 public class MetroNowPlayingFragment extends Fragment {
 
     public static final String TAG = "metro_sec_now";
 
-    private TextView mTitle, mBy, mLive, mElapsed, mRemaining, mQueuePos;
+    private TextView mTitle, mBy, mElapsed, mRemaining, mQueuePos;
     private ImageView mArt;
     private ImageButton mPlay, mShuffle, mRepeat;
     private SeekBar mSeek;
@@ -75,7 +76,6 @@ public class MetroNowPlayingFragment extends Fragment {
         mTitle = v.findViewById(R.id.metro_np_title);
         mBy = v.findViewById(R.id.metro_np_by);
         mArt = v.findViewById(R.id.metro_np_art);
-        mLive = v.findViewById(R.id.metro_np_live);
         mElapsed = v.findViewById(R.id.metro_np_elapsed);
         mRemaining = v.findViewById(R.id.metro_np_remaining);
         mQueuePos = v.findViewById(R.id.metro_np_queue_pos);
@@ -254,18 +254,17 @@ public class MetroNowPlayingFragment extends Fragment {
                 : repeat == MediaPlaybackService.REPEAT_CURRENT ? R.drawable.ic_av_repeat_one_selected : R.drawable.ic_m3_repeat);
         mRepeat.setContentDescription(getString(repeatText(repeat)));
 
-        if (mShift.refresh(active ? s : null)) {
-            // a broadcast that is kept: LIVE is at the right end of the bar
-            mLive.setVisibility(View.GONE);
-            mSeek.setVisibility(View.VISIBLE);
-        } else {
-            boolean live = active && dur <= 0;
-            mLive.setVisibility(live ? View.VISIBLE : View.GONE);
-            mSeek.setVisibility(live || !active ? View.INVISIBLE : View.VISIBLE);
-            mSeek.setEnabled(!live && active);
-            mElapsed.setText(active ? MusicUtils.makeTimeString(getActivity(), Math.max(0, pos) / 1000) : "");
-            mRemaining.setText(active && !live ? "-" + MusicUtils.makeTimeString(getActivity(), Math.max(0, dur - pos) / 1000) : "");
-            if (!live && active && dur > 0 && !mDragging) mSeek.setProgress((int) (1000 * pos / dur));
+        mSeek.setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+        if (!mShift.refresh(active ? s : null)) {
+            if (active && net.sourceforge.servestream.activity.ShiftBar.isBroadcast(s)) {
+                mShift.showLive(pos);
+            } else {
+                mShift.showFile();
+                mSeek.setEnabled(active && dur > 0);
+                mElapsed.setText(active ? MusicUtils.makeTimeString(getActivity(), Math.max(0, pos) / 1000) : "");
+                mRemaining.setText(active && dur > 0 ? "-" + MusicUtils.makeTimeString(getActivity(), Math.max(0, dur - pos) / 1000) : "");
+                if (!mDragging) mSeek.setProgress(active && dur > 0 ? (int) (1000 * pos / dur) : 0);
+            }
         }
         mQueuePos.setText(active && qlen > 0 ? (qpos + 1) + " / " + qlen : "");
 
