@@ -21,6 +21,8 @@ public:
     virtual void pull(float *pcm, size_t frames, int64_t delay_us) = 0;
     /* What it was given last will not be heard: it was thrown away, for a jump to another place. */
     virtual void silenced() = 0;
+    /* How many frames of sound can be pulled at this moment. */
+    virtual size_t ready() = 0;
 };
 
 class Output {

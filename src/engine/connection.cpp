@@ -22,7 +22,8 @@ static const int64_t OPEN = 20 * 1000000LL;
 static const int64_t SILENCE = 10 * 1000000LL;
 static const int64_t SILENCE_HLS = 20 * 1000000LL; /* it comes in pieces of several seconds */
 
-static std::string g_certificates, g_agent;
+/* What has a destructor here is never destroyed: the thread of a connection may outlive the end of the program by a moment. */
+static std::string &g_certificates = *new std::string, &g_agent = *new std::string;
 
 /* ---- what FFmpeg complains about, for the log and to tell one failure from another ---- */
 
@@ -32,7 +33,7 @@ struct Complaints {
     int64_t since = 0;
 };
 static std::mutex g_mutex;
-static std::map<std::thread::id, Complaints *> g_complaints; /* by the thread that opens a connection */
+static std::map<std::thread::id, Complaints *> &g_complaints = *new std::map<std::thread::id, Complaints *>; /* by the thread that opens a connection */
 
 static void complain(void *context, int level, const char *format, va_list args)
 {

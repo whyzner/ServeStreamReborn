@@ -23,6 +23,12 @@ public:
     /* He threw away what he had not played yet. */
     void silenced() { source_->silenced(); }
 
+    /*
+     * How many frames are there. One who takes them faster than they are heard, because he has
+     * nothing yet, should look before he pulls: else he gets silence while they are being made.
+     */
+    size_t ready() { return source_->ready(); }
+
 private:
     Source *source_ = nullptr;
 };
