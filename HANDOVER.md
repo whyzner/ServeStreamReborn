@@ -18,7 +18,7 @@
 - AudioTrack에 넣는 쪽(`TimeShiftPlayer.Output`)에서 지킬 것: 비운 트랙은 소리를 한꺼번에 가져가므로 `nativeReady()`로 엔진을 기다림. Android 5·6의 `write()`는 일시정지로 깨면 -4를 돌려주는데 오류가 아님. 개발 환경의 AudioTrack 흉내에도 이 두 가지 폰이 있음
 - 소리가 정확한지는 에뮬레이터에서 알 수 없음. 개발 환경에서 `TimeShiftPlayer`를 AudioTrack 흉내와 함께 자바에서 돌려, 나온 소리를 원본과 한 표본씩 비교함(결과는 CHANGELOG). 실제 폰의 AudioTrack으로는 귀로만 확인할 수 있음
 - 아직 안 한 것: 되감은 자리에서 녹음하기(녹음은 따로 접속해서 지금 방송을 받음), 폰의 시계와 방송국의 시계가 조금씩 어긋나는 것을 맞추기(오래 들으면 뒤처진 정도가 하루 몇 초씩 달라질 수 있음). Android 5에서 메트로 파노라마의 지금 구역 표시가 밑줄이 아니라 파란 네모로 채워짐(전부터 그랬음. 2026-12-27 캡처에서 봄)
-- 고칠 것(2026-12-28에 코드에서 봄, 원래 ServeStream부터 있던 버그): `transport/RTSP.java`가 포트 없는 rtsp 주소에 554 대신 80을 넣고, `#` 뒤에 서버 이름을 붙임(`uri.getAuthority()`, 원래는 `getFragment()`). 그래서 rtsp 방송은 대부분 재생되지 않을 것. 고칠 때 이미 저장된 것도 같이 고쳐야 함: 포트가 80이고 `reference`가 서버 이름뿐이면 포트를 적지 않은 주소였음. 백업 파일을 읽을 때도 같음. 클래식도 같은 코드
+- 방송국 주소: 옛 버전이 잘못 저장한 rtsp와 mms 주소는 `transport/AddressRepair`가 고침(데이터베이스 버전 7로 올릴 때, 백업을 읽을 때, 주소가 들어올 때). 주소 코드를 바꾸면 `AddressTest`를 볼 것. 클래식(`classic` 브랜치)은 아직 옛 코드라서 같은 버그가 있음
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
 - 내용은 CHANGELOG 2.19.9 (정식판, 2026-12-27). 녹음기는 `app/src/main/jni/recorder`(한 파일을 begin으로 시작하고, 끊기면 open과 copy를 되풀이해 이어 씀), 다시 여는 쪽은 `recorder/Recorder`와 `Retry`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)

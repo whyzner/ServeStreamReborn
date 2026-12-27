@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import net.sourceforge.servestream.bean.UriBean;
+import net.sourceforge.servestream.transport.AddressRepair;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -57,7 +58,7 @@ public class StreamDatabase extends SQLiteOpenHelper {
 	public final static String FIELD_STREAM_FAVORITE = "favorite";
 	
 	public static final String	DATABASE_NAME = "servestream.db";
-    private static final int DATABASE_VERSION = 6;
+    private static final int DATABASE_VERSION = 7;
     
     private static final String STREAM_TABLE_CREATE =
                 "CREATE TABLE " + TABLE_STREAMS + " (" +
@@ -140,6 +141,36 @@ public class StreamDatabase extends SQLiteOpenHelper {
 		if (oldVersion < 6 && !hasColumn(db, TABLE_STREAMS, FIELD_STREAM_FAVORITE)) {
 			db.execSQL("ALTER TABLE " + TABLE_STREAMS
 					+ " ADD COLUMN " + FIELD_STREAM_FAVORITE + " INTEGER DEFAULT 0");
+		}
+
+		// version 7: rtsp and mms addresses that older versions kept in a wrong form
+		if (oldVersion < 7) {
+			repairAddresses(db);
+		}
+	}
+
+	private void repairAddresses(SQLiteDatabase db) {
+		try {
+			Cursor c = db.query(TABLE_STREAMS, null, null, null, null, null, null);
+			List<UriBean> uris;
+			try {
+				uris = createUriBeans(c);
+			} finally {
+				c.close();
+			}
+			for (UriBean uri : uris) {
+				if (AddressRepair.repair(uri)) {
+					ContentValues values = new ContentValues();
+					values.put(FIELD_STREAM_NICKNAME, uri.getNickname());
+					values.put(FIELD_STREAM_HOSTNAME, uri.getHostname());
+					values.put(FIELD_STREAM_PORT, uri.getPort());
+					values.put(FIELD_STREAM_REFERENCE, uri.getReference());
+					db.update(TABLE_STREAMS, values, FIELD_STREAM_ID + " = ?", new String[] { String.valueOf(uri.getId()) });
+				}
+			}
+		} catch (RuntimeException e) {
+			// the list opens all the same
+			Log.w(TAG, "addresses were left as they are", e);
 		}
 	}
 

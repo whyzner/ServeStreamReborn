@@ -128,9 +128,9 @@ public final class PlayerExtras {
     /**
      * @param parent a vertical layout of the player, or null (no row then)
      * @param index  where in that layout the row goes
-     * @param transport the row of previous / play / next below it, or null. The Metro look
-     *               lines everything up at the left edge: there each button goes
-     *               straight above its neighbour in that row.
+     * @param transport the row of previous / play / next below it, or null. In the Metro look
+     *               everything stands in columns: there each button goes straight above its
+     *               neighbour in that row.
      * @param time   the text with the playing time, or null. The Metro look says things in
      *               type, not next to buttons: "REC 0:12" follows the playing time while a
      *               recording runs, and the record button stands without a label.
@@ -189,41 +189,48 @@ public final class PlayerExtras {
     }
 
     /**
-     * Gives the three buttons the columns of the buttons in the row below. Rows that
-     * spread their buttons over the whole width (landscape player) are left alone.
+     * Gives the three buttons the columns of previous / play / next in the row below, whether that
+     * row keeps its buttons at the left edge (phone, upright) or spreads them over the whole width
+     * with shuffle and repeat at its ends (tablet or foldable on its side).
      */
     private void alignWith(ViewGroup transport) {
-        if (transport.getChildCount() != 3) {
+        int count = transport.getChildCount();
+        if (count < 3 || (count - 3) % 2 != 0) {
             return;
         }
-        for (int i = 0; i < 3; i++) {
-            if (!(transport.getChildAt(i).getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
-                    || transport.getChildAt(i).getLayoutParams().width <= 0) {
+        for (int i = 0; i < count; i++) {
+            if (!(transport.getChildAt(i).getLayoutParams() instanceof LinearLayout.LayoutParams)) {
                 return;
             }
         }
-        int size = transport.getChildAt(0).getLayoutParams().width;
         View[] cells = {(View) mPrevious.getParent(), mRecordGroup, (View) mNext.getParent()};
         View[] buttons = {mPrevious, mRecord, mNext};
-        for (int i = 0; i < 3; i++) {
-            ViewGroup.MarginLayoutParams below =
-                    (ViewGroup.MarginLayoutParams) transport.getChildAt(i).getLayoutParams();
-            LinearLayout.LayoutParams cell = (LinearLayout.LayoutParams) cells[i].getLayoutParams();
-            cell.weight = 0;
-            cell.width = below.width;
+        int first = (count - 3) / 2; // what stands before "previous": shuffle
+        int size = transport.getChildAt(first).getLayoutParams().width; // 0: shares the width with others
+        for (int i = 0; i < count; i++) {
+            LinearLayout.LayoutParams below = (LinearLayout.LayoutParams) transport.getChildAt(i).getLayoutParams();
+            LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(below.width, ViewGroup.LayoutParams.WRAP_CONTENT, below.weight);
             cell.setMarginStart(below.getMarginStart());
             cell.setMarginEnd(below.getMarginEnd());
-            cells[i].setLayoutParams(cell);
-            ViewGroup.LayoutParams button = buttons[i].getLayoutParams();
-            button.width = size;
-            button.height = size;
-            buttons[i].setLayoutParams(button);
+            int ours = i - first;
+            if (ours < 0 || ours > 2) {
+                ((ViewGroup) mRow).addView(new Space(mActivity), i, cell);
+                continue;
+            }
+            cells[ours].setLayoutParams(cell);
+            if (size > 0) {
+                ViewGroup.LayoutParams button = buttons[ours].getLayoutParams();
+                button.width = size;
+                button.height = size;
+                buttons[ours].setLayoutParams(button);
+            }
         }
-        int start = transport.getPaddingStart();
+        int start = transport.getPaddingStart(), end = transport.getPaddingEnd();
         if (transport.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             start += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginStart();
+            end += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginEnd();
         }
-        mRow.setPaddingRelative(start, mRow.getPaddingTop(), 0, 0);
+        mRow.setPaddingRelative(start, mRow.getPaddingTop(), end, 0);
     }
 
     private void labelAfter(View time) {

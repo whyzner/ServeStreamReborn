@@ -378,6 +378,7 @@ public final class MultiPlayer implements HTTPRequestListener {
         	// (also a file: a recording in a format the system player does not know)
         	if (!mFallbackTried && mStreamPath != null &&
         			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName())
+        					|| mStreamPath.startsWith(RTSP.getProtocolName())
         					|| mStreamPath.startsWith(File.getProtocolName() + "://"))) {
         		mFallbackTried = true;
         		final String path = mStreamPath;

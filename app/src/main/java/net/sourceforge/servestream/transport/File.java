@@ -99,7 +99,7 @@ public class File extends AbsTransport {
 
 	@Override
 	public void getSelectionArgs(Uri uri, Map<String, String> selection) {
-		selection.put(StreamDatabase.FIELD_STREAM_NICKNAME, uri.toString());
+		// (not by its name: a file that was given one was added again when it was played)
 		selection.put(StreamDatabase.FIELD_STREAM_PROTOCOL, PROTOCOL);
 		selection.put(StreamDatabase.FIELD_STREAM_PATH, uri.getPath());
 	}

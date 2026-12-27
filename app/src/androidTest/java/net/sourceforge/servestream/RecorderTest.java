@@ -724,9 +724,9 @@ public class RecorderTest {
         db.close();
         playBroadcast();
         // the third one: a phone of 1080 pixels with the largest display size and larger letters;
-        // the last one: a wide foldable that is closed (Galaxy Z Fold8), which gets the layouts for wide windows
+        // the last ones: a wide foldable that is closed (Galaxy Z Fold8), which gets the layouts for wide windows; and open
         String[][] screens = {{"1480x720", "320", "360", "1.0"}, {"2400x1080", "420", "411", "1.0"}, {"2400x1080", "540", "320", "1.3"},
-                {"1972x1248", "360", "555", "1.0"}};
+                {"1972x1248", "360", "555", "1.0"}, {"2448x1848", "420", "704", "1.0"}};
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
@@ -770,13 +770,20 @@ public class RecorderTest {
                     if (picture < 0.35f * high) android.util.Log.i("DevicesTest", on + ": a picture of " + picture / dp + " dp");
                     assertEquals(on + ": play is not in the middle", centre(player, R.id.player_controller),
                             centre(player, R.id.play_pause_button), 30 * dp); // (a camera at one side takes some of the width)
+                    if (look.startsWith("metro")) {
+                        android.view.View window = player.getWindow().getDecorView();
+                        int time = top(window, R.id.position_text), stations = top(window, R.id.record_button);
+                        assertTrue(on + ": the time is not between the picture and the buttons", time > top(page, R.id.album_art) + picture
+                                && time < stations && time < top(window, R.id.play_pause_button));
+                        if (high >= 600 * dp) columns(on, player); // two rows
+                    }
                     if ("light".equals(look) || "metro_dark".equals(look)) {
                         // while it records, its time stands beside that of the player
                         startRecording();
                         await("the time of the recording in " + on, 20000, new Check() {
                             public boolean ok() {
                                 android.widget.TextView label = player.findViewById(R.id.record_label);
-                                return label.isShown() && label.getText().toString().matches(".* 0:0[2-9]");
+                                return label.isShown() && label.getText().toString().matches("(.* )?0:0[2-9]"); // ("REC 0:02" in one row)
                             }
                         });
                         whole(on, player.getWindow().getDecorView(), R.id.record_label, R.id.position_text, R.id.record_button);
@@ -813,7 +820,7 @@ public class RecorderTest {
         db.close();
         playBroadcast();
         // an ordinary phone, a wide foldable that is closed (Galaxy Z Fold8), and one that is open
-        String[][] screens = {{"1080x2400", "420", "411"}, {"1248x1972", "360", "555"}, {"1840x2208", "420", "701"}};
+        String[][] screens = {{"1080x2400", "420", "411"}, {"1248x1972", "360", "555"}, {"1848x2448", "420", "704"}};
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
@@ -848,9 +855,7 @@ public class RecorderTest {
                     assertTrue(on + ": the station buttons are too near the time", stations - time - player.findViewById(R.id.position_text).getHeight() >= 6 * dp);
                     assertTrue(on + ": something is between the two rows of buttons, or nothing", play - stations - button >= 6 * dp
                             && play - stations - button <= 32 * dp);
-                    assertEquals(on + ": record is not above play", centre(player, R.id.play_pause_button), centre(player, R.id.record_button), 2);
-                    assertEquals(on + ": previous", centre(player, R.id.previous_button), centre(player, R.id.prev_station_button), 2);
-                    assertEquals(on + ": next", centre(player, R.id.next_button), centre(player, R.id.next_station_button), 2);
+                    columns(on, player);
                     player.finish();
                     SystemClock.sleep(800);
                 }
@@ -860,6 +865,13 @@ public class RecorderTest {
             shell("wm density reset");
             theme("light");
         }
+    }
+
+    /** The buttons of the two rows stand right above each other. */
+    private static void columns(String on, Activity player) {
+        assertEquals(on + ": record is not above play", centre(player, R.id.play_pause_button), centre(player, R.id.record_button), 2);
+        assertEquals(on + ": previous", centre(player, R.id.previous_button), centre(player, R.id.prev_station_button), 2);
+        assertEquals(on + ": next", centre(player, R.id.next_button), centre(player, R.id.next_station_button), 2);
     }
 
     private static int top(android.view.View in, int id) {

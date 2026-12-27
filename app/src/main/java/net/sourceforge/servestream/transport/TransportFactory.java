@@ -83,6 +83,12 @@ public class TransportFactory {
 			return null;
 		}
 		
+		// "Http://" from a keyboard that begins with a capital
+		String lower = uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+		if (!lower.equals(uri.getScheme())) {
+			return getUri(lower + input.substring(uri.getScheme().length()));
+		}
+		
 		if (uri.getScheme().equals(HTTP.getProtocolName())) {
 			scheme = HTTP.getProtocolName();
 		} else if (uri.getScheme().equals(HTTPS.getProtocolName())) {

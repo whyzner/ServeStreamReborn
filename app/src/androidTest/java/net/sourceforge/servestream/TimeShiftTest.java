@@ -528,18 +528,22 @@ public class TimeShiftTest {
     @Test
     public void metroShowsTheBarWithoutTimeShift() throws Exception {
         preferences().edit().putBoolean(PreferenceConstants.TIME_SHIFT, false).commit();
-        // a phone upright, and lying on its side: there the row is short
-        String[][] screens = {null, {"1480x720", "320"}};
+        // a phone upright, and lying on its side: there the row is short; and a foldable that is wide when it is closed
+        String[][] screens = {null, {"1480x720", "320", "_side"}, {"1972x1248", "360", "_fold_side"}, {"1248x1972", "360", "_fold"},
+                {"2448x1848", "420", "_open_side"}, {"1848x2448", "420", "_open"}};
         try {
             for (final String look : new String[] {"metro_dark", "metro_light"}) {
                 for (String[] size : screens) {
+                    if (size != null && look.equals("metro_light") && !size[2].equals("_side")) {
+                        continue; // (the same layouts as in the dark look)
+                    }
                     if (size != null) {
                         shell("wm size " + size[0]);
                         shell("wm density " + size[1]);
                         SystemClock.sleep(3000);
                     }
-                    String on = look + (size == null ? "" : " on its side");
-                    String shot = "live_" + look + (size == null ? "" : "_side");
+                    String on = look + (size == null ? "" : size[2].replace('_', ' '));
+                    String shot = "live_" + look + (size == null ? "" : size[2]);
                     theme(look);
                     play("/live.aac");
                     assertFalse("is kept", service.canShift());

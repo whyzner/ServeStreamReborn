@@ -97,13 +97,22 @@ public class HTTPS extends AbsTransport {
 			return null;
 		}
 		
+		if (url.getHost() == null || url.getHost().length() == 0) {
+			// no server in it ("https:abc", "https:///x"): nothing that could be opened
+			return null;
+		}
+		
 		// the following code is used as a temporary fix to deal with Android's
 		// handling of URL's that contain "special characters" such as "[" (Issue 12724)
 		String [] split = url.getHost().split("\\:");
 		
 		if (split.length == 2) {
 			hostname = split[0];
-			port = Integer.valueOf(split[1]);
+			try {
+				port = Integer.valueOf(split[1]);
+			} catch (NumberFormatException e) {
+				return null;
+			}
 		}
 		
 		StringBuilder sb = new StringBuilder();
@@ -269,8 +278,8 @@ public class HTTPS extends AbsTransport {
 		host.setQuery(uri.getQuery());
 		host.setReference(uri.getFragment());
 
-		String nickname = getUri(uri.toString(), true).toString();
-		host.setNickname(nickname);
+		Uri shown = getUri(uri.toString(), true);
+		host.setNickname((shown != null ? shown : uri).toString());
 
 		return host;
 	}

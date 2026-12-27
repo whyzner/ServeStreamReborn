@@ -291,12 +291,14 @@ public class UriBean implements Parcelable {
 		}
 
 		if (hostname != null) {
-			sb.append(hostname)
-				.append(':');
-		}
-		
-		if (port != -2) {
-			sb.append(port);
+			sb.append(hostname);
+			
+			// -1: an address without a port that has no usual one (mms). ":-1" would be
+			// read as a part of the server's name on newer Androids.
+			if (port >= 0) {
+				sb.append(':')
+					.append(port);
+			}
 		}
 		
 		if (path != null) {
@@ -325,12 +327,14 @@ public class UriBean implements Parcelable {
 			.append("://");
 
 		if (hostname != null) {
-			sb.append(hostname)
-				.append(':');
-		}
-		
-		if (port != -2) {
-			sb.append(port);
+			sb.append(hostname);
+			
+			// -1: an address without a port that has no usual one (mms). ":-1" would be
+			// read as a part of the server's name on newer Androids.
+			if (port >= 0) {
+				sb.append(':')
+					.append(port);
+			}
 		}
 		
 		if (path != null) {

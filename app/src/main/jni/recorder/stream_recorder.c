@@ -303,6 +303,11 @@ int sr_open(SRContext *c, const char *url, const char *user_agent)
      */
     av_dict_set(&options, "reconnect", "1", 0);
     av_dict_set(&options, "reconnect_delay_max", "30", 0);
+    if (!strncmp(url, "rtsp:", 5)) {
+        /* the sound inside the connection that is there anyway: UDP does not get through most networks */
+        av_dict_set(&options, "rtsp_flags", "prefer_tcp", 0);
+        av_dict_set(&options, "timeout", "15000000", 0);
+    }
     if (!c->oc) {
         av_dict_set(&options, "reconnect_on_network_error", "1", 0);
     } else {

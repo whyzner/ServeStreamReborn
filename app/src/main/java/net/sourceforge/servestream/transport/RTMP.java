@@ -75,9 +75,16 @@ public class RTMP extends AbsTransport {
 			input = URLDecoder.decode(input, "UTF-8");
 		} catch (UnsupportedEncodingException e1) {
 			return null;
+		} catch (IllegalArgumentException e) {
+			// a stray "%" (e.g. ".../100%"): keep the address as typed
 		}
 		
 		Uri uri = Uri.parse(input);
+		
+		if (uri.getHost() == null || uri.getHost().length() == 0) {
+			// no server in it ("rtmp:abc", "rtmp:///x"): nothing that could be opened
+			return null;
+		}
 		
 		// the following code is used as a temporary fix to deal with Android's
 		// handling of URL's that contain "special characters" such as "[" (Issue 12724)
@@ -85,7 +92,11 @@ public class RTMP extends AbsTransport {
 		
 		if (split.length == 2) {
 			hostname = split[0];
-			port = Integer.valueOf(split[1]);
+			try {
+				port = Integer.valueOf(split[1]);
+			} catch (NumberFormatException e) {
+				return null;
+			}
 		}
 		
 		StringBuilder sb = new StringBuilder();
@@ -220,8 +231,8 @@ public class RTMP extends AbsTransport {
 		host.setQuery(uri.getQuery());
 		host.setReference(uri.getFragment());
 
-		String nickname = getUri(uri.toString(), true).toString();
-		host.setNickname(nickname);
+		Uri shown = getUri(uri.toString(), true);
+		host.setNickname((shown != null ? shown : uri).toString());
 
 		return host;
 	}
