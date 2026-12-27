@@ -65,6 +65,9 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     private ColorStateList mColour;
     private Typeface mFace;
 
+    private Rect mRoom;             // around LIVE, where a finger counts as well
+    private TouchDelegate mAround;
+
     public ShiftBar(SeekBar bar, TextView left, TextView right) {
         mBar = bar;
         mLeft = left;
@@ -125,8 +128,11 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     private void say(long behind, long position) {
         boolean live = behind < LIVE_WITHIN;
         Context context = mBar.getContext();
-        mLeft.setText(live ? MusicUtils.makeTimeString(context, Math.max(0, position) / 1000)
-                : "-" + MusicUtils.makeTimeString(context, behind / 1000));
+        String time = live ? MusicUtils.makeTimeString(context, Math.max(0, position) / 1000)
+                : "-" + MusicUtils.makeTimeString(context, behind / 1000);
+        if (!time.contentEquals(mLeft.getText())) { // (every text is measured and laid out again)
+            mLeft.setText(time);
+        }
         if (live != mLit) {
             mLit = live;
             light();
@@ -173,13 +179,19 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         ViewGroup host = (ViewGroup) both.getParent();
         if (!mActive) {
             host.setTouchDelegate(null);
+            mAround = null;
             return;
         }
         Rect room = new Rect(0, 0, mRight.getWidth(), mRight.getHeight());
         host.offsetDescendantRectToMyCoords(mRight, room);
         float dp = mRight.getResources().getDisplayMetrics().density;
         room.inset((int) (-24 * dp), (int) (-16 * dp));
-        host.setTouchDelegate(new TouchDelegate(room, mRight));
+        if (mAround != null && mAround == host.getTouchDelegate() && room.equals(mRoom)) {
+            return; // a new one would not know of the finger that is down now, and that tap would be lost
+        }
+        mRoom = new Rect(room);
+        mAround = new TouchDelegate(room, mRight);
+        host.setTouchDelegate(mAround);
     }
 
     @Override

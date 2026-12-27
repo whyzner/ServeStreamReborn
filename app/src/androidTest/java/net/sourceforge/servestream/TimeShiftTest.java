@@ -410,10 +410,11 @@ public class TimeShiftTest {
         assertEquals(look + ": the bar moved", row[0], at[1]);
         if (shot != null) shot(shot);
 
-        // and to live again, with a finger that misses the word a little
+        // and to live again, with a finger that misses the word a little, and stays down while the bar is drawn again
         int[] word = middle(right);
         float dp = screen.getResources().getDisplayMetrics().density;
-        shell("input tap " + (int) (word[0] - right.getWidth() / 2 - 8 * dp) + " " + (int) (word[1] + right.getHeight() / 2 + 4 * dp));
+        String beside = " " + (int) (word[0] - right.getWidth() / 2 - 8 * dp) + " " + (int) (word[1] + right.getHeight() / 2 + 4 * dp);
+        shell("input swipe" + beside + beside + " 350");
         awaitBehind(look + ": tapped beside LIVE", 0, 2999);
         await(look + ": LIVE is lit again", 3000, new Check() {
             public boolean ok() {
