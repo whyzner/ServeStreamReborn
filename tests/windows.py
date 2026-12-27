@@ -303,7 +303,7 @@ def faults(target):
             l = Listen(target, 120)
             app.address(OWN + '/api/ts'); t = app.wait(r' playing$', 15); l.end()
         r = compare(l, 'full.aac'); holes = l.holes()
-        check('%s HLS for two minutes' % target, t is not None and r['sound'] > 115 and r['stretches'] == 1 and r['missing'] < 0.02 and r['unknown'] < 0.1 + 0.1 * len(holes),
+        check('%s HLS for two minutes' % target, t is not None and r['sound'] > 115 and r['stretches'] == 1 and r['missing'] < 0.02 and r['unknown'] < 0.17 + 0.1 * len(holes),
               'silences %s, %s' % (holes, ' '.join('%s=%.2f' % v for v in r.items())))
 
         with Station():

@@ -26,7 +26,7 @@
 
 ## 시험
 
-`tests/window.sh`는 Wine에서 창을 켜고 사람이 하듯 누르며 그림을 찍음. `tests/windows.py`는 진짜 윈도우용이고, GitHub에서 `gh workflow run android-build.yml --ref windows`로 돌림. 파일 이름이 안드로이드 것인 까닭은 그 파일 첫머리에 있음. artifact는 쓰지 않음(계정의 저장 한도).
+`tests/window.sh`는 Wine에서 창을 켜고 사람이 하듯 누르며 그림을 찍음. `tests/windows.py`는 진짜 윈도우용이고, GitHub에서 `gh workflow run android-build.yml --ref windows`로 돌림. 파일 이름이 안드로이드 것인 까닭은 그 파일 첫머리에 있음. artifact는 쓰지 않음(계정의 저장 한도). 소리 카드로 나간 소리는 `listen.exe`가 받아 적는데, 들리지 않는 신호음(표본율의 0.43배, 0.0004)을 같이 내므로 빈틈이 생기면 우리 것인지 PC가 멈춘 것인지 알 수 있음. 가상 서버는 1~2분에 한 번쯤 0.03초씩 멈춤. 프로그램이 늦었으면 기록에 "held up", 소리 카드에 넘긴 것이 떨어졌으면 "ran dry"가 남음.
 
 ```
 third_party/build.sh linux
