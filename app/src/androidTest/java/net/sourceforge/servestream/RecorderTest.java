@@ -674,15 +674,39 @@ public class RecorderTest {
         return now[0];
     }
 
+    /** The player has the same page three times, to be swiped around: this is the one that is on the screen. */
+    private static android.view.View page(Activity player) {
+        android.view.ViewGroup pager = player.findViewById(R.id.pager);
+        android.graphics.Rect seen = new android.graphics.Rect();
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            android.view.View page = pager.getChildAt(i);
+            if (page.getGlobalVisibleRect(seen) && seen.width() > pager.getWidth() / 2) return page;
+        }
+        return null;
+    }
+
+    /** Where it is, and where all that is around it is: left, top, size, padding, scrolled by. */
+    private static String place(android.view.View v) {
+        StringBuilder s = new StringBuilder();
+        for (Object at = v; at instanceof android.view.View; at = ((android.view.View) at).getParent()) {
+            android.view.View a = (android.view.View) at;
+            s.append(" < ").append(a.getClass().getSimpleName()).append(' ').append(a.getLeft()).append(',').append(a.getTop()).append(' ')
+                    .append(a.getWidth()).append('x').append(a.getHeight()).append(" padding ").append(a.getPaddingTop()).append('/')
+                    .append(a.getPaddingBottom()).append(" scroll ").append(a.getScrollX()).append(',').append(a.getScrollY());
+        }
+        return s.toString();
+    }
+
     /** Nothing of it is cut off, neither by the edge of the screen nor by what is around it. */
-    private static void whole(String look, Activity screen, int... ids) {
+    private static void whole(String look, android.view.View in, int... ids) {
         for (int id : ids) {
-            android.view.View v = screen.findViewById(id);
+            android.view.View v = in.findViewById(id);
             android.graphics.Rect seen = new android.graphics.Rect();
             boolean there = v.isShown() && v.getWidth() > 0 && v.getGlobalVisibleRect(seen);
-            assertTrue(look + ": of " + screen.getResources().getResourceEntryName(id) + " (" + v.getWidth() + "x" + v.getHeight()
-                            + ") one sees " + (there ? seen.width() + "x" + seen.height() : "nothing"),
-                    there && seen.width() == v.getWidth() && seen.height() == v.getHeight());
+            if (!there || seen.width() != v.getWidth() || seen.height() != v.getHeight()) {
+                throw new AssertionError(look + ": of " + in.getResources().getResourceEntryName(id) + " (" + v.getWidth() + "x"
+                        + v.getHeight() + ") one sees " + (there ? seen.toShortString() : "nothing") + place(v));
+            }
         }
     }
 
@@ -709,8 +733,8 @@ public class RecorderTest {
                     await("the player in " + on, 10000, new Check() {
                         public boolean ok() {
                             Activity a = asItStands(shown);
-                            return a.findViewById(R.id.record_button).isShown() && a.findViewById(R.id.trackname) != null
-                                    && a.findViewById(R.id.trackname).getHeight() > 0;
+                            return a.findViewById(R.id.record_button).isShown() && page(a) != null
+                                    && page(a).findViewById(R.id.trackname).getHeight() > 0;
                         }
                     });
                     SystemClock.sleep(1000);
@@ -718,12 +742,15 @@ public class RecorderTest {
                     final Activity player = asItStands(shown);
                     if (player != shown) android.util.Log.i("DevicesTest", "made anew: " + on);
                     float dp = player.getResources().getDisplayMetrics().density;
-                    whole(on, player, R.id.track_number_text, R.id.trackname, R.id.seek_bar, R.id.position_text, R.id.duration_text,
+                    android.view.View page = page(player);
+                    whole(on, page, R.id.track_number_text, R.id.trackname);
+                    whole(on, player.getWindow().getDecorView(), R.id.seek_bar, R.id.position_text, R.id.duration_text,
                             R.id.record_button, R.id.shuffle_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button,
                             R.id.repeat_button, R.id.prev_station_button, R.id.next_station_button);
-                    int picture = player.findViewById(R.id.album_art).getHeight();
+                    whole(on, page, R.id.album_art);
+                    int picture = page.findViewById(R.id.album_art).getHeight();
                     assertTrue(on + ": the picture is only " + picture / dp + " dp high", picture >= 44 * dp);
-                    assertEquals(on + ": the picture is no square", player.findViewById(R.id.album_art).getWidth(), picture, 2);
+                    assertEquals(on + ": the picture is no square", page.findViewById(R.id.album_art).getWidth(), picture, 2);
                     assertEquals(on + ": play is not in the middle", player.getWindow().getDecorView().getWidth() / 2f,
                             centre(player, R.id.play_pause_button), 30 * dp); // (a camera at one side takes some of the width)
                     if ("light".equals(look) || "metro_dark".equals(look)) {
@@ -735,7 +762,7 @@ public class RecorderTest {
                                 return label.isShown() && label.getText().toString().matches(".* 0:0[2-9]");
                             }
                         });
-                        whole(on, player, R.id.record_label, R.id.position_text, R.id.record_button);
+                        whole(on, player.getWindow().getDecorView(), R.id.record_label, R.id.position_text, R.id.record_button);
                         shot("side_" + look + "_" + size[2] + "_rec");
                         onMain(new Call() {
                             public void run() throws Exception {
