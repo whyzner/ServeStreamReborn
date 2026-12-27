@@ -211,7 +211,7 @@ fi
 RESULTS=""
 device_tests
 # screens the tests left behind
-for n in shift_light shift_classic shift_metro_dark shift_pano_metro_light shift_card side_light_360 side_classic_360 side_metro_dark_360 side_light_320 side_classic_320 side_metro_dark_320 live_metro_dark; do
+for n in shift_light shift_classic shift_metro_dark shift_pano_metro_light shift_card side_light_360 side_classic_360 side_metro_dark_360 side_light_320 side_classic_320 side_metro_dark_320 side_light_555 side_metro_dark_555 upright_metro_dark_555 live_metro_dark; do
   rm -f "/tmp/$n.png"
   $T adb pull "/sdcard/Download/$n.png" "/tmp/$n.png" >/dev/null 2>&1 && [ -s "/tmp/$n.png" ] || continue
   out="/tmp/$n.png"

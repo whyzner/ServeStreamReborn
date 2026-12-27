@@ -723,8 +723,10 @@ public class RecorderTest {
         db.saveUri(other);
         db.close();
         playBroadcast();
-        // the last one: a phone of 1080 pixels with the largest display size and larger letters
-        String[][] screens = {{"1480x720", "320", "360", "1.0"}, {"2400x1080", "420", "411", "1.0"}, {"2400x1080", "540", "320", "1.3"}};
+        // the third one: a phone of 1080 pixels with the largest display size and larger letters;
+        // the last one: a wide foldable that is closed (Galaxy Z Fold8), which gets the layouts for wide windows
+        String[][] screens = {{"1480x720", "320", "360", "1.0"}, {"2400x1080", "420", "411", "1.0"}, {"2400x1080", "540", "320", "1.3"},
+                {"1972x1248", "360", "555", "1.0"}};
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
@@ -765,7 +767,8 @@ public class RecorderTest {
                     int picture = page.findViewById(R.id.album_art).getHeight();
                     assertTrue(on + ": the picture is only " + picture / dp + " dp high", picture >= 44 * dp);
                     assertEquals(on + ": the picture is no square", page.findViewById(R.id.album_art).getWidth(), picture, 2);
-                    assertEquals(on + ": play is not in the middle", player.getWindow().getDecorView().getWidth() / 2f,
+                    if (picture < 0.35f * high) android.util.Log.i("DevicesTest", on + ": a picture of " + picture / dp + " dp");
+                    assertEquals(on + ": play is not in the middle", centre(player, R.id.player_controller),
                             centre(player, R.id.play_pause_button), 30 * dp); // (a camera at one side takes some of the width)
                     if ("light".equals(look) || "metro_dark".equals(look)) {
                         // while it records, its time stands beside that of the player
@@ -795,6 +798,74 @@ public class RecorderTest {
             shell("settings put system font_scale 1.0");
             theme("light");
         }
+    }
+
+    /**
+     * The Metro player upright: the picture, the time, and then the round buttons in two rows, one right above the
+     * other and in the same columns, as on the "now playing" page.
+     */
+    @Test
+    public void metroPlayerUpright() throws Exception {
+        StreamDatabase db = new StreamDatabase(ctx);
+        UriBean other = TransportFactory.getTransport("http").createUri(Uri.parse("http://127.0.0.1:1/other.mp3"));
+        other.setNickname(NAME);
+        db.saveUri(other);
+        db.close();
+        playBroadcast();
+        // an ordinary phone, a wide foldable that is closed (Galaxy Z Fold8), and one that is open
+        String[][] screens = {{"1080x2400", "420", "411"}, {"1248x1972", "360", "555"}, {"1840x2208", "420", "701"}};
+        try {
+            for (String[] size : screens) {
+                shell("wm size " + size[0]);
+                shell("wm density " + size[1]);
+                SystemClock.sleep(3000);
+                for (final String look : new String[] {"metro_dark", "metro_light"}) {
+                    final String on = look + ", " + size[2] + " dp wide";
+                    theme(look);
+                    final Activity shown = show(MediaPlayerActivity.class);
+                    await("the player in " + on, 10000, new Check() {
+                        public boolean ok() {
+                            Activity a = asItStands(shown);
+                            return a.findViewById(R.id.record_button).isShown() && page(a) != null
+                                    && page(a).findViewById(R.id.trackname).getHeight() > 0;
+                        }
+                    });
+                    SystemClock.sleep(1000);
+                    shot("upright_" + look + "_" + size[2]);
+                    final Activity player = asItStands(shown);
+                    float dp = player.getResources().getDisplayMetrics().density;
+                    android.view.View page = page(player), all = player.getWindow().getDecorView();
+                    whole(on, page, R.id.trackname, R.id.album_art, R.id.track_number_text);
+                    whole(on, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
+                            R.id.next_station_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button);
+                    assertEquals(on + ": the picture is no square", page.findViewById(R.id.album_art).getWidth(),
+                            page.findViewById(R.id.album_art).getHeight(), 2);
+                    int number = top(page, R.id.track_number_text) + page.findViewById(R.id.track_number_text).getHeight();
+                    int time = top(all, R.id.position_text), stations = top(all, R.id.record_button), play = top(all, R.id.play_pause_button);
+                    int button = player.findViewById(R.id.record_button).getHeight();
+                    android.util.Log.i("DevicesTest", on + ": " + number / dp + " number, " + time / dp + " time, " + stations / dp + " stations, " + play / dp + " play");
+                    assertTrue(on + ": the time does not follow the picture", number <= time && time < stations);
+                    assertTrue(on + ": the station buttons are too near the time", stations - time - player.findViewById(R.id.position_text).getHeight() >= 6 * dp);
+                    assertTrue(on + ": something is between the two rows of buttons, or nothing", play - stations - button >= 6 * dp
+                            && play - stations - button <= 32 * dp);
+                    assertEquals(on + ": record is not above play", centre(player, R.id.play_pause_button), centre(player, R.id.record_button), 2);
+                    assertEquals(on + ": previous", centre(player, R.id.previous_button), centre(player, R.id.prev_station_button), 2);
+                    assertEquals(on + ": next", centre(player, R.id.next_button), centre(player, R.id.next_station_button), 2);
+                    player.finish();
+                    SystemClock.sleep(800);
+                }
+            }
+        } finally {
+            shell("wm size reset");
+            shell("wm density reset");
+            theme("light");
+        }
+    }
+
+    private static int top(android.view.View in, int id) {
+        int[] at = new int[2];
+        in.findViewById(id).getLocationInWindow(at);
+        return at[1];
     }
 
     /** How high the bars of Android at the top and at the bottom are together. */

@@ -639,7 +639,9 @@ public class ClassicThemeTest {
         String[][] screens = {{"1840x1840", "420", "metro_dark_wide"}, {"2560x1600", "320", "metro_dark_tablet_land"},
                 {"1600x2560", "320", "metro_dark_tablet_port"},
                 // bar phones on their side: XCover5-like (360dp high) and X300 Ultra-like (about 335dp high)
-                {"1480x720", "320", "metro_dark_phone_land"}, {"2576x1171", "560", "metro_dark_phone_land_low"}};
+                {"1480x720", "320", "metro_dark_phone_land"}, {"2576x1171", "560", "metro_dark_phone_land_low"},
+                // a wide foldable that is closed, both ways: Galaxy Z Fold8
+                {"1972x1248", "360", "metro_dark_fold8_land"}, {"1248x1972", "360", "metro_dark_fold8"}};
         try {
             for (String[] screen : screens) {
                 inst.getUiAutomation().executeShellCommand("wm size " + screen[0]).close();
