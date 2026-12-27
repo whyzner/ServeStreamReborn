@@ -435,6 +435,7 @@ void Player::feed()
             tail.clear();
             done = 0;
             begin = true;
+            steady_ = false; /* it began with an empty ring */
             decoder.skip();
         }
         publish();

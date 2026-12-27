@@ -177,7 +177,7 @@ class Listen:
         for a, b in d:
             if a > 2 and b < len(still) and b - a >= least * self.rate:
                 ms = self.rate // 1000
-                level = lambda i: '%.0f' % (1000 * np.abs(y[max(i, 0):i + ms]).max() / 3.8)
+                level = lambda i: '%.0f' % (1000 * np.abs(y[i:i + ms]).max() / 3.8) if 0 <= i < len(y) else '-'
                 tone = np.abs(x[a + 2:b]).max() if b > a + 2 else 0
                 print('    %.3f s: %.0f ms of silence, %s. Before it, in thousandths and ms: %s, after it: %s' % (
                     a / self.rate, (b - a) / ms, 'and the PC played nothing at all' if tone < 1e-5 else 'ours alone',
