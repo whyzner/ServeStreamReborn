@@ -660,6 +660,20 @@ public class RecorderTest {
         }
     }
 
+    /** The same screen as it is now: after a change of the theme or the size Android may have made it anew. */
+    private static Activity asItStands(final Activity screen) {
+        final Activity[] now = {screen};
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            public void run() {
+                for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+                    if (a.getClass() == screen.getClass()) now[0] = a;
+                }
+            }
+        });
+        return now[0];
+    }
+
     /** Nothing of it is cut off, neither by the edge of the screen nor by what is around it. */
     private static void whole(String look, Activity screen, int... ids) {
         for (int id : ids) {
@@ -691,15 +705,18 @@ public class RecorderTest {
                 for (final String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
                     String on = look + ", " + size[2] + " dp high";
                     theme(look);
-                    final Activity player = show(MediaPlayerActivity.class);
+                    final Activity shown = show(MediaPlayerActivity.class);
                     await("the player in " + on, 10000, new Check() {
                         public boolean ok() {
-                            return player.findViewById(R.id.record_button).isShown() && player.findViewById(R.id.trackname) != null
-                                    && player.findViewById(R.id.trackname).getHeight() > 0;
+                            Activity a = asItStands(shown);
+                            return a.findViewById(R.id.record_button).isShown() && a.findViewById(R.id.trackname) != null
+                                    && a.findViewById(R.id.trackname).getHeight() > 0;
                         }
                     });
                     SystemClock.sleep(1000);
                     shot("side_" + look + "_" + size[2]);
+                    final Activity player = asItStands(shown);
+                    if (player != shown) android.util.Log.i("DevicesTest", "made anew: " + on);
                     float dp = player.getResources().getDisplayMetrics().density;
                     whole(on, player, R.id.track_number_text, R.id.trackname, R.id.seek_bar, R.id.position_text, R.id.duration_text,
                             R.id.record_button, R.id.shuffle_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button,

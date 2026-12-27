@@ -11,7 +11,7 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:padding="24dp">
+        android:padding="12dp">
 
         <com.google.android.material.card.MaterialCardView
             style="?attr/playerArtCardStyle"
@@ -42,9 +42,9 @@
         android:gravity="center"
         android:orientation="vertical"
         android:paddingStart="24dp"
-        android:paddingTop="16dp"
+        android:paddingTop="4dp"
         android:paddingEnd="24dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="4dp">
 
         <TextView
             android:id="@+id/track_number_text"
