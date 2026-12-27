@@ -208,10 +208,14 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         mNextButton.setRepeatListener(mFfwdListener, 260);
         seekmethod = 1;
 
-        // previous station / record / next station, above the seek bar
+        // previous station / record / next station: above the seek bar, and in the Metro look, where the
+        // buttons form columns, right above their neighbours (as on the "now playing" page)
         View controller = findViewById(R.id.player_controller);
-        mExtras = new PlayerExtras(this, controller instanceof ViewGroup ? (ViewGroup) controller : null, 0,
-                (View) mPrevButton.getParent(), findViewById(R.id.position_text));
+        View transport = (View) mPrevButton.getParent();
+        ViewGroup column = controller instanceof ViewGroup ? (ViewGroup) controller : null;
+        boolean columns = column != null && net.sourceforge.servestream.utils.AppearanceSettings.isMetro();
+        mExtras = new PlayerExtras(this, column, columns ? column.indexOfChild(transport) : 0,
+                transport, findViewById(R.id.position_text));
 
         mDeviceHasDpad = (getResources().getConfiguration().navigation ==
             Configuration.NAVIGATION_DPAD);

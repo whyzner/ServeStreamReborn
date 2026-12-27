@@ -21,6 +21,21 @@
         android:layout_weight="1"
         android:padding="16dp">
 
+        <!-- the picture never takes more than three quarters of the width: room for the level bars -->
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/metro_art_from"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.125" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/metro_art_to"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.875" />
+
         <ImageView
             android:id="@+id/metro_bars_left"
             android:layout_width="0dp"
@@ -44,12 +59,10 @@
             app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="@id/metro_art_to"
+            app:layout_constraintStart_toStartOf="@id/metro_art_from"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.85"
-
-            app:layout_constraintWidth_percent="0.75">
+            app:layout_constraintVertical_bias="0.85">
 
             <net.sourceforge.servestream.utils.CoverView
                 android:id="@+id/album_art"
