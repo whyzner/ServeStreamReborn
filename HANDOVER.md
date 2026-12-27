@@ -3,7 +3,7 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2026-12-27 Claude: 타임시프트 (브랜치 `feature/timeshift-20261227`)
-- 내용은 CHANGELOG 2.20.0. 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
+- 내용은 CHANGELOG 2.20.x. 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
 - 엔진(`app/src/main/jni/timeshift/engine`)은 윈도우 브랜치 `windows`의 `src/engine`을 복사한 것(`output_wasapi.cpp`만 뺌). **여기서 고치지 말고** `windows`에서 고쳐 그쪽 시험(`tests/run.py` 63가지, `tests/unit`)을 돌린 다음 다시 복사할 것. 안드로이드에만 있는 것은 `net_sourceforge_servestream_media_TimeShiftEngine.cpp`(JNI)와 자바의 `TimeShiftEngine`, `TimeShiftPlayer`
 - 재생기 고르기는 `MultiPlayer.getTimeShiftPlayer()`. 파일(길이가 있음)과 열리지 않는 방송은 `openWithoutShift()`로 다른 재생기에 넘김. 엔진이 연 뒤에는 끊겨도 엔진이 스스로 다시 열고, 한 시간 동안 안 되면 오류를 냄(그때부터 서비스의 재연결)
 - 서비스: `isKeeping()` = 일시정지했고 이어 들을 것이 있음, `mPlayer.isReceiving()` = 아직 받는 중. 새로 재생을 끝내는 길을 만들면 `letGo()`도 부를 것(안 부르면 30분 동안 계속 받음). 30분이 차고 60초 뒤 `RESTING`, 거기서 30분 뒤 `KEPT_LONG`
