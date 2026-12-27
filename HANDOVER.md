@@ -9,7 +9,7 @@
 - 서비스: `isKeeping()` = 일시정지했고 이어 들을 것이 있음, `mPlayer.isReceiving()` = 아직 받는 중. 새로 재생을 끝내는 길을 만들면 `letGo()`도 부를 것(안 부르면 30분 동안 계속 받음). 30분이 차고 60초 뒤 `RESTING`, 거기서 30분 뒤 `KEPT_LONG`
 - 재생 시간(`duration()`)은 전처럼 0이라 생방송으로 다루는 코드는 그대로임. 되감기는 `canShift/shiftBehind/shiftLimit/shiftTo`(AIDL)로만 함
 - LIVE의 기준(`usual`)은 처음 30초에 정하고, 그 뒤로는 실시간으로 듣는 사람(`at_live_`)에게만 맞춰 늘림: HLS는 서버마다 목록이 한두 구간 앞서거나 늦어서 방송의 끝이 도중에 앞으로 갈 수 있음 (2.21.0)
-- 화면의 막대는 `activity/ShiftBar` 하나가 맡음 (재생 화면 `MediaPlayerActivity`, 메트로 `MetroNowPlayingFragment`)
+- 화면의 막대는 `activity/ShiftBar` 하나가 맡음 (재생 화면 `MediaPlayerActivity`, 메트로 `MetroNowPlayingFragment`). 메트로는 타임시프트가 꺼져 있어도 방송이면 막대와 LIVE를 늘 보여 줌(사용자 결정 2026-12-27, `showLive()`). 움직일 수 없는 막대를 `setEnabled(false)`로 끄면 안드로이드가 줄의 색까지 지우므로 메트로에서는 `setMovable()`을 씀
 - 기기 검사: `TimeShiftTest`(smoke.sh 목록), 시험이 앱 안에서 돌지 않는 상태의 검사는 smoke.sh의 "Time shift as a listener has it" 부분. `TimeShiftSwitch`는 검사가 아니라 거기서 쓰는 스위치. 실제 방송국 7곳으로 듣는 검사는 `only=realShift`이고, 이름을 적어야만 돔. GitHub 에뮬레이터 검사는 녹음과 타임시프트에 한해 사용자가 허용함
 - 다른 안드로이드 버전에서 돌리기: 워크플로 입력 `versions`에 검사 이름의 패턴을 적으면 Android 5.0~17의 에뮬레이터 12개에서 설치·재생·회전·백그라운드와 함께 돔(`compat.sh`). Android 5의 에뮬레이터에는 SD 카드를 줘야 녹음이 됨. Android 7 전에는 `cmd`가 없고, 없는 명령을 `executeShellCommand`로 부르면 검사가 통째로 끝나 버림. Android 13~15는 앱의 알림이 둘이면 묶는 알림(번호 `Integer.MAX_VALUE`)을 스스로 만듦
 - AudioTrack에 넣는 쪽(`TimeShiftPlayer.Output`)에서 지킬 것: 비운 트랙은 소리를 한꺼번에 가져가므로 `nativeReady()`로 엔진을 기다림. Android 5·6의 `write()`는 일시정지로 깨면 -4를 돌려주는데 오류가 아님. 개발 환경의 AudioTrack 흉내에도 이 두 가지 폰이 있음
