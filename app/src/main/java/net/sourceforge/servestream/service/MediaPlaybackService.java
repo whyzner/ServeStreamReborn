@@ -1861,7 +1861,7 @@ public class MediaPlaybackService extends Service implements
             if (isLocalFile) {
             	mPlayer.setDataSource(this, mPlayList[mPlayPos]);
             } else {
-            	mPlayer.setDataSource(mFileToPlay, useFFmpegPlayer);
+            	mPlayer.setDataSource(net.sourceforge.servestream.utils.StationPassword.into(this, mFileToPlay), useFFmpegPlayer);
             }
         }
     }

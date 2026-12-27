@@ -17,10 +17,10 @@ import java.util.Locale;
  * to. Certificates are checked by the platform (system and user-installed
  * certificate authorities, see res/xml/network_security_config.xml).
  */
-final class HttpRedirectHelper {
+public final class HttpRedirectHelper {
     private static final int MAX_REDIRECTS = 5;
 
-    interface Configurator {
+    public interface Configurator {
         void configure(HttpURLConnection connection);
     }
 
@@ -31,7 +31,8 @@ final class HttpRedirectHelper {
         return open(start, configurator, null, null);
     }
 
-    static HttpURLConnection open(URL start, Configurator configurator,
+    /** User name and password, if there are any, go to the server of this address only, not where it may lead. */
+    public static HttpURLConnection open(URL start, Configurator configurator,
             String username, String password) throws IOException {
         URL current = start;
 

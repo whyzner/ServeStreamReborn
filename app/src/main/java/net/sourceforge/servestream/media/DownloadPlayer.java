@@ -24,12 +24,11 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-import javax.net.ssl.HttpsURLConnection;
-
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.provider.Media;
 import net.sourceforge.servestream.transport.HTTP;
 import net.sourceforge.servestream.transport.HTTPS;
+import net.sourceforge.servestream.transport.HttpRedirectHelper;
 import net.sourceforge.servestream.transport.TransportFactory;
 import net.sourceforge.servestream.utils.Utils;
 import android.content.Context;
@@ -44,6 +43,8 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
 	private long mTotalSizeInBytes = -1;
 	
 	private URL mUrl = null;
+	private String mUsername = null;
+	private String mPassword = null;
 	private long mId = -1;
 	private long mLength = -1;
 	private File mPartialFile = null;
@@ -59,7 +60,7 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
 	public void setDataSource(Context context, long id) throws IOException,
 			IllegalArgumentException, SecurityException, IllegalStateException {
 		mId = id;
-		String path = getUri(context, id);		
+		String path = net.sourceforge.servestream.utils.StationPassword.into(context, getUri(context, id));
 		Uri uri = TransportFactory.getUri(path);
 
 		if (uri == null ||
@@ -74,7 +75,12 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
 			throw new IllegalArgumentException();
 		}
 		
-		mUrl = uriBean.getURL();
+		mUrl = uriBean.getScrubbedURL();
+		if (mUrl == null) {
+			throw new IllegalArgumentException();
+		}
+		mUsername = uriBean.getUsername();
+		mPassword = uriBean.getPassword();
 	}
 	
 	@Override
@@ -250,6 +256,12 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
             	try {
                 	conn = determineRange(mUrl, mPartialFile.length());
             
+                	if (conn.getResponseCode() >= 400) {
+                		// not found, or not allowed: asking again and again does not change that
+                		Log.w(TAG, "the server says " + conn.getResponseCode());
+                		fail();
+                		return;
+                	}
                 	if (conn.getResponseCode() == HttpURLConnection.HTTP_PARTIAL) {
                 		appendToFile = true;
                 	} else {
@@ -275,6 +287,7 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
         			}
             	} catch (IOException e) {
             		e.printStackTrace();
+            		android.os.SystemClock.sleep(2000); // (without a network it would ask thousands of times)
             	} finally {
             		Utils.closeInputStream(in);
             		Utils.closeHttpConnection(conn);
@@ -282,33 +295,23 @@ public class DownloadPlayer extends FFmpegMediaPlayer {
             	}
             }
         }
+
+        private void fail() {
+        	new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+        		public void run() {
+        			if (!isCancelled() && mOnErrorListener != null) {
+        				mOnErrorListener.onError(DownloadPlayer.this, MediaPlayer.MEDIA_ERROR_UNKNOWN, 0);
+        			}
+        		}
+        	});
+        }
 	
-        private HttpURLConnection determineRange(URL url, long bytesProcessed) {
-        	HttpURLConnection conn = null;
-		
-        	try {
-        		if (url.getProtocol().equalsIgnoreCase("http")) {
-        			conn = (HttpURLConnection) url.openConnection();
-        		} else if (url.getProtocol().equalsIgnoreCase("https")) {
-        			conn = (HttpsURLConnection) url.openConnection();
-        			net.sourceforge.servestream.transport.LegacyTrust.apply(conn);        		
+        private HttpURLConnection determineRange(URL url, final long bytesProcessed) throws IOException {
+        	return HttpRedirectHelper.open(url, new HttpRedirectHelper.Configurator() {
+        		public void configure(HttpURLConnection connection) {
+        			connection.setRequestProperty("Range", "bytes=" + bytesProcessed + "-");
         		}
-    	
-        		if (conn == null) {
-        			return null;
-        		}
-		
-        		conn.setRequestProperty("User-Agent", "ServeStream");
-        		conn.setConnectTimeout(6000);
-        		conn.setReadTimeout(6000);
-        		conn.setRequestProperty("Range", "bytes=" + bytesProcessed + "-");
-        		conn.setRequestMethod("GET");
-        		conn.connect();
-        	} catch (IOException e) {
-        		e.printStackTrace();
-        	}
-		
-        	return conn;
+        	}, mUsername, mPassword);
         }
         
 		private synchronized boolean isCancelled() {

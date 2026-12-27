@@ -189,7 +189,8 @@ public class BackupUtils {
 	      			} else if (name.equalsIgnoreCase(StreamDatabase.FIELD_STREAM_HOSTNAME)) {
 	      				uriBean.setHostname(row.getString(StreamDatabase.FIELD_STREAM_HOSTNAME));
 	      			} else if (name.equalsIgnoreCase(StreamDatabase.FIELD_STREAM_PORT)) {
-	      				uriBean.setPort(row.getInt(StreamDatabase.FIELD_STREAM_PORT));
+	      				int port = row.getInt(StreamDatabase.FIELD_STREAM_PORT);
+	      				uriBean.setPort(port > 65535 ? -1 : port);
 	      			} else if (name.equalsIgnoreCase(StreamDatabase.FIELD_STREAM_PATH)) {
 	      				uriBean.setPath(row.getString(StreamDatabase.FIELD_STREAM_PATH));
 	      			} else if (name.equalsIgnoreCase(StreamDatabase.FIELD_STREAM_QUERY)) {

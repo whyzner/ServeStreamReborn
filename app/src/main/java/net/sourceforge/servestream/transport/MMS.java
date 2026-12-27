@@ -123,8 +123,7 @@ public class MMS extends AbsTransport {
 		host.setQuery(uri.getQuery());
 		host.setReference(uri.getFragment());
 
-		String nickname = uri.toString();
-		host.setNickname(nickname);
+		host.setNickname(new Address(uri.toString()).plain);
 
 		return host;
 	}
