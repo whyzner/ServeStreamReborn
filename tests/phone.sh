@@ -32,9 +32,11 @@ printf '%s\t%s\t%s\t%s\t%s\n' \
     'mms' 'mms://media.example/live' 0 9 '' \
     'mmsh' 'mmsh://media.example:8080/live' 0 10 '' \
     'rtmp' 'rtmp://media.example/app/live' 0 11 '' \
+    'rtsp' 'rtsp://media.example/live' 0 14 '' \
+    'rtsp, port' 'rtsp://me:pw@media.example:8554/live?a=b#part' 0 15 '' \
     '"quoted" \ / <x>' 'http://q.example/a' 0 12 '' \
     'upper' 'http://UPPER.example/PATH' 0 13 '' > $O/typed.tsv
 phone write $O/typed.tsv $O/phone.json
 $O/backup $O/phone.json $O/ours.json $O/kept.json
 phone read $O/phone.json > $O/phone.txt; phone read $O/ours.json > $O/ours.txt
-[ "$(wc -l < $O/ours.txt)" = 12 ] && diff -a $O/phone.txt $O/ours.txt && echo "the phone reads our backup as it reads its own"
+[ "$(wc -l < $O/ours.txt)" = 14 ] && diff -a $O/phone.txt $O/ours.txt && echo "the phone reads our backup as it reads its own"

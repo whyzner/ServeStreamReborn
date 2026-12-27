@@ -23,7 +23,7 @@ subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-da
                 '-keyout', CERT + '.key', '-out', CERT + '.crt'], check=True, stderr=subprocess.DEVNULL)
 with open(CERT, 'w') as f: f.write(open(CERT + '.crt').read() + open(CERT + '.key').read())
 
-# https:<path> goes to the station through TLS
+# https:<path> goes to the station through TLS, rtsp:<file> by RTP
 # name, path, reference, seconds, [station: "second fault"], what must hold, [player: "second deed"], rate, pace, window, bytes
 # whole: one stretch, nothing missing; otherwise limits for (stretches, missing, twice, silence)
 WHOLE = (1, 0.03, 0.03, 0.03)
@@ -53,6 +53,10 @@ T = [
     ('https', 'https:ice/full.mp3', 'full.mp3', 10, [], WHOLE),
     ('https, HLS by API, cut', 'https:api/ts', 'full.aac', 24, ['8 down=3'], WHOLE),
     ('https, nobody knows the certificate', 'https:api/ts', 'full.aac', 14, [], WHOLE),
+
+    ('rtsp', 'rtsp:full.mp3', 'full.mp3', 10, [], WHOLE),
+    ('rtsp by UDP', 'rtsp:full.mp3', 'full.mp3', 10, ['-1 udp=1'], WHOLE),
+    ('rtsp cut', 'rtsp:full.mp3', 'full.mp3', 16, ['6 drop=1'], WHOLE),
 
     ('MP3 cut twice', 'ice/full.mp3', 'full.mp3', 22, ['6 drop=1', '14 drop=1'], WHOLE),
     ('AAC cut', 'mute/full.aac', 'full.aac', 16, ['6 drop=1'], WHOLE),
@@ -132,7 +136,7 @@ def one(k, t):
             else: timers.append(threading.Timer(float(at), ctl, [q]))
         for x in timers: x.start()
         pcm = base + '.f32'; began = time.time()
-        a = 'https://localhost:%d/%s' % (port + 500, path[6:]) if path.startswith('https:') else 'http://127.0.0.1:%d/%s' % (port, path)
+        a = 'https://localhost:%d/%s' % (port + 500, path[6:]) if path.startswith('https:') else 'rtsp://127.0.0.1:%d/rtsp/%s' % (port, path[5:]) if path.startswith('rtsp:') else 'http://127.0.0.1:%d/%s' % (port, path)
         r = subprocess.run(PLAY + [a, str(secs), pcm, str(rate), str(pace)] + deeds, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=secs + 60, env=env)
         took = time.time() - began; station.kill(); station.wait()
         text = r.stdout.decode('utf-8', 'replace'); said = [] if r.returncode == 0 else ['exit code %d' % r.returncode]

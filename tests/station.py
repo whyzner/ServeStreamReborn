@@ -16,12 +16,14 @@ With a certificate it can also be heard through https, on the port that is 500 h
 /file/<file>       an ordinary file with a length; /nolen/<file> without one
 /page /code/<n>    a web page; an HTTP error
 /moved/<path>      a redirect
+rtsp://.../rtsp/<file>   MP3 in RTP, inside the connection or by UDP
 /ctl?...           ttl=S token life; down=S nobody answers for S s; fail=N the next N lists fail;
                    drop=1 cut every stream; stall=S send nothing for S s; pace=X faster or slower
                    than the clock; burst=S; end=1 the HLS broadcast ends; lose=N the next N segments
                    are gone; swap=<file> /ice/ sends this file from now on; http=CODE for fail;
                    late=S the HLS list comes from a server that is S s behind the others;
-                   slow=S every HLS segment takes S s to come, as from far away"""
+                   slow=S every HLS segment takes S s to come, as from far away;
+                   udp=1 rtsp only by UDP; udp=2 by UDP, and nothing of it arrives"""
 import os
 import secrets
 import socket
@@ -36,7 +38,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT, ROOT = int(sys.argv[1]), sys.argv[2]
 LOG = open(sys.argv[3], 'w', buffering=1)
 T0 = time.time() - 30
-S = dict(ttl=1e9, down=0.0, fail=0, http=503, wave=0, end=0, stall=0.0, pace=1.0, burst=4.0, lose=0, swap='', skew=0.0, skew_at=T0, late=0.0, slow=0.0)
+S = dict(ttl=1e9, down=0.0, fail=0, http=503, wave=0, end=0, stall=0.0, pace=1.0, burst=4.0, lose=0, swap='', skew=0.0, skew_at=T0, late=0.0, slow=0.0, udp=0)
 TYPES = dict(mp3='audio/mpeg', mp2='audio/mpeg', aac='audio/aac', ogg='application/ogg', opus='audio/ogg', flac='audio/flac', wma='video/x-ms-asf')
 TITLES = ['첫 번째 노래 - 가수', 'Second song', '세 번째 노래']
 tokens, lock, SEG = {}, threading.Lock(), {}
@@ -84,6 +86,87 @@ class H(BaseHTTPRequestHandler):
         for k, v in more:
             self.send_header(k, v)
         self.end_headers(); self.wfile.write(b)
+
+    def handle(self):
+        plain = not isinstance(self.connection, ssl.SSLSocket)
+        try:
+            if plain and b' rtsp://' in self.connection.recv(16, socket.MSG_PEEK):
+                return self.rtsp()
+            super().handle()
+        except OSError:
+            log('client left')
+
+    def rtsp(self):
+        """OPTIONS, DESCRIBE, SETUP, PLAY; then one frame of MP3 in each packet (RFC 2250)."""
+        ports = None; udp = []; wave = S['wave']; busy = threading.Lock()
+        if time.time() < S['down']:
+            log('down rtsp'); return self.connection.shutdown(socket.SHUT_RDWR)
+
+        def put(channel, packet):
+            if ports is None:
+                with busy:
+                    self.connection.sendall(b'$' + struct.pack('>BH', channel, len(packet)) + packet)
+            elif S['udp'] != 2:
+                udp[channel].sendto(packet, ('127.0.0.1', ports[channel]))
+
+        def play(data):
+            frames, i = [], 0
+            while i + 4 <= len(data):
+                h = struct.unpack('>I', data[i:i + 4])[0]
+                if h >> 21 != 0x7ff: i += 1; continue
+                rate = (44100, 48000, 32000)[h >> 10 & 3]
+                size = 144000 * (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)[h >> 12 & 15] // rate + (h >> 9 & 1)
+                frames.append(data[i:i + size]); i += size
+            each = 1152 / rate; first = k = int((clock() - S['burst']) / each); n = 0
+            log('rtsp live from %.1f s' % (k * each))
+            try:
+                while S['wave'] == wave:
+                    while (k + 1) * each <= clock() and time.time() >= S['stall']:
+                        t = round((k - first) * each * 90000) & 0xffffffff
+                        if n % 200 == 0:
+                            now = time.time() + 2208988800
+                            put(1, struct.pack('>IIIIIII', 0x80c80006, 0x12345678, int(now), int(now % 1 * 2 ** 32), t, n, n * 400 & 0xffffffff))
+                        put(0, struct.pack('>BBHII', 0x80, 14, n & 0xffff, t, 0x12345678) + bytes(4) + frames[k]); k += 1; n += 1
+                    time.sleep(0.02)
+                log('rtsp cut'); self.connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                log('rtsp client left')
+        name = None
+        while True:
+            c = self.rfile.read(1)
+            if not c: return
+            if c == b'$':                       # what the listener reports
+                self.rfile.read(struct.unpack('>BH', self.rfile.read(3))[1]); continue
+            head = c + self.rfile.readline(); more = []
+            while True:
+                l = self.rfile.readline()
+                if l in (b'\r\n', b''): break
+                more.append(l.decode())
+            get = lambda what: next((l.split(':', 1)[1].strip() for l in more if l.lower().startswith(what)), '')
+            verb, url = head.decode().split(' ')[:2]; log(verb, url, get('transport')); code, out, body = '200 OK', '', ''
+            if verb == 'DESCRIBE':
+                name = os.path.basename(urllib.parse.urlparse(url)._replace(fragment='').path)
+                if '#' in url or not os.path.isfile(os.path.join(ROOT, name)):
+                    code = '404 Not Found'
+                else:
+                    body = 'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=Test\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\na=control:*\r\na=range:npt=now-\r\nm=audio 0 RTP/AVP 14\r\na=control:track1\r\n'
+                    out = 'Content-Base: %s/\r\nContent-Type: application/sdp\r\nContent-Length: %d\r\n' % (url, len(body))
+            elif verb == 'SETUP':
+                if 'interleaved' in get('transport'):
+                    if S['udp']: code = '461 Unsupported Transport'
+                    else: out = 'Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nSession: 1;timeout=60\r\n'
+                else:
+                    ports = [int(x) for x in get('transport').split('client_port=')[1].split(';')[0].split('-')]
+                    udp = [socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(2)]
+                    for u in udp: u.bind(('127.0.0.1', 0))
+                    out = 'Transport: RTP/AVP/UDP;unicast;client_port=%d-%d;server_port=%d-%d\r\nSession: 1;timeout=60\r\n' % (*ports, *[u.getsockname()[1] for u in udp])
+            elif verb == 'OPTIONS':
+                out = 'Public: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY\r\n'
+            with busy:
+                self.connection.sendall(('RTSP/1.0 %s\r\nCSeq: %s\r\n%s\r\n%s' % (code, get('cseq:'), out, body)).encode())
+            if verb == 'TEARDOWN': return
+            if verb == 'PLAY':
+                threading.Thread(target=play, args=(open(os.path.join(ROOT, name), 'rb').read(),), daemon=True).start()
 
     def do_GET(self):
         try:

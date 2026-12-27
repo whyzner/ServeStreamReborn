@@ -302,6 +302,33 @@ static void backup()
     TRUE(t.restore("{\"backup\":{\"uri\":[{},7,{\"protocol\":\"http\"},{\"hostname\":\"x\"},{\"protocol\":\"http\",\"hostname\":\"y.example\",\"port\":\"8000\",\"username\":null}]}}", c));
     SAME(c.in_file, 1);
     SAME(t.all().back().address, "http://y.example:8000");
+
+    /* what the app kept in a wrong form until 2.22 */
+    static const char *const OLD[][3] = { /* as it is in the file; the name and the address it has to have */
+        { "\"nickname\":\"rtsp://a.example:80/live#a.example:80\",\"protocol\":\"rtsp\",\"hostname\":\"a.example\",\"port\":80,\"path\":\"/live\",\"reference\":\"a.example\"",
+          "rtsp://a.example/live", "rtsp://a.example/live" },
+        { "\"nickname\":\"8554\",\"protocol\":\"rtsp\",\"hostname\":\"b.example\",\"port\":8554,\"path\":\"/live\",\"reference\":\"b.example:8554\"", "8554", "rtsp://b.example:8554/live" },
+        { "\"nickname\":\"rtsp://c.example:80/live#me:pw@c.example:80\",\"protocol\":\"rtsp\",\"username\":\"me\",\"password\":\"pw\",\"hostname\":\"c.example\",\"port\":80,\"path\":\"/live\",\"reference\":\"me:pw@c.example\"",
+          "rtsp://c.example/live", "rtsp://me:pw@c.example/live" },
+        { "\"nickname\":\"Part\",\"protocol\":\"rtsp\",\"hostname\":\"d.example\",\"port\":80,\"path\":\"/live\",\"reference\":\"d.example.com\"", "Part", "rtsp://d.example:80/live#d.example.com" },
+        { "\"nickname\":\"mms://e.example:-1/live\",\"protocol\":\"mms\",\"hostname\":\"e.example:-1\",\"port\":-1,\"path\":\"/live\"", "mms://e.example/live", "mms://e.example/live" },
+        { "\"nickname\":\"Twice\",\"protocol\":\"mmsh\",\"hostname\":\"f.example:-1:-1\",\"port\":-1,\"path\":\"/live\"", "Twice", "mmsh://f.example/live" },
+    };
+    Kept none;
+    Stations u(none);
+    std::string file = "{\"backup\":{\"uri\":[";
+    for (auto &o : OLD) {
+        file += std::string(&o == OLD ? "{" : ",{") + o[0] + "}";
+    }
+    TRUE(u.restore(file + ",{" + OLD[0][0] + ":80\"}]}}", c) == false); /* (no JSON) */
+    /* the first one once more, as playing it added it */
+    TRUE(u.restore(file + ",{\"nickname\":\"Played\",\"protocol\":\"rtsp\",\"hostname\":\"a.example\",\"port\":80,\"path\":\"/live\",\"reference\":\"a.example:80\"}]}}", c));
+    SAME(c.in_file, 7);
+    SAME(c.stations, 6);
+    for (size_t i = 0; i < sizeof OLD / sizeof OLD[0] && i < u.size(); i++) {
+        SAME(u.all()[i].name, OLD[i][1]);
+        SAME(u.all()[i].address, OLD[i][2]);
+    }
 }
 
 int main()

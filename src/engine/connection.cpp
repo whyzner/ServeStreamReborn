@@ -220,6 +220,11 @@ void Connection::options(AVDictionary **o, const char *url, bool check) const
     /* a file goes on where it broke off; a broadcast is opened again by the caller, who knows what is missing */
     av_dict_set(o, "reconnect", "1", 0);
     av_dict_set(o, "reconnect_delay_max", "10", 0);
+    if (!strncmp(url, "rtsp:", 5)) {
+        /* the sound inside the connection that is there anyway: UDP does not get through most networks, and that takes 10 s to find out */
+        av_dict_set(o, "rtsp_flags", "prefer_tcp", 0);
+        av_dict_set(o, "timeout", "15000000", 0);
+    }
     if (!strncmp(url, "https", 5) && !g_certificates.empty()) {
         av_dict_set(o, "ca_file", g_certificates.c_str(), 0);
         av_dict_set(o, "tls_verify", check ? "1" : "0", 0);

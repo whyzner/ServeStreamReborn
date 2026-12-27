@@ -422,6 +422,31 @@ std::string Stations::backup(Counts &counts)
     return out + "]}}";
 }
 
+/*
+ * The app kept some addresses in a wrong form until 2.22, and its backups still have them (AddressRepair there):
+ * rtsp://host/live as port 80, with the server once more in the place of what follows a #;
+ * mms://host/live, which has no port, with a ":-1" behind the server for each time it was played.
+ */
+static bool put_right(Parts &p)
+{
+    if (p.protocol == "rtsp" && p.has_reference && !p.host.empty()) {
+        const std::string server = p.reference.substr(p.reference.rfind('@') + 1); /* (none: npos + 1 is 0) */
+        const size_t n = p.host.size();
+        if (server.compare(0, n, p.host) == 0 && (server.size() == n || (server[n] == ':' && server.find_first_not_of("0123456789", n + 1) == std::string::npos))) {
+            p.has_reference = false;
+            p.reference.clear();
+            p.port = p.port == 80 ? -1 : p.port;
+            return true;
+        }
+    }
+    bool changed = false;
+    while (p.protocol.compare(0, 3, "mms") == 0 && p.host.size() > 3 && p.host.compare(p.host.size() - 3, 3, ":-1") == 0) {
+        p.host.resize(p.host.size() - 3);
+        changed = true;
+    }
+    return changed;
+}
+
 bool Stations::restore(const std::string &text, Counts &counts, std::string *why)
 {
     counts = Counts();
@@ -459,13 +484,14 @@ bool Stations::restore(const std::string &text, Counts &counts, std::string *why
         if (p.protocol.empty() || (p.host.empty() && p.path.empty())) {
             continue;
         }
-        if (p.protocol == "rtsp" && p.has_reference && p.reference.compare(0, p.host.size(), p.host) == 0) {
-            /* a mistake of the app: port 80 when there was none, and the server once more in the place of what follows a # */
-            p.port = p.reference == p.host && p.port == 80 ? -1 : p.port;
-            p.has_reference = false;
+        std::string name = say("nickname");
+        if (put_right(p) && name.compare(0, p.protocol.size() + 3, p.protocol + "://") == 0) {
+            Parts shown = p; /* nobody gave it a name: it is called by its address */
+            shown.has_user = false;
+            name = address_of(shown);
         }
         counts.in_file++;
-        const std::string address = address_of(p), name = say("nickname");
+        const std::string address = address_of(p);
         bool is_new = false;
         const int at = add(name, address, &is_new);
         if (is_new) {
