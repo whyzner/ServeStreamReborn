@@ -3,8 +3,9 @@
  *
  *   listen.exe <seconds> <out.f32>
  *
- * Stereo floats, as many a second as the card takes (it says so). Where nobody plays anything there are
- * zeros, so that a place in the file is a moment in time.
+ * Stereo floats, as many a second as the card takes (it says so). It plays a tone itself, which is too high
+ * and too quiet to hear (0.43 of the rate, 0.0004), so that a place in the file is a moment in time also when
+ * nobody else plays anything; and where the tone is missing, too, the PC gave nobody's sound to the card.
  *
  *   listen.exe device          switches the sound card off, as in the sound settings, and says which one it was
  *   listen.exe device <which>  and on again
@@ -19,6 +20,7 @@
 #include <propidl.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -100,7 +102,7 @@ int main(int argc, char **argv)
     must(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void **) &all), "the sound system");
     must(all->GetDefaultAudioEndpoint(eRender, eMultimedia, &card), "the sound card");
 
-    /* one that plays silence: without anybody who plays, there is nothing to listen to either, and time stands still */
+    /* one that plays a tone: without anybody who plays, there is nothing to listen to either, and time stands still */
     IAudioClient *play = nullptr, *take = nullptr;
     IAudioRenderClient *quiet = nullptr;
     IAudioCaptureClient *heard = nullptr;
@@ -112,13 +114,13 @@ int main(int argc, char **argv)
         printf("cannot listen: %d bits\n", is->wBitsPerSample);
         return 1;
     }
-    must(play->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 10000000, 0, is, nullptr), "to play silence");
+    must(play->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 10000000, 0, is, nullptr), "to play a tone");
     must(play->GetBufferSize(&size), "its buffer");
     must(play->GetService(__uuidof(IAudioRenderClient), (void **) &quiet), "its service");
     must(card->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void **) &take), "a second client");
     must(take->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, 20000000, 0, is, nullptr), "to listen");
     must(take->GetService(__uuidof(IAudioCaptureClient), (void **) &heard), "what is heard");
-    must(play->Start(), "silence");
+    must(play->Start(), "the tone");
     must(take->Start(), "listening");
 
     const int rate = (int) is->nSamplesPerSec, channels = is->nChannels;
@@ -126,12 +128,20 @@ int main(int argc, char **argv)
     size_t got = 0;
     unsigned holes = 0;
     std::vector<float> two;
+    unsigned long long tone = 0;
     const ULONGLONG begun = GetTickCount64();
     while (got < wanted && GetTickCount64() - begun < seconds * 1000 + 5000) {
         UINT32 waiting = 0, n = 0;
         BYTE *b = nullptr;
         if (SUCCEEDED(play->GetCurrentPadding(&waiting)) && size > waiting && SUCCEEDED(quiet->GetBuffer(size - waiting, &b))) {
-            quiet->ReleaseBuffer(size - waiting, AUDCLNT_BUFFERFLAGS_SILENT);
+            float *to = (float *) b;
+            for (UINT32 i = 0; i < size - waiting; i++, tone++) {
+                const float v = (float) (0.0004 * std::sin(2 * 3.14159265358979323846 * std::fmod(0.43 * (double) tone, 1)));
+                for (int c = 0; c < channels; c++) {
+                    *to++ = v;
+                }
+            }
+            quiet->ReleaseBuffer(size - waiting, 0);
         }
         DWORD flags = 0;
         while (heard->GetBuffer(&b, &n, &flags, nullptr, nullptr) == S_OK) {
