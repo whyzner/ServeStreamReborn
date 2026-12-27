@@ -281,11 +281,16 @@ public final class StationImages {
         return (p == null || p.length() == 0) ? "/" : p;
     }
 
-    public static boolean sameStream(Uri a, Uri b) {
-        if (a == null || b == null) return false;
+    /** The same kind of address, server and port. */
+    static boolean sameServer(Uri a, Uri b) {
         return a.getScheme() != null && a.getScheme().equalsIgnoreCase(b.getScheme())
                 && a.getHost() != null && a.getHost().equalsIgnoreCase(b.getHost())
-                && effectivePort(a) == effectivePort(b)
+                && effectivePort(a) == effectivePort(b);
+    }
+
+    public static boolean sameStream(Uri a, Uri b) {
+        if (a == null || b == null) return false;
+        return sameServer(a, b)
                 && normPath(a.getPath()).equals(normPath(b.getPath()))
                 && String.valueOf(a.getQuery()).equals(String.valueOf(b.getQuery()));
     }

@@ -936,6 +936,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         if (source == null) {
             return;
         }
+        source = net.sourceforge.servestream.utils.StationPassword.into(this, source);
         String opened = mPlayer != null ? mPlayer.getOpenedAddress() : null;
         if (source.toLowerCase(java.util.Locale.US).startsWith("mms://")) {
             source = "mmsh://" + source.substring("mms://".length());
@@ -2562,7 +2563,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             if (isLocalFile) {
             	mPlayer.setDataSource(this, mPlayList[mPlayPos]);
             } else {
-            	mPlayer.setDataSource(mFileToPlay, useFFmpegPlayer);
+            	mPlayer.setDataSource(net.sourceforge.servestream.utils.StationPassword.into(this, mFileToPlay), useFFmpegPlayer);
             }
         }
     }

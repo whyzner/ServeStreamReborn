@@ -566,7 +566,7 @@ public class AddressTest {
     /* ---- user name and password ---- */
 
     private static final String NAME = "Guarded Radio";
-    private static final String USER = "listener", PASSWORD = "s3cret";
+    private static final String USER = "listener", PASSWORD = "p@ss:w/o#rd 1%";
 
     /** An http server: /live.mp3 wants a user name and a password, /moved too and leads to another server, /open.mp3 wants none. */
     private static final class Guarded extends Thread {

@@ -5,6 +5,8 @@ import java.util.HashMap;
 import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.database.StreamDatabase;
+import net.sourceforge.servestream.transport.AbsTransport;
+import net.sourceforge.servestream.transport.TransportFactory;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
@@ -87,12 +89,39 @@ public class UriEditorFragment extends net.sourceforge.servestream.preference.Pr
         updatePrefs(mBean);
 	}
 	
+	/** What is stored for a port that was typed; an empty field means the usual port of the protocol. Null: there is no such port. */
+	private String port(String typed) {
+		if (typed.trim().length() == 0) {
+			AbsTransport kind = TransportFactory.getTransport(mProtocol.getText());
+			return String.valueOf(kind == null || kind.getDefaultPort() <= 0 ? -1 : kind.getDefaultPort());
+		}
+		try {
+			int port = Integer.parseInt(typed.trim());
+			return port < -1 || port > 65535 ? null : String.valueOf(port);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+	
 	private OnPreferenceChangeListener mListener = new OnPreferenceChangeListener() {
 
 		@Override
 		public boolean onPreferenceChange(Preference preference, Object newValue) {
-	    	if (preference.getKey().equals("port") && newValue != null && newValue.equals("")) {
-	    		newValue = "-1";
+	    	if (preference.getKey().equals("port") && newValue != null) {
+	    		String port = port((String) newValue);
+	    		if (port == null) {
+	    			return false; // there is no such port: it stays as it was
+	    		}
+	    		if (!port.equals(newValue)) {
+	    			// left empty: the usual one, and the field says so (after the dialog has put what was typed there)
+	    			final String usual = port;
+	    			sHandler.post(new Runnable() {
+	    				public void run() {
+	    					mPort.setText(usual);
+	    				}
+	    			});
+	    			newValue = port;
+	    		}
 	    	}
 			
 	    	if (newValue != null && newValue.equals("")) {

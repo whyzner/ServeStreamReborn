@@ -129,6 +129,7 @@
         android:id="@+id/metro_np_queue_pos"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 

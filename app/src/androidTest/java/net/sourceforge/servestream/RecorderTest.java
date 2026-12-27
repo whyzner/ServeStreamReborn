@@ -868,12 +868,13 @@ public class RecorderTest {
     }
 
     /**
-     * The Metro player on every kind of screen: the picture is a whole square, nothing is cut off, and from top to
-     * bottom come the picture, the time with its bar, and the buttons, in columns where there are two rows of them.
+     * A player on every kind of screen: the picture is a whole square, nothing is cut off, and from top to bottom
+     * (Metro) come the picture, the time with its bar, and the buttons, in columns where there are two rows of them.
      *
+     * @param page    of the Metro panorama ("now playing") instead of the player
      * @param screens pixels, dpi, how it is called, and the size of the letters
      */
-    private void metroOn(String[][] screens) throws Exception {
+    private void everyScreen(String look, boolean page, String[][] screens) throws Exception {
         StreamDatabase db = new StreamDatabase(ctx);
         UriBean other = TransportFactory.getTransport("http").createUri(Uri.parse("http://127.0.0.1:1/other.mp3"));
         other.setNickname(NAME);
@@ -881,51 +882,16 @@ public class RecorderTest {
         db.close();
         playBroadcast();
         StringBuilder wrong = new StringBuilder();
-        theme("metro_dark");
+        theme(look);
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
                 shell("wm density " + size[1]);
                 shell("settings put system font_scale " + (size.length > 3 ? size[3] : "1.0"));
                 SystemClock.sleep(2500);
-                final String on = size[2];
+                String on = (page ? "page_" : "every_") + (look.startsWith("metro") ? "" : look + "_") + size[2];
                 try {
-                    final Activity shown = show(MediaPlayerActivity.class);
-                    await("the player on " + on, 10000, new Check() {
-                        public boolean ok() {
-                            Activity a = asItStands(shown);
-                            return a.findViewById(R.id.record_button).isShown() && page(a) != null
-                                    && page(a).findViewById(R.id.trackname).getHeight() > 0;
-                        }
-                    });
-                    shot("every_" + on);
-                    Activity player = asItStands(shown);
-                    float dp = player.getResources().getDisplayMetrics().density;
-                    android.view.View page = page(player), all = player.getWindow().getDecorView();
-                    android.view.View art = page.findViewById(R.id.album_art);
-                    android.content.res.Configuration c = player.getResources().getConfiguration();
-                    String is = on + " (" + c.screenWidthDp + "x" + c.screenHeightDp + " dp, letters " + c.fontScale + "): ";
-                    android.util.Log.i("DevicesTest", is + "a picture of " + Math.round(art.getHeight() / dp) + " dp");
-                    try {
-                        whole(is, page, R.id.trackname, R.id.album_art);
-                        whole(is, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
-                                R.id.next_station_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button, R.id.shuffle_button,
-                                R.id.repeat_button);
-                        assertEquals(is + "the picture is no square", art.getWidth(), art.getHeight(), 2);
-                        assertTrue(is + "a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp);
-                        int time = top(all, R.id.position_text), stations = top(all, R.id.record_button), play = top(all, R.id.play_pause_button);
-                        assertTrue(is + "the time is not between the picture and the buttons",
-                                top(page, R.id.album_art) + art.getHeight() <= time && time < stations && time < play);
-                        int button = player.findViewById(R.id.record_button).getHeight();
-                        if (play > stations + button) { // two rows
-                            assertTrue(is + "something is between the two rows of buttons", play - stations - button <= 32 * dp);
-                            columns(is, player);
-                        }
-                    } catch (AssertionError e) {
-                        wrong.append("\n").append(e.getMessage());
-                    }
-                    player.finish();
-                    SystemClock.sleep(600);
+                    if (page) nowPlaying(on); else player(on, look.startsWith("metro"));
                 } catch (AssertionError e) {
                     wrong.append("\n").append(on).append(": ").append(e.getMessage());
                 }
@@ -937,6 +903,79 @@ public class RecorderTest {
             theme("light");
         }
         assertEquals("", wrong.toString());
+    }
+
+    private static String window(String on, Activity a, android.view.View art) {
+        android.content.res.Configuration c = a.getResources().getConfiguration();
+        String is = on + " (" + c.screenWidthDp + "x" + c.screenHeightDp + " dp, letters " + c.fontScale + ")";
+        android.util.Log.i("DevicesTest", is + ": a picture of " + Math.round(art.getHeight() / a.getResources().getDisplayMetrics().density) + " dp");
+        return is;
+    }
+
+    private void player(final String on, boolean metro) throws Exception {
+        final Activity shown = show(MediaPlayerActivity.class);
+        await("the player", 10000, new Check() {
+            public boolean ok() {
+                Activity a = asItStands(shown);
+                return a.findViewById(R.id.record_button).isShown() && page(a) != null
+                        && page(a).findViewById(R.id.trackname).getHeight() > 0;
+            }
+        });
+        shot(on);
+        Activity player = asItStands(shown);
+        try {
+            float dp = player.getResources().getDisplayMetrics().density;
+            android.view.View page = page(player), all = player.getWindow().getDecorView(), art = page.findViewById(R.id.album_art);
+            String is = window(on, player, art);
+            whole(is, page, R.id.trackname, R.id.album_art);
+            whole(is, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
+                    R.id.next_station_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button, R.id.shuffle_button,
+                    R.id.repeat_button);
+            assertEquals(is + ": the picture is no square", art.getWidth(), art.getHeight(), 2);
+            assertTrue(is + ": a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp);
+            int time = top(all, R.id.position_text), stations = top(all, R.id.record_button), play = top(all, R.id.play_pause_button);
+            if (!metro) return;
+            assertTrue(is + ": the time is not between the picture and the buttons",
+                    top(page, R.id.album_art) + art.getHeight() <= time && time < stations && time < play);
+            int button = player.findViewById(R.id.record_button).getHeight();
+            if (play > stations + button / 2 && player.findViewById(R.id.play_pause_button).getHeight() < 2 * (play - stations)) { // two rows
+                assertTrue(is + ": something is between the two rows of buttons", play - stations - button <= 32 * dp);
+                columns(is, player);
+            }
+        } finally {
+            player.finish();
+            SystemClock.sleep(600);
+        }
+    }
+
+    private void nowPlaying(String on) throws Exception {
+        final net.sourceforge.servestream.activity.MainActivity main =
+                (net.sourceforge.servestream.activity.MainActivity) show(net.sourceforge.servestream.activity.MainActivity.class);
+        try {
+            onMain(new Call() {
+                public void run() {
+                    main.metroShow(1);
+                }
+            });
+            await("the page", 10000, new Check() {
+                public boolean ok() {
+                    android.view.View bar = main.findViewById(R.id.metro_np_seek), record = main.findViewById(R.id.record_button);
+                    return bar != null && bar.isShown() && record != null && record.isShown();
+                }
+            });
+            shot(on);
+            float dp = main.getResources().getDisplayMetrics().density;
+            android.view.View all = main.getWindow().getDecorView(), art = main.findViewById(R.id.metro_np_art);
+            String is = window(on, main, art);
+            whole(is, all, R.id.metro_np_title, R.id.metro_np_art, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_remaining,
+                    R.id.prev_station_button, R.id.record_button, R.id.next_station_button, R.id.metro_np_prev, R.id.metro_np_play,
+                    R.id.metro_np_next, R.id.metro_np_shuffle, R.id.metro_np_repeat);
+            assertEquals(is + ": the picture is no square", art.getWidth(), art.getHeight(), 2);
+            assertTrue(is + ": a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp);
+        } finally {
+            main.finish();
+            SystemClock.sleep(600);
+        }
     }
 
     private static final String[][] SCREENS = {
@@ -951,21 +990,45 @@ public class RecorderTest {
             {"948x1048", "420", "flip"},              // 361x399 dp: the small screen of a closed Galaxy Z Flip
     };
 
-    @Test
-    public void metroPlayerOnEveryScreen() throws Exception {
-        metroOn(SCREENS);
-    }
-
-    @Test
-    public void metroPlayerOnEveryScreenOnItsSide() throws Exception {
-        String[][] turned = new String[SCREENS.length][];
+    private static String[][] onTheirSide(String[][] screens) {
+        String[][] turned = new String[screens.length][];
         for (int i = 0; i < turned.length; i++) {
-            turned[i] = SCREENS[i].clone();
+            turned[i] = screens[i].clone();
             String[] size = turned[i][0].split("x");
             turned[i][0] = size[1] + "x" + size[0];
             turned[i][2] += "_side";
         }
-        metroOn(turned);
+        return turned;
+    }
+
+    @Test
+    public void metroPlayerOnEveryScreen() throws Exception {
+        everyScreen("metro_dark", false, SCREENS);
+    }
+
+    @Test
+    public void metroPlayerOnEveryScreenOnItsSide() throws Exception {
+        everyScreen("metro_dark", false, onTheirSide(SCREENS));
+    }
+
+    @Test
+    public void metroPageOnEveryScreen() throws Exception {
+        everyScreen("metro_dark", true, SCREENS);
+    }
+
+    @Test
+    public void metroPageOnEveryScreenOnItsSide() throws Exception {
+        everyScreen("metro_dark", true, onTheirSide(SCREENS));
+    }
+
+    @Test
+    public void lightPlayerOnEveryScreen() throws Exception {
+        everyScreen("light", false, SCREENS);
+    }
+
+    @Test
+    public void lightPlayerOnEveryScreenOnItsSide() throws Exception {
+        everyScreen("light", false, onTheirSide(SCREENS));
     }
 
     /** The buttons of the two rows stand right above each other. */

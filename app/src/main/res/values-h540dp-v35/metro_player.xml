@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See values/metro_player.xml. From Android 15 on the height counts the bars of the system, too: 540dp are less than before -->
+<resources>
+    <integer name="metro_player_header">2</integer>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See values/metro_player.xml: room for the big title, too -->
+<resources>
+    <integer name="metro_player_header">0</integer>
+</resources>

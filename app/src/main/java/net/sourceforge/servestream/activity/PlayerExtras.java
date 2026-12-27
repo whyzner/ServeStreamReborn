@@ -177,10 +177,30 @@ public final class PlayerExtras {
         showRecordLabel();
     }
 
-    /** Record and the previous station go to the left end of the row, the next station to the right; play stays in the middle. */
+    /**
+     * A row that has the whole width: record and the previous station go to its left end, the next
+     * station to the right; play stays in the middle. A row of round buttons at the left edge (Metro):
+     * ours follow them, with the same size and distance.
+     */
     private void join(LinearLayout transport) {
-        mJoined = new View[] {mRecordGroup, (View) mPrevious.getParent(), (View) mNext.getParent(), new Space(mActivity)};
+        View previous = (View) mPrevious.getParent(), next = (View) mNext.getParent();
         ((ViewGroup) mRow).removeAllViews();
+        int size = transport.getChildAt(0).getLayoutParams().width;
+        if (size > 0 && transport.getChildCount() > 1) {
+            int gap = ((LinearLayout.LayoutParams) transport.getChildAt(1).getLayoutParams()).getMarginStart();
+            mJoined = new View[] {mRecordGroup, previous, next};
+            for (View ours : new View[] {previous, mRecordGroup, next}) {
+                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(size, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cell.setMarginStart(gap);
+                ours.setVisibility(View.GONE); // until there is something for them, see update()
+                transport.addView(ours, cell);
+            }
+            for (View button : new View[] {mPrevious, mRecord, mNext}) {
+                setSize(button, size);
+            }
+            return;
+        }
+        mJoined = new View[] {mRecordGroup, previous, next, new Space(mActivity)};
         for (int i = 0; i < mJoined.length; i++) {
             mJoined[i].setVisibility(View.GONE); // until there is something for them, see update()
             transport.addView(mJoined[i], i < 2 ? i : transport.getChildCount(),
@@ -219,10 +239,7 @@ public final class PlayerExtras {
             }
             cells[ours].setLayoutParams(cell);
             if (size > 0) {
-                ViewGroup.LayoutParams button = buttons[ours].getLayoutParams();
-                button.width = size;
-                button.height = size;
-                buttons[ours].setLayoutParams(button);
+                setSize(buttons[ours], size);
             }
         }
         int start = transport.getPaddingStart(), end = transport.getPaddingEnd();
@@ -231,6 +248,13 @@ public final class PlayerExtras {
             end += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginEnd();
         }
         mRow.setPaddingRelative(start, mRow.getPaddingTop(), end, 0);
+    }
+
+    private static void setSize(View button, int size) {
+        ViewGroup.LayoutParams p = button.getLayoutParams();
+        p.width = size;
+        p.height = size;
+        button.setLayoutParams(p);
     }
 
     private void labelAfter(View time) {

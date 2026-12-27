@@ -173,8 +173,8 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 		actionBar.setDisplayHomeAsUpEnabled(true);
 		actionBar.setHomeButtonEnabled(true);
 		if (findViewById(R.id.metro_header) != null) {
-			// the big "servestream" title takes the place of the bar title
-			actionBar.setDisplayShowTitleEnabled(false);
+			// the big "servestream" title takes the place of the bar title (a low window has no room for it)
+			actionBar.setDisplayShowTitleEnabled(findViewById(R.id.metro_header).getVisibility() != View.VISIBLE);
 			findViewById(R.id.metro_queue_button).setOnClickListener(new View.OnClickListener() {
 				public void onClick(View v) {
 					startActivity(new Intent(MediaPlayerActivity.this, NowPlayingActivity.class));

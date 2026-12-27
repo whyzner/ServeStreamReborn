@@ -84,6 +84,18 @@ public abstract class AbsTransport {
 	 */
 	public abstract int getDefaultPort();
 
+	/** Gives a station what stands before the path of an address: user name, password, server and port. */
+	final void setServer(UriBean station, Uri uri) {
+		Address address = new Address(uri.toString());
+		String [] server = Address.server(Uri.parse(address.plain));
+		int port = server == null ? uri.getPort() : server[1] == null ? -1 : Integer.parseInt(server[1]);
+		
+		station.setUsername(address.username);
+		station.setPassword(address.password);
+		station.setHostname(server == null ? uri.getHost() : server[0]);
+		station.setPort(port < 0 ? getDefaultPort() : port);
+	}
+
 	/**
 	 * @param uri
 	 * @param selectionKeys

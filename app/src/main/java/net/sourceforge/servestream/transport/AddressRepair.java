@@ -27,7 +27,8 @@ import net.sourceforge.servestream.bean.UriBean;
  *
  * mms://host/live (mmsh and mmst, too) has no port, which was kept as mms://host:-1/live. Newer
  * Androids take "host:-1" for the name of the server, so each time it was played another station was
- * added, host:-1:-1 and so on.
+ * added, host:-1:-1 and so on. The same "-1" was kept for http when the port was taken out in the
+ * editor: http://host:-1/live, which could not be opened at all.
  */
 public final class AddressRepair {
 
@@ -80,6 +81,14 @@ public final class AddressRepair {
 	public static boolean repair(UriBean station) {
 		String protocol = station.getProtocol();
 		String name = station.getNickname();
+		AbsTransport kind = TransportFactory.getTransport(protocol);
+
+		if (kind != null && kind.usesNetwork() && station.getPort() < 0 && kind.getDefaultPort() > 0) {
+			// the port was taken out in the editor
+			station.setPort(kind.getDefaultPort());
+			repair(station);
+			return true;
+		}
 
 		if (RTSP.getProtocolName().equals(protocol)) {
 			if (!isServerAgain(station.getReference(), station.getHostname())) {

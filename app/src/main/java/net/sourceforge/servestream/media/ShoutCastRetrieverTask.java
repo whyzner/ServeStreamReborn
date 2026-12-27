@@ -144,7 +144,7 @@ public class ShoutCastRetrieverTask {
 				return;
 			}
 			
-			String uri = getUri(mContext, mId);
+			String uri = net.sourceforge.servestream.utils.StationPassword.into(mContext, getUri(mContext, mId));
 		
 			if (uri != null) {
 				while (!isCancelled()) {

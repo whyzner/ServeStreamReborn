@@ -109,6 +109,10 @@ public final class MultiPlayer implements HTTPRequestListener {
     	mOpened = null;
     	mFallbackTried = false;
     	mNoShift = false;
+    	if (android.net.Uri.parse(path).getEncodedUserInfo() != null) {
+    		// the player of the system does not know what to do with a user name and a password
+    		useFFmpegPlayer = true;
+    	}
     	setDataSource(null, path, -1, false, useFFmpegPlayer, null);
     }
 

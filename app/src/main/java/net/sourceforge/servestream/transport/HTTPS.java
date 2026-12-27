@@ -78,11 +78,12 @@ public class HTTPS extends AbsTransport {
 			return null;
 		}
 		
+		Address address = new Address(input);
 		String hostname = null;
 		int port = -1;
 		
 		try {
-			input = URLDecoder.decode(input, "UTF-8");
+			input = URLDecoder.decode(address.plain, "UTF-8");
 		} catch (UnsupportedEncodingException e1) {
 			return null;
 		} catch (IllegalArgumentException e) {
@@ -121,16 +122,7 @@ public class HTTPS extends AbsTransport {
 			.append("://");
 		
 		if (!scrubUri) {
-			if (url.getUserInfo() != null) {
-				String [] authInfo = url.getUserInfo().split("\\:");
-			
-				if (authInfo.length == 2) {
-					sb.append(authInfo[0])
-						.append(":")
-						.append(authInfo[1])
-						.append("@");
-				}
-			}
+			sb.append(address.credentials());
 		}
 		
 		if (hostname != null) {
@@ -226,24 +218,12 @@ public class HTTPS extends AbsTransport {
 	public void getSelectionArgs(Uri uri, Map<String, String> selection) {
 		selection.put(StreamDatabase.FIELD_STREAM_PROTOCOL, PROTOCOL);
 		
-		if (uri.getUserInfo() != null) {
-			String [] authInfo = uri.getUserInfo().split("\\:");
-			
-			if (authInfo.length == 2) {
-				selection.put(StreamDatabase.FIELD_STREAM_USERNAME, authInfo[0]);
-				selection.put(StreamDatabase.FIELD_STREAM_PASSWORD, authInfo[1]);
-			}
-		} else {
-			selection.put(StreamDatabase.FIELD_STREAM_USERNAME, null);
-			selection.put(StreamDatabase.FIELD_STREAM_PASSWORD, null);
-		}
-		
-		selection.put(StreamDatabase.FIELD_STREAM_HOSTNAME, uri.getHost());
-
-		int port = uri.getPort();
-		if (port < 0)
-			port = DEFAULT_PORT;
-		selection.put(StreamDatabase.FIELD_STREAM_PORT, Integer.toString(port));
+		UriBean server = new UriBean();
+		setServer(server, uri);
+		selection.put(StreamDatabase.FIELD_STREAM_USERNAME, server.getUsername());
+		selection.put(StreamDatabase.FIELD_STREAM_PASSWORD, server.getPassword());
+		selection.put(StreamDatabase.FIELD_STREAM_HOSTNAME, server.getHostname());
+		selection.put(StreamDatabase.FIELD_STREAM_PORT, Integer.toString(server.getPort()));
 		
 		if (uri.getPath() != null) {
 			selection.put(StreamDatabase.FIELD_STREAM_PATH, uri.getPath());
@@ -258,21 +238,7 @@ public class HTTPS extends AbsTransport {
 
 		host.setProtocol(PROTOCOL);
 
-		if (uri.getUserInfo() != null) {
-			String [] authInfo = uri.getUserInfo().split("\\:");
-			
-			if (authInfo.length == 2) {
-				host.setUsername(authInfo[0]);
-				host.setPassword(authInfo[1]);
-			}
-		}
-		
-		host.setHostname(uri.getHost());
-
-		int port = uri.getPort();
-		if (port < 0)
-			port = DEFAULT_PORT;
-		host.setPort(port);
+		setServer(host, uri);
 
 		host.setPath(uri.getPath());
 		host.setQuery(uri.getQuery());

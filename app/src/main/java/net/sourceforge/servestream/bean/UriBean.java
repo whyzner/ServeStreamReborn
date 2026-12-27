@@ -284,10 +284,7 @@ public class UriBean implements Parcelable {
 			.append("://");
 
 		if (username != null && password != null) {
-			sb.append(Uri.encode(username))
-				.append(":")
-				.append(password)
-				.append('@');
+			sb.append(net.sourceforge.servestream.transport.Address.credentials(username, password));
 		}
 
 		if (hostname != null) {
@@ -355,45 +352,36 @@ public class UriBean implements Parcelable {
 	}
 	
 	/**
-	 * @return URL identifying this HostBean
+	 * @return URL identifying this HostBean, without user name and password; null when it is none
 	 */
 	public URL getScrubbedURL() {
-		URI encodedUri = null;
-		Uri uri = getScrubbedUri();
-		
-		try {
-			encodedUri = new URI(uri.getScheme(), uri.getUserInfo(), uri.getHost(), uri.getPort(), uri.getPath(), uri.getQuery(), uri.getFragment());
-		} catch (URISyntaxException e) {
-		}
-		
-		URL url = null;		
-		try {
-			url = encodedUri.toURL();
-		} catch (MalformedURLException e) {
-			e.printStackTrace();
-		}
-		
-		return url;		
+		return toURL(getScrubbedUri());
 	}
 	
+	/**
+	 * @return URL identifying this HostBean, or null when it is none
+	 */
 	public URL getURL() {
-		URI encodedUri = null;
-		Uri uri = getUri();
-		
+		return toURL(getUri());
+	}
+	
+	private static URL toURL(Uri uri) {
 		try {
-			encodedUri = new URI(uri.getScheme(), uri.getUserInfo(), uri.getHost(), uri.getPort(), uri.getPath(), uri.getQuery(), uri.getFragment());
+			return new URI(uri.getScheme(), uri.getUserInfo(), uri.getHost(), uri.getPort(), uri.getPath(), uri.getQuery(), uri.getFragment()).toURL();
 		} catch (URISyntaxException e) {
+			// a server with a "_" in its name: there are such, but java.net.URI does not know them
+		} catch (MalformedURLException e) {
+		} catch (IllegalArgumentException e) {
 		}
-		
-		URL url = null;
 		
 		try {
-			url = encodedUri.toURL();
+			String page = new URI(null, null, uri.getPath(), uri.getQuery(), uri.getFragment()).toString();
+			return new URL(uri.getScheme() + "://" + uri.getEncodedAuthority() + page);
+		} catch (URISyntaxException e) {
+			return null;
 		} catch (MalformedURLException e) {
-			e.printStackTrace();
+			return null;
 		}
-		
-		return url;
 	}
 
 	@Override

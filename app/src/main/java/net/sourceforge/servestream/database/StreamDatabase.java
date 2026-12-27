@@ -226,6 +226,16 @@ public class StreamDatabase extends SQLiteOpenHelper {
 		}
 	}
 	
+	/** (Too large a number, which the editor took, ended the app each time the list was opened.) */
+	private static int port(String stored) {
+		try {
+			int port = Integer.parseInt(stored);
+			return port > 65535 ? -1 : port;
+		} catch (NumberFormatException e) {
+			return -1;
+		}
+	}
+	
 	private List<UriBean> createUriBeans(Cursor c) {
 		List<UriBean> uris = new ArrayList<UriBean>();
 
@@ -252,7 +262,7 @@ public class StreamDatabase extends SQLiteOpenHelper {
 			uri.setUsername(c.getString(COL_USERNAME));
 			uri.setPassword(c.getString(COL_PASSWORD));
 			uri.setHostname(c.getString(COL_HOST));
-			uri.setPort(Integer.valueOf(c.getString(COL_PORT)));
+			uri.setPort(port(c.getString(COL_PORT)));
 			uri.setPath(c.getString(COL_PATH));
 			uri.setQuery(c.getString(COL_QUERY));
 			uri.setReference(c.getString(COL_REFERENCE));

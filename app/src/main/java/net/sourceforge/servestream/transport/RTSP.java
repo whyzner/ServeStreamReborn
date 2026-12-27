@@ -74,11 +74,10 @@ public class RTSP extends AbsTransport {
 			return null;
 		}
 		
-		String hostname = null;
-		int port = -1;
+		Address address = new Address(input);
 		
 		try {
-			input = URLDecoder.decode(input, "UTF-8");
+			input = URLDecoder.decode(address.plain, "UTF-8");
 		} catch (UnsupportedEncodingException e1) {
 			return null;
 		} catch (IllegalArgumentException e) {
@@ -87,30 +86,21 @@ public class RTSP extends AbsTransport {
 		
 		Uri uri = Uri.parse(input);
 		
-		if (uri.getHost() == null || uri.getHost().length() == 0) {
-			// no server in it ("rtsp:abc", "rtsp:///x"): nothing that could be opened
+		String [] server = Address.server(uri);
+		
+		if (server == null) {
+			// no server in it ("rtsp:abc", "rtsp:///x"), or no such port: nothing that could be opened
 			return null;
 		}
 		
-		// the following code is used as a temporary fix to deal with Android's
-		// handling of URL's that contain "special characters" such as "[" (Issue 12724)
-		String [] split = uri.getHost().split("\\:");
-		
-		if (split.length == 2) {
-			hostname = split[0];
-			try {
-				port = Integer.valueOf(split[1]);
-			} catch (NumberFormatException e) {
-				return null;
-			}
-		}
+		String port = server[1] != null ? server[1] : String.valueOf(DEFAULT_PORT);
 		
 		String reference = uri.getFragment();
 		
-		if (AddressRepair.isServerAgain(reference, uri.getHost())) {
+		if (AddressRepair.isServerAgain(reference, server[0])) {
 			reference = null;
-			if (uri.getPort() == AddressRepair.WRONG_RTSP_PORT) {
-				port = DEFAULT_PORT;
+			if (port.equals(String.valueOf(AddressRepair.WRONG_RTSP_PORT))) {
+				port = String.valueOf(DEFAULT_PORT);
 			}
 		}
 		
@@ -120,35 +110,12 @@ public class RTSP extends AbsTransport {
 			.append("://");
 		
 		if (!scrubUri) {
-			if (uri.getUserInfo() != null) {
-				String [] authInfo = uri.getUserInfo().split("\\:");
-			
-				if (authInfo.length == 2) {
-					sb.append(authInfo[0])
-						.append(":")
-						.append(authInfo[1])
-						.append("@");
-				}
-			}
+			sb.append(address.credentials());
 		}
 		
-		if (hostname != null) {
-			sb.append(hostname)
-				.append(":");
-		} else {
-			sb.append(uri.getHost())
-				.append(":");
-		}
-		
-		if (port != -1) {
-			sb.append(port);
-		} else {
-			if (uri.getPort() == -1) {
-				sb.append(DEFAULT_PORT);
-			} else {
-				sb.append(uri.getPort());	
-			}
-		}
+		sb.append(server[0])
+			.append(":")
+			.append(port);
 		
 		sb.append(uri.getPath());
 		
@@ -194,24 +161,12 @@ public class RTSP extends AbsTransport {
 	public void getSelectionArgs(Uri uri, Map<String, String> selection) {
 		selection.put(StreamDatabase.FIELD_STREAM_PROTOCOL, PROTOCOL);
 		
-		if (uri.getUserInfo() != null) {
-			String [] authInfo = uri.getUserInfo().split("\\:");
-			
-			if (authInfo.length == 2) {
-				selection.put(StreamDatabase.FIELD_STREAM_USERNAME, authInfo[0]);
-				selection.put(StreamDatabase.FIELD_STREAM_PASSWORD, authInfo[1]);
-			}
-		} else {
-			selection.put(StreamDatabase.FIELD_STREAM_USERNAME, null);
-			selection.put(StreamDatabase.FIELD_STREAM_PASSWORD, null);
-		}
-		
-		selection.put(StreamDatabase.FIELD_STREAM_HOSTNAME, uri.getHost());
-
-		int port = uri.getPort();
-		if (port < 0)
-			port = DEFAULT_PORT;
-		selection.put(StreamDatabase.FIELD_STREAM_PORT, Integer.toString(port));
+		UriBean server = new UriBean();
+		setServer(server, uri);
+		selection.put(StreamDatabase.FIELD_STREAM_USERNAME, server.getUsername());
+		selection.put(StreamDatabase.FIELD_STREAM_PASSWORD, server.getPassword());
+		selection.put(StreamDatabase.FIELD_STREAM_HOSTNAME, server.getHostname());
+		selection.put(StreamDatabase.FIELD_STREAM_PORT, Integer.toString(server.getPort()));
 		
 		if (uri.getPath() != null) {
 			selection.put(StreamDatabase.FIELD_STREAM_PATH, uri.getPath());
@@ -226,21 +181,7 @@ public class RTSP extends AbsTransport {
 
 		host.setProtocol(PROTOCOL);
 
-		if (uri.getUserInfo() != null) {
-			String [] authInfo = uri.getUserInfo().split("\\:");
-			
-			if (authInfo.length == 2) {
-				host.setUsername(authInfo[0]);
-				host.setPassword(authInfo[1]);
-			}
-		}
-		
-		host.setHostname(uri.getHost());
-
-		int port = uri.getPort();
-		if (port < 0)
-			port = DEFAULT_PORT;
-		host.setPort(port);
+		setServer(host, uri);
 
 		host.setPath(uri.getPath());
 		host.setQuery(uri.getQuery());

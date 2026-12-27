@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Metro player, the upright arrangement (layout, layout-port), in a low window: half of a split
+     screen, or the small screen of a flip phone that is closed. The picture needs the height, so the
+     big title gives way and all six round buttons stand in one row. What higher windows get is in
+     values-h440dp and values-h540dp. -->
+<resources>
+    <!-- android:visibility: 0 visible, 2 gone. The title, and the button of the queue beside the picture (the bar has one, too) -->
+    <integer name="metro_player_header">2</integer>
+    <string name="metro_player_row" translatable="false">takes_station_buttons</string>
+    <dimen name="metro_player_round">42dp</dimen>
+    <dimen name="metro_player_round_gap">8dp</dimen>
+    <dimen name="metro_player_skip_pad">10dp</dimen>
+    <dimen name="metro_player_play_pad">11dp</dimen>
+    <dimen name="metro_player_row_top">8dp</dimen>
+    <dimen name="metro_player_bottom">10dp</dimen>
+</resources>
