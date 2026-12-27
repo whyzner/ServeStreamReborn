@@ -6,6 +6,7 @@
  * what: play=<address> stop pause resume seek=<s> volume=<0-1> unplug plug=<rate> hurry shift=<s> window=<s>
  *
  * SS_WINDOW=<s> keeps so much for a time shift, SS_BYTES=<n> in at most so many bytes.
+ * SS_LIVE=1 says each time a window would show LIVE, or no longer.
  */
 #include "../src/engine/address.h"
 #include "../src/engine/base.h"
@@ -84,6 +85,8 @@ int main(int argc, char **argv)
         player.play(ss::tidy_address(argv[1]));
         size_t next = 0;
         double shown = 0;
+        const bool watch = getenv("SS_LIVE") != nullptr;
+        int live = -1;
         for (;;) {
             const double at = (ss::now_us() - t0) / 1e6;
             if (at >= seconds) {
@@ -104,6 +107,14 @@ int main(int argc, char **argv)
                 else if (d.what == "unplug" && clock) clock->unplug();
                 else if (d.what == "plug" && clock) clock->plug(atoi(d.value.c_str()));
                 else say("?");
+            }
+            if (watch) {
+                const ss::Status s = player.status();
+                const int is = !s.shifts ? -1 : s.shift < 3000000;
+                if (is != live) {
+                    live = is;
+                    say(is < 0 ? "no time shift" : is ? "shows LIVE" : "shows " + std::to_string(s.shift / 1000) + " ms behind");
+                }
             }
             if (at >= shown + (window && *window ? 1 : 5)) {
                 shown = at;

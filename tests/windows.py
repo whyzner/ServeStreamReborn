@@ -186,24 +186,49 @@ def reference(name, rate, known={}):
 
 
 def compare(l, name):
-    """The last line of compare.py as numbers. Windows may turn the sound down a little on the way: that is taken out first."""
-    ref = reference(name, l.rate)
-    b = np.fromfile(ref, np.float32).reshape(-1, 2)
-    first = int(np.argmax(np.abs(l.pcm).max(axis=1) > 1e-3)) if len(l.pcm) else 0
-    gain = 1.0
-    if len(l.pcm) > first + l.rate * 5:
-        piece = l.pcm[first + l.rate * 3:first + l.rate * 3 + l.rate // 2, 0].astype(np.float64); n = 1 << int(np.ceil(np.log2(len(b) + len(piece))))
-        c = np.fft.irfft(np.fft.rfft(b[:, 0], n) * np.conj(np.fft.rfft(piece, n)), n)[:len(b) - len(piece)]
-        k = int(np.argmax(np.abs(c))); y = b[k:k + len(piece), 0].astype(np.float64)
-        if (y ** 2).sum() > 0:
-            gain = float((piece * y).sum() / (y ** 2).sum())
-            print('    gain %.5f, differs by %.6f at most then' % (gain, float(np.abs(piece - gain * y).max())))
-    if 0.05 < gain < 20 and abs(gain - 1) > 1e-4:
-        (l.pcm / gain).astype(np.float32).tofile(l.file)
-    r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'compare.py'), l.file, ref, str(l.rate)], capture_output=True, text=True)
-    print('    ' + r.stdout.strip().replace('\n', '\n    ') + r.stderr[-500:])
-    last = r.stdout.strip().split('\n')[-1]
-    return {k: float(v) for k, v in re.findall(r'(\w+)=([-\d.]+)', last)}
+    """Which part of what was sent each twentieth of a second is. compare.py wants every sample to be the same, but
+    here the sound went through Windows and the driver, which moves it by part of a sample: a filter of nine
+    samples may lie between the two, and nothing else."""
+    ref = np.fromfile(reference(name, l.rate), np.float32).reshape(-1, 2)[:, 0].astype(np.float64)
+    x = l.pcm[:, 0].astype(np.float64); n = l.rate // 20
+    size = 1 << int(np.ceil(np.log2(len(ref) + n))); f = np.fft.rfft(ref, size); power = np.concatenate([[0], np.cumsum(ref ** 2)])
+
+    def fits(b, k):
+        """How much of it is left over when it is taken for what was sent at k, and how loud it is then."""
+        if k < 4 or k + n + 4 > len(ref):
+            return 1.0, 0.0, 1.0
+        y = np.lib.stride_tricks.sliding_window_view(ref[k - 4:k + n + 4], 9)
+        w, *_ = np.linalg.lstsq(y, b, rcond=None); rest = b - y @ w
+        return float(np.sqrt((rest ** 2).sum() / (b ** 2).sum())), float(w.sum()), float(np.abs(rest).max())
+
+    def find(b):
+        c = np.fft.irfft(f * np.conj(np.fft.rfft(b, size)), size)[:len(ref) - n]
+        return int(np.argmax(c / np.sqrt(np.maximum(power[n:n + len(c)] - power[:len(c)], 1e-9))))
+
+    r = dict(stretches=0, sound=0.0, missing=0.0, twice=0.0, silence=0.0, unknown=0.0)
+    at = begun = None; quiet = searched = 0; gains = []; most = 0.0
+    for i in range(0, len(x) - n + 1, n):
+        b = x[i:i + n]
+        if np.abs(b).max() < 2e-3:  # (the quietest twentieth of what is sent is 0.06)
+            quiet += 1; continue
+        k = i + at if at is not None else -1
+        left, gain, peak = fits(b, k)
+        if left > 0.05:
+            searched += 1; now = k
+            if searched < 60:
+                k = find(b); left, gain, peak = fits(b, k)
+            if left > 0.05:
+                r['unknown'] += 0.05; print('    %6.2f s is nothing that was sent (%.3f left over)' % (i / l.rate, left)); continue
+            jump = (k - now) / l.rate if at is not None else 0
+            print('    %6.2f s is %8.3f s%s' % (i / l.rate, k / l.rate, '' if at is None else ', %.2f s of silence before, %+.3f s' % (quiet / 20, jump)))
+            r['stretches'] += 1; r['missing'] += max(jump, 0); r['twice'] += max(-jump, 0); at = k - i
+        elif quiet and begun:
+            print('    %6.2f s goes on where it was after %.2f s of silence' % (i / l.rate, quiet / 20))
+        if begun:
+            r['silence'] = max(r['silence'], quiet / 20)
+        begun = True; quiet = 0; gains.append(gain); most = max(most, peak); r['sound'] += 0.05
+    print('    %.4f to %.4f times as loud as it was sent, differs by %.5f at most, %s' % (min(gains or [0]), max(gains or [0]), most, ' '.join('%s=%.2f' % v for v in r.items())))
+    return r
 
 
 def real(target):
@@ -266,28 +291,29 @@ def faults(target):
             l = Listen(target, 30)
             app.address(OWN + '/api/ts'); t = app.wait(r' playing$', 15); l.end()
         r = compare(l, 'full.aac')
-        check('%s HLS' % target, t is not None and r.get('sound', 0) > 20 and r['missing'] == r['twice'] == r['unknown'] == 0 and not l.holes(), 'silences %s' % l.holes()[:5])
+        check('%s HLS' % target, t is not None and r['sound'] > 20 and r['stretches'] == 1 and r['unknown'] < 0.2 and not l.holes(), 'silences %s' % l.holes()[:5])
 
         with Station():
             app.mark(); l = Listen(target, 45)
             app.address(OWN + '/ice/full.mp3'); t = app.wait(r' playing$', 15)
             time.sleep(14); app.key(LEFT); time.sleep(5); app.key(END); time.sleep(5); app.key(SPACE); time.sleep(4); app.key(SPACE); time.sleep(5); l.end()
         r = compare(l, 'full.mp3')
-        check('%s MP3: back 10 s, to the present, pause' % target, t is not None and abs(r.get('twice', 0) - 10) < 1 and r['unknown'] == 0 and 3 < r['silence'] < 5, '')
+        check('%s MP3: back 10 s, to the present, pause' % target, t is not None and abs(r['twice'] - 10) < 0.5 and abs(r['missing'] - 10) < 0.5 and r['stretches'] == 3 and r['unknown'] < 0.6 and 3 < r['silence'] < 5,
+              ' '.join('%s=%.2f' % v for v in r.items()))
         check('%s no silence while it plays' % target, all(b > 3 or b < 0.06 for a, b in l.holes()), str(l.holes()))
 
         with Station():
             app.mark(); app.address(OWN + '/ice/full.mp3'); app.wait(r' playing$', 15)
             l = Listen(target, 40); time.sleep(5); ctl('down=12&drop=1'); l.end()
         r = compare(l, 'full.mp3')
-        check('%s cut for 12 s, goes on by itself' % target, bool(re.search(r'reconnecting[\s\S]*playing', app.since())) and r.get('sound', 0) > 20 and l.loudness() > -60, 'longest silence %.1f s' % r.get('silence', -1))
+        check('%s cut for 12 s, goes on by itself' % target, bool(re.search(r'reconnecting[\s\S]*playing', app.since())) and r['sound'] > 20, 'longest silence %.1f s' % r['silence'])
         app.picture(target + '-3')
 
-        for how in ('device', 'service'):
+        for how in ('device', 'service', 'rate'):
             with Station():
                 app.mark(); app.address(OWN + '/ice/full.mp3'); app.wait(r' playing$', 15); time.sleep(3)
                 app.mark(); card(how, False)
-                t = app.wait(r'the sound device is gone|another sound device', 10); print(app.since())
+                t = app.wait(r'the sound device is gone|another sound device|sound device: ', 10); print(app.since())
                 check('%s the sound card is taken away (%s)' % (target, how), t is not None and app.p.poll() is None)
                 time.sleep(3); app.picture('%s-%s' % (target, how)); app.mark(); card(how, True)
                 t = app.wait(r'sound device: ', 30)
@@ -298,14 +324,16 @@ def faults(target):
         check('%s closes again' % target, code == 0 and 'CRASH' not in app.text(), 'exit %s' % code)
 
 
-def card(how, on):
-    """The driver of the sound card is stopped and started, or the part of Windows that all sound goes through."""
-    if how == 'device':
-        s = "Get-PnpDevice -Class MEDIA | Where-Object FriendlyName -like '*CABLE*' | ForEach-Object { pnputil /%s-device $_.InstanceId }" % ('enable' if on else 'disable')
+def card(how, on, known={}):
+    """device: the sound card is switched off in the sound settings, for a program that plays the same as when it is
+    unplugged. service: the part of Windows is stopped that all sound goes through. rate: the card is set to another rate."""
+    if how == 'service':
+        c = ['powershell', '-NoProfile', '-Command', 'Start-Service Audiosrv' if on else 'Stop-Service Audiosrv -Force']
     else:
-        s = 'Start-Service Audiosrv' if on else 'Stop-Service Audiosrv -Force'
-    r = subprocess.run(['powershell', '-NoProfile', '-Command', s], capture_output=True, text=True, errors='replace')
-    print('   ', s, '|', ' '.join(r.stdout.split())[:300], ' '.join(r.stderr.split())[:300])
+        c = [os.path.join(ROOT, 'tests-x86_64', 'listen.exe'), how] + ([known[how]] if on else [])
+    r = subprocess.run(c, capture_output=True, text=True, errors='replace')
+    known[how] = r.stdout.strip().split(' ')[-1]
+    print('   ', ' '.join(c[-2:]), '|', ' '.join(r.stdout.split())[:300], ' '.join(r.stderr.split())[:300])
 
 
 if TARGETS == ['nocard']:

@@ -5,16 +5,24 @@
  *
  * Stereo floats, as many a second as the card takes (it says so). Where nobody plays anything there are
  * zeros, so that a place in the file is a moment in time.
+ *
+ *   listen.exe device          switches the sound card off, as in the sound settings, and says which one it was
+ *   listen.exe device <which>  and on again
+ *   listen.exe rate            sets the sound card to 44100 a second, and says which one it is
+ *   listen.exe rate <which>    and back to 48000
  */
 #include <windows.h>
 
 #include <audioclient.h>
 #include <mmdeviceapi.h>
+#include <mmreg.h>
+#include <propidl.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <vector>
 
 static void must(HRESULT h, const char *what)
@@ -25,8 +33,62 @@ static void must(HRESULT h, const char *what)
     }
 }
 
+/* What the sound settings of Windows use for that. It is written down nowhere, but the same since Windows 7. */
+struct SoundSettings : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE mix_format(PCWSTR, WAVEFORMATEX **) = 0;
+    virtual HRESULT STDMETHODCALLTYPE device_format(PCWSTR, INT, WAVEFORMATEX **) = 0;
+    virtual HRESULT STDMETHODCALLTYPE reset_format(PCWSTR) = 0;
+    virtual HRESULT STDMETHODCALLTYPE set_format(PCWSTR, WAVEFORMATEX *device, WAVEFORMATEX *mix) = 0;
+    virtual HRESULT STDMETHODCALLTYPE period(PCWSTR, INT, INT64 *, INT64 *) = 0;
+    virtual HRESULT STDMETHODCALLTYPE set_period(PCWSTR, INT64 *) = 0;
+    virtual HRESULT STDMETHODCALLTYPE share_mode(PCWSTR, void *) = 0;
+    virtual HRESULT STDMETHODCALLTYPE set_share_mode(PCWSTR, void *) = 0;
+    virtual HRESULT STDMETHODCALLTYPE property(PCWSTR, const PROPERTYKEY &, PROPVARIANT *) = 0;
+    virtual HRESULT STDMETHODCALLTYPE set_property(PCWSTR, const PROPERTYKEY &, PROPVARIANT *) = 0;
+    virtual HRESULT STDMETHODCALLTYPE set_default(PCWSTR, ERole) = 0;
+    virtual HRESULT STDMETHODCALLTYPE set_visible(PCWSTR, INT) = 0;
+};
+
+static int settings(const char *what, const char *known)
+{
+    static const GUID CLASS = { 0x870af99c, 0x171d, 0x4f9e, { 0xaf, 0x0d, 0xe6, 0x3d, 0xf4, 0x0c, 0x2b, 0xc9 } };
+    static const GUID IT = { 0xf8679f50, 0x850a, 0x41cf, { 0x9c, 0x72, 0x43, 0x0f, 0x29, 0x02, 0x90, 0xc8 } };
+    SoundSettings *change = nullptr;
+    must(CoCreateInstance(CLASS, nullptr, CLSCTX_ALL, IT, (void **) &change), "the sound settings");
+    std::wstring id(known, known + strlen(known));
+    if (id.empty()) {
+        IMMDeviceEnumerator *all = nullptr;
+        IMMDevice *card = nullptr;
+        LPWSTR is = nullptr;
+        must(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void **) &all), "the sound system");
+        must(all->GetDefaultAudioEndpoint(eRender, eMultimedia, &card), "the sound card");
+        must(card->GetId(&is), "its name");
+        id = is;
+    }
+    if (!strcmp(what, "device")) {
+        must(change->set_visible(id.c_str(), *known ? 1 : 0), "to switch it");
+    } else {
+        WAVEFORMATEXTENSIBLE card = {}, mix = {};
+        for (WAVEFORMATEXTENSIBLE *w : { &card, &mix }) {
+            const WORD bits = w == &mix ? 32 : 16;
+            w->Format = { WAVE_FORMAT_EXTENSIBLE, 2, *known ? 48000u : 44100u, 0, (WORD) (bits / 4), bits, 22 };
+            w->Format.nAvgBytesPerSec = w->Format.nSamplesPerSec * w->Format.nBlockAlign;
+            w->Samples.wValidBitsPerSample = bits;
+            w->dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
+            w->SubFormat = { w == &mix ? 3u : 1u, 0, 0x10, { 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71 } };
+        }
+        must(change->set_format(id.c_str(), &card.Format, &mix.Format), "to set its rate");
+    }
+    printf("%s %s %ls\n", what, *known ? "back" : "changed", id.c_str());
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && (!strcmp(argv[1], "device") || !strcmp(argv[1], "rate"))) {
+        must(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "COM");
+        return settings(argv[1], argc > 2 ? argv[2] : "");
+    }
     if (argc < 3) {
         return 1;
     }

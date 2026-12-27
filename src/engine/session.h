@@ -63,6 +63,7 @@ public:
         int64_t ahead = 0;               /* received and not played yet */
         int64_t behind = 0;              /* how far the next packet to play is behind the broadcast itself, */
         int64_t usual = 0;               /* and how far that is for one who hears it as it comes */
+        bool at_live = false;            /* he does: when more came just now, `usual` follows with the next packet that is played */
         int64_t most = 0;                /* how far back one could go now, counted from there */
         int64_t missed = 0;              /* what was lost in breaks, as far as it is known */
         int breaks = 0;

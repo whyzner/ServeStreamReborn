@@ -215,7 +215,7 @@ Status Player::look() const
     s.missed = from.missed;
     s.breaks = from.breaks;
     s.shifts = window_ > 0 && from.live;
-    s.shift = s.shifts ? std::max<int64_t>(from.behind + decoded - from.usual, 0) : 0;
+    s.shift = s.shifts && !from.at_live ? std::max<int64_t>(from.behind + decoded - from.usual, 0) : 0;
     s.most = s.shifts ? std::max(from.most, s.shift) : 0;
     s.receiving = from.link == Session::Connecting || from.link == Session::Connected || from.link == Session::Waiting;
     s.title = title_;

@@ -93,6 +93,7 @@ T = [
     ('shift: jumps while paused', 'ice/full.mp3', 'full.mp3', 18, [], (2, 0.03, 9, 6.2), ['8 pause', '9 shift=6', '10 shift=9', '11 shift=8', '14 resume'], 48000, 1, 60),
     ('shift: the window slides', 'ice/full.mp3', 'full.mp3', 40, [], (2, 0.03, 10.6, 0.1), ['25 shift=10'], 48000, 1, 10),
     ('shift: little memory', 'ice/full.flac', 'full.flac', 40, [], (2, 0.03, 15.5, 0.1), ['25 shift=20'], 48000, 1, 60, 1500000),
+    ('shift: live, and what comes comes slowly', 'hls/ts', 'full.aac', 14, ['-1 slow=0.4'], WHOLE, [], 48000, 1, 60),
     ('shift: live, and the station jumps ahead', 'hls/fmp4', 'full.aac', 52, ['-1 late=6', '38 late=0'], WHOLE, [], 48000, 1, 60),
     ('shift: back to live, and it jumps ahead', 'hls/ts', 'full.aac', 40, ['-1 late=6', '26 late=0'], (3, 7.5, 7.5, 0.1), ['8 shift=5', '16 shift=0'], 48000, 1, 60),
     ('shift: a file goes on after a pause', 'file/full.mp3', 'full.mp3', 12, [], (2, 0.03, 0.03, 2.2), ['4 pause', '6 resume'], 48000, 1, 60),
@@ -117,7 +118,7 @@ gate, results, lock = threading.Semaphore(AT_ONCE), [], threading.Lock()
 def one(k, t):
     name, path, ref, secs, faults, must = t[:6]
     deeds, rate, pace = (t[6] if len(t) > 6 else []), (t[7] if len(t) > 7 else 48000), (t[8] if len(t) > 8 else 1)
-    env = dict(os.environ, SS_WINDOW=str(t[9]) if len(t) > 9 else '', SS_BYTES=str(t[10]) if len(t) > 10 else '',
+    env = dict(os.environ, SS_WINDOW=str(t[9]) if len(t) > 9 else '', SS_BYTES=str(t[10]) if len(t) > 10 else '', SS_LIVE='1',
                SS_CA=HERE + '/../assets/windows/cacert.pem' if 'nobody' in name else CERT + '.crt')
     with gate:
         port = 9300 + k; base = '%s/%02d' % (OUT, k)
@@ -139,6 +140,7 @@ def one(k, t):
         if 'all threads ended' not in text: said.append('threads left')
         if took > secs + 5: said.append('took %.0f s' % took)
         if name in SAYS and not re.search(SAYS[name], text): said.append('did not say ' + SAYS[name])
+        if name.startswith('shift: live') and (' ms behind' in text or 'shows LIVE' not in text): said.append('did not show LIVE all the time')
         res = ''
         if ref:
             c = subprocess.run([sys.executable, HERE + '/compare.py', pcm, '%s/ref-%s.f32' % (MEDIA, ref), str(rate)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.decode()

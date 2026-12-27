@@ -112,6 +112,7 @@ Session::State Session::state() const
         const int64_t now = now_us();
         s.behind = behind(now);
         s.usual = usual_;
+        s.at_live = at_live_ || now < settled_at_;
         s.most = std::max<int64_t>(edge_ + (now - edge_at_) - usual_ - shelf_[0].at, 0);
     }
     return s;
