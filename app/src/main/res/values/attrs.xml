@@ -79,6 +79,14 @@
     <attr name="ic_record" format="reference" />
     <attr name="ic_record_stop" format="reference" />
     <attr name="playerExtraButtonStyle" format="reference" />
+    <!-- signs of the menus, the floating button and stations without a picture (own ones in the e-ink look) -->
+    <attr name="ic_sign_radio" format="reference" />
+    <attr name="ic_sign_mic" format="reference" />
+    <attr name="ic_sign_alarm" format="reference" />
+    <attr name="ic_sign_add" format="reference" />
+    <attr name="ic_sign_close" format="reference" />
+    <attr name="ic_sign_sleep" format="reference" />
+    <attr name="ic_sign_eq" format="reference" />
     <!-- player and list row text (larger, as in ServeStream Classic, in the classic theme) -->
     <attr name="playerTitleTextAppearance" format="reference" />
     <attr name="playerCounterTextAppearance" format="reference" />

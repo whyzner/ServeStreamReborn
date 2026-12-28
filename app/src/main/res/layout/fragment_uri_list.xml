@@ -64,7 +64,7 @@
 		android:layout_gravity="bottom|end"
 		android:layout_margin="@dimen/fab_margin"
 		android:contentDescription="@string/add_new_url_label"
-		app:srcCompat="@drawable/ic_m3_add"/>
+		app:srcCompat="?attr/ic_sign_add"/>
 
 </FrameLayout>
 </LinearLayout>

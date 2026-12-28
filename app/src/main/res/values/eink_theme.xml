@@ -101,6 +101,41 @@
         <item name="playerSeekBarStyle">@style/Widget.ServeStream.Eink.SeekBar</item>
         <item name="playerTitleTextAppearance">@style/TextAppearance.ServeStream.Eink.PlayerTitle</item>
         <item name="listTitleTextAppearance">@style/TextAppearance.ServeStream.Eink.ListTitle</item>
+        <!-- icons of its own: thick lines and full shapes, which do not blur into grey -->
+        <item name="ic_action_search">@drawable/eink_ic_search</item>
+        <item name="ic_action_new">@drawable/eink_ic_add</item>
+        <item name="ic_action_volume_on">@drawable/eink_ic_volume</item>
+        <item name="ic_action_accept">@drawable/eink_ic_check</item>
+        <item name="ic_action_overflow">@drawable/eink_ic_more</item>
+        <item name="ic_action_settings">@drawable/eink_ic_settings</item>
+        <item name="ic_action_settings_drawer">@drawable/eink_ic_settings</item>
+        <item name="ic_action_discard">@drawable/eink_ic_delete</item>
+        <item name="ic_action_cancel">@drawable/eink_ic_close</item>
+        <item name="ic_av_repeat">@drawable/eink_ic_repeat</item>
+        <item name="ic_av_shuffle">@drawable/eink_ic_shuffle</item>
+        <item name="ic_av_previous">@drawable/eink_ic_previous</item>
+        <item name="ic_av_next">@drawable/eink_ic_next</item>
+        <item name="ic_av_play">@drawable/eink_ic_play</item>
+        <item name="ic_av_pause">@drawable/eink_ic_pause</item>
+        <item name="ic_mini_controller_play">@drawable/eink_ic_play</item>
+        <item name="ic_mini_controller_pause">@drawable/eink_ic_pause</item>
+        <item name="ic_mini_controller_stop">@drawable/eink_ic_stop</item>
+        <item name="ic_av_play_over_video_large">@drawable/eink_ic_play_large</item>
+        <item name="ic_av_pause_over_video_large">@drawable/eink_ic_pause_large</item>
+        <item name="ic_reorder_handle">@drawable/eink_ic_reorder</item>
+        <item name="ic_play_queue">@drawable/eink_ic_queue</item>
+        <item name="homeAsUpIndicator">@drawable/eink_ic_back</item>
+        <item name="ic_sign_radio">@drawable/eink_ic_radio</item>
+        <item name="ic_sign_mic">@drawable/eink_ic_mic</item>
+        <item name="ic_sign_alarm">@drawable/eink_ic_alarm</item>
+        <item name="ic_sign_add">@drawable/eink_ic_add</item>
+        <item name="ic_sign_close">@drawable/eink_ic_close</item>
+        <item name="ic_sign_sleep">@drawable/eink_ic_sleep</item>
+        <item name="ic_sign_eq">@drawable/eink_ic_eq</item>
+        <item name="ic_station_prev">@drawable/station_prev_eink</item>
+        <item name="ic_station_next">@drawable/station_next_eink</item>
+        <item name="actionOverflowButtonStyle">@style/Widget.ServeStream.Eink.Overflow</item>
+        <item name="drawerArrowStyle">@style/Widget.ServeStream.Eink.DrawerArrow</item>
         <item name="ic_av_repeat_all">@drawable/eink_repeat_on</item>
         <item name="ic_av_repeat_one">@drawable/eink_repeat_one_on</item>
         <item name="ic_av_shuffle_on">@drawable/eink_shuffle_on</item>
@@ -123,6 +158,21 @@
 
     <style name="Widget.ServeStream.Eink.Wait" parent="@android:style/Widget.Material.ProgressBar">
         <item name="android:indeterminateDrawable">@drawable/eink_wait</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
+        <item name="srcCompat">@drawable/eink_ic_more</item>
+        <item name="android:src">@drawable/eink_ic_more</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.DrawerArrow" parent="Widget.AppCompat.DrawerArrowToggle">
+        <item name="thickness">3dp</item>
+        <item name="barLength">20dp</item>
+        <item name="gapBetweenBars">3.5dp</item>
+        <item name="arrowHeadLength">10dp</item>
+        <item name="arrowShaftLength">19dp</item>
+        <item name="spinBars">false</item>
+        <item name="color">@color/eink_black</item>
     </style>
 
     <style name="Widget.ServeStream.Eink.Toolbar" parent="Widget.Material3.Toolbar">
@@ -204,6 +254,8 @@
         <item name="android:windowElevation">0dp</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowAnimationStyle">@style/Animation.ServeStream.Eink</item>
+        <item name="android:textColorPrimaryInverse">@color/eink_white</item>
+        <item name="android:textColorSecondaryInverse">@color/eink_white</item>
     </style>
 
     <style name="Widget.ServeStream.Eink.Art" parent="Widget.Material3.CardView.Outlined">

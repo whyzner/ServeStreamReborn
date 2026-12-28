@@ -89,6 +89,13 @@
         <item name="ic_record">@drawable/record_material</item>
         <item name="ic_record_stop">@drawable/record_stop_material</item>
         <item name="playerExtraButtonStyle">@style/Widget.ServeStream.IconButton</item>
+        <item name="ic_sign_radio">@drawable/ic_m3_radio</item>
+        <item name="ic_sign_mic">@drawable/ic_m3_mic</item>
+        <item name="ic_sign_alarm">@drawable/ic_m3_alarm</item>
+        <item name="ic_sign_add">@drawable/ic_m3_add</item>
+        <item name="ic_sign_close">@drawable/ic_m3_close</item>
+        <item name="ic_sign_sleep">@drawable/ic_menu_sleep_timer</item>
+        <item name="ic_sign_eq">@drawable/ic_menu_eq</item>
         <item name="listTitleTextAppearance">@style/TextAppearance.ServeStream.ListTitle</item>
         <item name="listSubtitleTextAppearance">@style/TextAppearance.ServeStream.ListSubtitle</item>
         <item name="navHeaderStyle">@style/Widget.ServeStream.NavHeader</item>

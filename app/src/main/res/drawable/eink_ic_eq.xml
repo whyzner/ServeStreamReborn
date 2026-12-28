@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme icon: thick lines and full shapes -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:pathData="M4.5,10V21M12,3V21M19.5,13V21"
+        android:strokeColor="@color/eink_black"
+        android:strokeLineJoin="miter"
+        android:strokeWidth="4.4" />
+</vector>

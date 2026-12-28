@@ -34,11 +34,11 @@
     <item
         android:id="@+id/menu_item_stop"
         android:title="@string/list_menu_stop"
-        android:icon="@drawable/ic_m3_close" />
+        android:icon="?attr/ic_sign_close" />
     <item
         android:id="@+id/menu_item_sleep_timer"
         android:title="@string/set_sleeptimer_label"
-        android:icon="@drawable/ic_menu_sleep_timer" />
+        android:icon="?attr/ic_sign_sleep" />
 </menu>
 
 

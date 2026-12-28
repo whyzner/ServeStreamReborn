@@ -132,7 +132,7 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 				if (net.sourceforge.servestream.utils.Eink.isOn()) {
 					holder.image.clearColorFilter(); // it would take the place of the sign's own tint
 				}
-				holder.image.setImageResource(R.drawable.ic_m3_radio);
+				holder.image.setImageResource(net.sourceforge.servestream.utils.Utils.getThemedIcon(mContext, R.attr.ic_sign_radio));
 			}
 		}
 

@@ -482,7 +482,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 			if (menu.findItem(EFFECTS_PANEL) == null) {
 				Intent i = new Intent("android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL");
 				if (getPackageManager().resolveActivity(i, 0) != null) {
-					menu.add(0, EFFECTS_PANEL, 0, R.string.list_menu_effects).setIcon(R.drawable.ic_menu_eq);
+					menu.add(0, EFFECTS_PANEL, 0, R.string.list_menu_effects).setIcon(Utils.getThemedIcon(this, R.attr.ic_sign_eq));
 				}
 			} else {
 				MenuItem item = menu.findItem(EFFECTS_PANEL);

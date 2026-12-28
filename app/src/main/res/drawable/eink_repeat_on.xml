@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- E-ink theme: switched on = white sign on black (the other looks tell it by colour) -->
+<!-- E-ink theme icon: switched on = white on black -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="36dp"
     android:height="36dp"
@@ -7,12 +7,23 @@
     android:viewportHeight="36">
     <path
         android:fillColor="@color/eink_black"
-        android:pathData="M8,0h20a8,8 0 0 1 8,8v20a8,8 0 0 1 -8,8h-20a8,8 0 0 1 -8,-8v-20a8,8 0 0 1 8,-8z" />
-    <group
-        android:translateX="6"
-        android:translateY="6">
+        android:pathData="M7,0H29A7,7 0 0 1 36,7V29A7,7 0 0 1 29,36H7A7,7 0 0 1 0,29V7A7,7 0 0 1 7,0z" />
+    <group android:translateX="6" android:translateY="6">
+        <path
+            android:pathData="M4,12V6.3H16.5"
+            android:strokeColor="@color/eink_white"
+            android:strokeLineJoin="miter"
+            android:strokeWidth="2.6" />
         <path
             android:fillColor="@color/eink_white"
-            android:pathData="M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2v4z" />
+            android:pathData="M15.5,1.6L22,6.3L15.5,11z" />
+        <path
+            android:pathData="M20,12V17.7H7.5"
+            android:strokeColor="@color/eink_white"
+            android:strokeLineJoin="miter"
+            android:strokeWidth="2.6" />
+        <path
+            android:fillColor="@color/eink_white"
+            android:pathData="M8.5,13L2,17.7L8.5,22.4z" />
     </group>
 </vector>
