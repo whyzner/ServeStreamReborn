@@ -5,7 +5,7 @@
 
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
-## 2.25.0 (아직 내지 않음)
+## 2.25.1 (아직 내지 않음)
 Last.fm 기능을 뺌(사용자 요청 2026-12-29 "두 버전 다 유명무실해진 기능인 Last.fm 관련된거 빼자.")
 
 ### 주요 개선사항
@@ -22,7 +22,7 @@ Last.fm 기능을 뺌(사용자 요청 2026-12-29 "두 버전 다 유명무실�
 - PC: 컴파일에 새 오류 없음, 남은 관련 문구 없음
 - 빌드: GitHub에서 통과
 - 에뮬레이터(2.24.9, [#52407682333](https://github.com/whyzner/ServeStreamReborn/actions/runs/52407682333)): 전자잉크 로고의 색, 여섯 테마의 설정 통과. 작은 그림은 Android 10과 16에서 실패(시스템의 밉맵이 듣지 않음) → 2.25.0에서 앱이 직접 절반씩 줄이게 함
-- 에뮬레이터(2.25.0): 아직
+- 에뮬레이터(2.25.0, [#52408546259](https://github.com/whyzner/ServeStreamReborn/actions/runs/52408546259)): Android 16에서 전자잉크 검사 3가지, Android 5와 10에서 로고의 색과 작은 그림 통과. 펼친 화면의 구분선은 눈으로 확인하지 못함
 - 미실행: 실제 폰
 
 ## 2.24.7 (2026-12-29)
