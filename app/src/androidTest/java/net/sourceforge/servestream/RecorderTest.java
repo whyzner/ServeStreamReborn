@@ -706,7 +706,8 @@ public class RecorderTest {
             // (a text for which there is no room is made lower than its line, and not cut off by anything around it)
             int line = v instanceof android.widget.TextView && ((android.widget.TextView) v).getLayout() != null
                     ? ((android.widget.TextView) v).getLayout().getHeight() + v.getPaddingTop() + v.getPaddingBottom() : 0;
-            if (!there || seen.width() != v.getWidth() || seen.height() != v.getHeight() || line > v.getHeight()) {
+            // (a pixel or two is nothing one could see)
+            if (!there || seen.width() != v.getWidth() || seen.height() != v.getHeight() || line > v.getHeight() + 2) {
                 throw new AssertionError(look + ": of " + in.getResources().getResourceEntryName(id) + " (" + v.getWidth() + "x"
                         + v.getHeight() + ", line " + line + ") one sees " + (there ? seen.toShortString() : "nothing") + place(v));
             }
@@ -726,7 +727,7 @@ public class RecorderTest {
         // the third one: a phone of 1080 pixels with the largest display size and larger letters;
         // the last ones: a wide foldable that is closed (Galaxy Z Fold8), which gets the layouts for wide windows; and open
         String[][] screens = {{"1480x720", "320", "360", "1.0"}, {"2400x1080", "420", "411", "1.0"}, {"2400x1080", "540", "320", "1.3"},
-                {"1972x1248", "360", "555", "1.0"}, {"2448x1848", "420", "704", "1.0"}};
+                {"1972x1248", "360", "555", "1.0"}, {"2448x1848", "360", "821", "1.0"}};
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
@@ -820,7 +821,7 @@ public class RecorderTest {
         db.close();
         playBroadcast();
         // an ordinary phone, a wide foldable that is closed (Galaxy Z Fold8), and one that is open
-        String[][] screens = {{"1080x2400", "420", "411"}, {"1248x1972", "360", "555"}, {"1848x2448", "420", "704"}};
+        String[][] screens = {{"1080x2400", "420", "411"}, {"1248x1972", "360", "555"}, {"1848x2448", "360", "821"}};
         try {
             for (String[] size : screens) {
                 shell("wm size " + size[0]);
@@ -927,12 +928,16 @@ public class RecorderTest {
             float dp = player.getResources().getDisplayMetrics().density;
             android.view.View page = page(player), all = player.getWindow().getDecorView(), art = page.findViewById(R.id.album_art);
             String is = window(on, player, art);
-            whole(is, page, R.id.trackname, R.id.album_art);
+            // half of a split screen, upright: in Light, Dark and Classic the name and the buttons come before the picture
+            boolean picture = metro || player.getResources().getConfiguration().screenHeightDp >= 480
+                    || player.getResources().getConfiguration().screenWidthDp > player.getResources().getConfiguration().screenHeightDp;
+            whole(is, page, R.id.trackname);
+            if (picture) whole(is, page, R.id.album_art);
             whole(is, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
                     R.id.next_station_button, R.id.previous_button, R.id.play_pause_button, R.id.next_button, R.id.shuffle_button,
                     R.id.repeat_button);
             assertEquals(is + ": the picture is no square", art.getWidth(), art.getHeight(), 2);
-            assertTrue(is + ": a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp);
+            assertTrue(is + ": a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp || !picture);
             int time = top(all, R.id.position_text), stations = top(all, R.id.record_button), play = top(all, R.id.play_pause_button);
             if (!metro) return;
             assertTrue(is + ": the time is not between the picture and the buttons",

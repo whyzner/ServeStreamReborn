@@ -1,7 +1,6 @@
 package net.sourceforge.servestream.activity;
 
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.text.Editable;
@@ -29,6 +28,7 @@ import net.sourceforge.servestream.fragment.MetroNowPlayingFragment;
 import net.sourceforge.servestream.fragment.MetroRowsFragment;
 import net.sourceforge.servestream.fragment.UrlListFragment;
 import net.sourceforge.servestream.utils.MetroSwipe;
+import net.sourceforge.servestream.utils.MetroWindow;
 import net.sourceforge.servestream.utils.MusicUtils;
 
 /**
@@ -72,7 +72,8 @@ class MetroPanorama {
     MetroPanorama(MainActivity activity, Bundle saved, String targetUri) {
         mActivity = activity;
         mFm = activity.getSupportFragmentManager();
-        Configuration c = activity.getResources().getConfiguration();
+        MetroWindow window = new MetroWindow(activity.getResources().getConfiguration());
+        activity.findViewById(R.id.metro_title).setVisibility(window.bigTitle() ? View.VISIBLE : View.GONE);
         // Metro looks the same on every screen: tablets and unfolded foldables show
         // one section at a time like a phone (a split looked out of place in Metro,
         // user request 2026-12-02). The wide code path stays for reference only.

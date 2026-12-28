@@ -55,7 +55,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingTop="64dp"
+                android:paddingTop="@dimen/metro_player_side_top"
                 android:paddingBottom="8dp">
 
                 <ImageButton

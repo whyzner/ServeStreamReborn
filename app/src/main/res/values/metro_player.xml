@@ -13,4 +13,6 @@
     <dimen name="metro_player_play_pad">11dp</dimen>
     <dimen name="metro_player_row_top">8dp</dimen>
     <dimen name="metro_player_bottom">10dp</dimen>
+    <!-- shuffle and repeat beside the picture: from 500dp on they begin where it does -->
+    <dimen name="metro_player_side_top">8dp</dimen>
 </resources>

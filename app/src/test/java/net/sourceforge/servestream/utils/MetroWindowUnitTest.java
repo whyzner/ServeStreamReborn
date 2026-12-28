@@ -1,0 +1,54 @@
+package net.sourceforge.servestream.utils;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** How "now playing" of the Metro look is arranged on real devices, each way they can be held. */
+public class MetroWindowUnitTest {
+    private static String is(int width, int height, float letters, int sdk) {
+        MetroWindow w = new MetroWindow(width, height, letters, sdk);
+        return (w.sideBySide() ? "side" : "upright") + (w.oneRow() ? ", one row" : ", two rows") + (w.bigTitle() ? "" : ", no title");
+    }
+
+    @Test
+    public void upright() {
+        // phones from 360x640 dp on, foldables and tablets: as ever
+        assertEquals("upright, two rows", is(411, 914, 1, 36));
+        assertEquals("upright, two rows", is(360, 780, 1, 34));
+        assertEquals("upright, two rows", is(360, 640, 1, 36));
+        assertEquals("upright, two rows", is(360, 568, 1, 26));
+        assertEquals("upright, two rows", is(344, 882, 1, 34));
+        assertEquals("upright, two rows", is(555, 876, 1, 37)); // Galaxy Z Fold8, closed
+        assertEquals("upright, two rows", is(821, 1088, 1, 37)); // and open
+        assertEquals("upright, two rows", is(800, 1280, 1, 36));
+        // small phones
+        assertEquals("upright, one row", is(320, 569, 1, 36));
+        assertEquals("upright, one row", is(320, 497, 1, 21));
+        // half of a phone, and a closed Galaxy Z Flip
+        assertEquals("upright, one row, no title", is(411, 446, 1, 36));
+        assertEquals("upright, one row, no title", is(411, 373, 1, 28));
+        assertEquals("upright, one row, no title", is(361, 399, 1, 36));
+    }
+
+    @Test
+    public void onItsSide() {
+        assertEquals("side, two rows", is(914, 411, 1, 36));
+        assertEquals("side, two rows", is(780, 360, 1, 36));
+        assertEquals("side, two rows", is(867, 336, 1, 30));
+        assertEquals("side, one row", is(780, 360, 1.15f, 36));
+        assertEquals("side, one row", is(882, 344, 1, 34 + 1)); // Galaxy Z Fold4, closed
+        assertEquals("side, one row", is(569, 320, 1, 36));
+        assertEquals("side, one row", is(533, 296, 1, 26));
+        assertEquals("side, one row, no title", is(568, 236, 1, 31));
+        assertEquals("side, one row, no title", is(711, 320, 1.3f, 36));
+        assertEquals("side, one row, no title", is(914, 411, 2, 36));
+        assertEquals("side, two rows", is(876, 555, 1, 37)); // Galaxy Z Fold8, closed
+        assertEquals("side, two rows", is(1088, 821, 1, 37)); // and open
+        assertEquals("side, two rows", is(1280, 800, 1, 36));
+        assertEquals("side, two rows", is(704, 845, 1, 34)); // Galaxy Z Fold4, open: nearly square
+        // half of a phone on its side
+        assertEquals("upright, one row, no title", is(457, 411, 1, 36));
+        assertEquals("upright, one row, no title", is(399, 289, 1, 31));
+    }
+}

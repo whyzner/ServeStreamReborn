@@ -65,7 +65,7 @@ public final class PlayerExtras {
     private static final int METRO_RED = 0xFFE51400;
 
     /** A row of buttons with this tag takes ours, too: a phone on its side has no height for one more row. */
-    private static final String TAKES_OURS = "takes_station_buttons";
+    public static final String TAKES_OURS = "takes_station_buttons";
 
     /** Android 6 - 9: the storage permission for Music on the internal storage. */
     public static final int REQUEST_RECORDING_PERMISSION = 71;
@@ -201,6 +201,13 @@ public final class PlayerExtras {
             return;
         }
         mJoined = new View[] {mRecordGroup, previous, next, new Space(mActivity)};
+        if (mActivity.getResources().getConfiguration().screenWidthDp < 520) {
+            // half of a split screen: the places are narrower than the buttons
+            for (View button : new View[] {mPrevious, mRecord, mNext}) {
+                button.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+                button.setPadding(0, button.getPaddingTop(), 0, button.getPaddingBottom());
+            }
+        }
         for (int i = 0; i < mJoined.length; i++) {
             mJoined[i].setVisibility(View.GONE); // until there is something for them, see update()
             transport.addView(mJoined[i], i < 2 ? i : transport.getChildCount(),

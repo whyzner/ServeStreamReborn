@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player of a phone on its side when the window is very low: see values/dimens.xml for narrower windows. -->
+<resources>
+    <dimen name="player_side_play">64dp</dimen>
+    <dimen name="player_side_skip_pad">12dp</dimen>
+</resources>

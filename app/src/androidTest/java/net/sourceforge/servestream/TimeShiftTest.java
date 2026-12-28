@@ -487,9 +487,12 @@ public class TimeShiftTest {
         await(look + ": the bar and LIVE", 10000, stands);
         float dp = screen.getResources().getDisplayMetrics().density;
         assertTrue(look + ": the bar is only " + bar.getWidth() / dp + " dp long", bar.getWidth() > 100 * dp);
-        android.graphics.Rect seen = new android.graphics.Rect();
-        assertTrue(look + ": LIVE is cut off", right.getGlobalVisibleRect(seen) && seen.width() == right.getWidth()
-                && seen.height() == right.getHeight());
+        final android.graphics.Rect seen = new android.graphics.Rect();
+        await(look + ": LIVE is cut off", 3000, new Check() { // (the page of the panorama may still slide in)
+            public boolean ok() {
+                return right.getGlobalVisibleRect(seen) && seen.width() == right.getWidth() && seen.height() == right.getHeight();
+            }
+        });
         if (shot != null) shot(shot);
         drag(bar, 0.97, 0.3);
         SystemClock.sleep(1000);
@@ -530,7 +533,7 @@ public class TimeShiftTest {
         preferences().edit().putBoolean(PreferenceConstants.TIME_SHIFT, false).commit();
         // a phone upright, and lying on its side: there the row is short; and a foldable that is wide when it is closed
         String[][] screens = {null, {"1480x720", "320", "_side"}, {"1972x1248", "360", "_fold_side"}, {"1248x1972", "360", "_fold"},
-                {"2448x1848", "420", "_open_side"}, {"1848x2448", "420", "_open"}};
+                {"2448x1848", "360", "_open_side"}, {"1848x2448", "360", "_open"}};
         try {
             for (final String look : new String[] {"metro_dark", "metro_light"}) {
                 for (String[] size : screens) {

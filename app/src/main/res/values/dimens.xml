@@ -44,8 +44,11 @@
          or more the values of values-h330dp count. -->
     <dimen name="player_side_art_margin">8dp</dimen>
     <dimen name="player_side_row_gap">2dp</dimen>
-    <dimen name="player_side_play">64dp</dimen>
     <dimen name="player_side_bottom">4dp</dimen>
+    <!-- a narrow window, too (two apps side by side): eight buttons in one row. From 520 dp on see values-w520dp -->
+    <dimen name="player_side_play">56dp</dimen>
+    <dimen name="player_side_skip_pad">6dp</dimen>
+    <dimen name="player_side_name_gap">0dp</dimen>
 
 
 </resources>
