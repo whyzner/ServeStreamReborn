@@ -17,6 +17,7 @@ With a certificate it can also be heard through https, on the port that is 500 h
 /page /code/<n>    a web page; an HTTP error
 /moved/<path>      a redirect
 rtsp://.../rtsp/<file>   MP3 in RTP, inside the connection or by UDP
+mms://.../mms/<file>     Windows Media (ASF) over HTTP, as a Windows Media server broadcasts it
 /ctl?...           ttl=S token life; down=S nobody answers for S s; fail=N the next N lists fail;
                    drop=1 cut every stream; stall=S send nothing for S s; pace=X faster or slower
                    than the clock; burst=S; end=1 the HLS broadcast ends; lose=N the next N segments
@@ -200,6 +201,8 @@ class H(BaseHTTPRequestHandler):
             return self.text('<!DOCTYPE html><html><body><a href="http://example.com/live.mp3">Listen</a></body></html>', 'text/html')
         if p[0] == 'code':
             return self.text('no', code=int(p[1]))
+        if p[0] == 'mms' and 'NSPlayer' not in self.headers.get('User-Agent', ''):
+            return self.text('no', code=400)
         if p[0] in ('pls', 'm3u', 'asx', 'xspf'):
             dead, good = 'http://127.0.0.1:1/dead.mp3', '%s/ice/%s' % (here, p[1])
             if p[0] == 'pls': return self.text('[playlist]\r\nNumberOfEntries=2\r\nFile1=%s\r\nTitle1=x\r\nFile2=%s\r\nVersion=2\r\n' % (dead, good), 'audio/x-scpls')
@@ -220,6 +223,8 @@ class H(BaseHTTPRequestHandler):
                 return self.text(b, ctype, 206, [('Content-Range', 'bytes %d-%d/%d' % (a, len(data) - 1, len(data))), ('Accept-Ranges', 'bytes')])
             return self.text(data, ctype, more=[('Accept-Ranges', 'bytes')])
         self.close_connection = True
+        if p[0] == 'mms':
+            return self.mms(data)
         if p[0] == 'nolen':
             self.send_response(200); self.send_header('Content-Type', ctype); self.send_header('Connection', 'close'); self.end_headers()
             self.wfile.write(data); return log('nolen sent')
@@ -253,6 +258,38 @@ class H(BaseHTTPRequestHandler):
             return self.text('no', code=404)
         time.sleep(S['slow'])
         self.text(open(f, 'rb').read(), 'video/mp2t' if name.endswith('ts') else 'audio/aac' if name.endswith('aac') else 'video/mp4')
+
+    def mms(self, data):
+        """[MS-WMSP]: who asks first gets the header alone; who says "xPlayStrm=1" the header and then the packets, by the clock."""
+        size = struct.unpack('<Q', data[16:24])[0] + 50             # the header, and the beginning of the object with the packets
+        head = bytearray(data[:size]); i = head.index(bytes.fromhex('a1dcab8c47a9cf118ee400c00c205365'))
+        packet = struct.unpack('<I', head[i + 92:i + 96])[0]
+        head[i + 56:i + 80] = bytes(24); head[i + 88:i + 92] = struct.pack('<I', 9)     # a broadcast: no length
+        chunk = lambda kind, n, body, flags: b'$' + kind + struct.pack('<HIBBH', len(body) + 8, n, 0, flags, len(body) + 8) + body
+        plays = any('xPlayStrm=1' in v for v in self.headers.get_all('Pragma', []))
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/x-mms-framed' if plays else 'application/vnd.ms.wms-hdr.asfv1')
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Pragma', 'no-cache, client-id=3320437311, features="broadcast,playlist"')
+        self.send_header('Connection', 'close'); self.end_headers()
+        self.wfile.write(chunk(b'H', 0, bytes(head), 12))
+        if not plays:
+            return log('mms header')
+
+        def when(b):                                    # the "send time" of a packet, in seconds
+            j = 3 if b[0] & 0x80 else 0; kinds = b[j]; j += 2
+            for k in (5, 1, 3): j += (0, 1, 2, 4)[kinds >> k & 3]      # its length, its number, its padding
+            return struct.unpack('<I', b[j:j + 4])[0] / 1000
+        body = [data[j:j + packet] for j in range(size, len(data) - packet + 1, packet)]; times = [when(b) for b in body]
+        wave = S['wave']; start = clock() - S['burst']; k = next(n for n, t in enumerate(times) if t >= start); n = 0
+        log('mms live from %.1f s' % times[k])
+        while S['wave'] == wave:
+            while k < len(body) and times[k] <= clock() and time.time() >= S['stall']:
+                self.wfile.write(chunk(b'D', n, body[k], 0)); k += 1; n += 1
+            time.sleep(0.02)
+        if S['end']:
+            self.wfile.write(b'$E' + struct.pack('<HI', 4, 0)); return log('mms ended')
+        log('mms cut'); self.connection.shutdown(socket.SHUT_RDWR)
 
     def live(self, how, data, ctype):
         self.send_response(200); self.send_header('Content-Type', ctype)
