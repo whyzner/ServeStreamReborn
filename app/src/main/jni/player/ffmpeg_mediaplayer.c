@@ -77,7 +77,7 @@ void init(State **ps)
             state->fd = -1;
             state->audio_stream = -1;
             state->video_stream = -1;
-            state->last_paused = -1;
+            state->last_paused = 0; // what is opened plays: rtsp has been told so already
             state->swr_in_fmt = -1;
         }
     }
@@ -108,7 +108,9 @@ void clear_l(State **ps)
 	state->buffer_size = -1;
 	state->abort_request = 0;
 	state->paused = 0;
-	state->last_paused = -1;
+	state->last_paused = 0;
+	state->live = 0;
+	state->audio_clock = 0;
 	state->filename[0] = '\0';
 	state->headers[0] = '\0';
 	state->fd = -1;
@@ -447,7 +449,9 @@ int decode_frame_from_packet(State *state, AVPacket *pkt, int *frame_size_ptr, i
 			total += data_size;
 
 			state->audio_clock += (double) data_size / (double) (2 * out_ch * out_rate);
-			if (pkt->pts != AV_NOPTS_VALUE) {
+			// the time in a broadcast (HLS, mms, Ogg) counts from when the station began, hours or
+			// days ago, or from anywhere: there the clock shows how much of it was played
+			if (!state->live && pkt->pts != AV_NOPTS_VALUE) {
 				state->audio_clock = av_q2d(state->audio_st->time_base) * pkt->pts;
 			}
 
@@ -508,6 +512,7 @@ void *player_decode(void *data)
                 }
                 // audio from before the seek is not played
                 state->out_len = 0;
+                state->audio_clock = seek_target / (double) AV_TIME_BASE;
                 state->notify_callback(state->clazz, MEDIA_SEEK_COMPLETE, 0, 0, FROM_THREAD);
             }
             state->seek_req = 0;
@@ -702,6 +707,9 @@ static int player_prepare_state(State *state, int from_thread)
 	    if (!state->abort_request) state->notify_callback(state->clazz, MEDIA_ERROR, MEDIA_ERROR_UNKNOWN, info_ret, from_thread);
     	return FAILURE;
 	}
+
+	state->live = state->pFormatCtx->duration == AV_NOPTS_VALUE || state->pFormatCtx->duration <= 0;
+	state->audio_clock = 0;
 
 	char duration[30] = "0";
 	get_duration(state->pFormatCtx, duration);
@@ -904,8 +912,9 @@ int seekTo(State **ps, int msec)
     pthread_mutex_lock(lock);
 
     if (!state->seek_req) {
-    	state->seek_pos = msec * 1000;
-    	state->seek_rel = msec * 1000;
+    	// (as an int it would not fit from 35:47 on)
+    	state->seek_pos = (int64_t) msec * 1000;
+    	state->seek_rel = (int64_t) msec * 1000;
     	state->seek_flags = AVSEEK_FLAG_FRAME;
         state->seek_req = 1;
     }
