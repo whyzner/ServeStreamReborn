@@ -930,7 +930,8 @@ public class RecorderTest {
             String is = window(on, player, art);
             // half of a split screen, upright: in Light, Dark and Classic the name and the buttons come before the picture
             android.content.res.Configuration c = player.getResources().getConfiguration();
-            boolean picture = metro || c.screenHeightDp >= (android.os.Build.VERSION.SDK_INT >= 35 ? 528 : 480) || c.screenWidthDp > c.screenHeightDp;
+            boolean picture = metro || c.screenHeightDp >= (android.os.Build.VERSION.SDK_INT >= 35 ? 528 : 480)
+                    || c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             whole(is, page, R.id.trackname);
             if (picture) whole(is, page, R.id.album_art);
             whole(is, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
@@ -987,6 +988,8 @@ public class RecorderTest {
             {"720x1280", "360", "small"},             // 320x569 dp: an old, small phone
             {"1080x2340", "480", "narrow"},           // 360x780 dp
             {"904x2316", "420", "cover"},             // 344x882 dp: a foldable that is closed (Galaxy Z Fold4)
+            {"1768x2208", "420", "fold"},             // 673x841 dp: a foldable that is open and nearly square (Galaxy Z Fold3, Pixel Fold)
+            {"1248x1180", "360", "split"},            // 555x524 dp: two thirds of a wide foldable that is closed (Galaxy Z Fold8)
             {"1200x1920", "320", "tablet7"},          // 600x960 dp
             {"1600x2560", "320", "tablet10"},         // 800x1280 dp
             {"1080x2400", "540", "zoomed", "1.3"},    // 320x711 dp, large letters

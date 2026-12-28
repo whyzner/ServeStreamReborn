@@ -22,7 +22,11 @@ public class MetroWindowUnitTest {
         assertEquals("upright, two rows", is(555, 876, 1, 37)); // Galaxy Z Fold8, closed
         assertEquals("upright, two rows", is(821, 1088, 1, 37)); // and open
         assertEquals("upright, two rows", is(800, 1280, 1, 36));
+        // two thirds of a Galaxy Z Fold8, closed (split screen): not wide enough for a picture beside the buttons
+        assertEquals("upright, one row, no title", is(555, 524, 1, 36));
+        assertEquals("upright, one row, no title", is(555, 452, 1, 31));
         // small phones
+        assertEquals("upright, one row, no title", is(320, 480, 1, 36));
         assertEquals("upright, one row", is(320, 569, 1, 36));
         assertEquals("upright, one row", is(320, 497, 1, 21));
         // half of a phone, and a closed Galaxy Z Flip
@@ -48,6 +52,7 @@ public class MetroWindowUnitTest {
         assertEquals("side, two rows", is(1088, 821, 1, 37)); // and open
         assertEquals("side, two rows", is(1280, 800, 1, 36));
         assertEquals("side, two rows", is(704, 845, 1, 34)); // Galaxy Z Fold4, open: nearly square
+        assertEquals("side, two rows", is(673, 841, 1, 34)); // Galaxy Z Fold3, Pixel Fold
         // half of a phone on its side
         assertEquals("upright, one row, no title", is(457, 411, 1, 36));
         assertEquals("upright, one row, no title", is(399, 289, 1, 31));
@@ -66,6 +71,21 @@ public class MetroWindowUnitTest {
         assertEquals(88, 456 * new MetroWindow(480, 296, 1, 26).widestPicture(), 0.1);
         assertEquals(0.58, new MetroWindow(1088, 821, 1, 37).widestPicture(), 0.01);
         assertEquals(0.58, new MetroWindow(960, 411, 1, 36).widestPicture(), 0.01);
+        // three buttons need 212 dp, and the margins and small buttons 96
+        for (int width = 520; width < 1300; width++) {
+            MetroWindow w = new MetroWindow(width, 620, 1, 34);
+            assertEquals(true, w.sideBySide());
+            assertEquals(width + " dp wide", true, width - 96 - (width - 24) * w.widestPicture() >= 212);
+        }
+    }
+
+    /** A picture that is narrow because of the buttons is too low for the titles and the buttons beside it. */
+    @Test
+    public void tallerThanPicture() {
+        assertEquals(true, new MetroWindow(555, 620, 1, 34).tallerThanPicture());
+        assertEquals(false, new MetroWindow(673, 841, 1, 34).tallerThanPicture());
+        assertEquals(false, new MetroWindow(1088, 821, 1, 37).tallerThanPicture());
+        assertEquals(false, new MetroWindow(780, 360, 1, 36).tallerThanPicture());
     }
 
     /** Shuffle and repeat are beside each other only where the picture is lower than the two of them. */

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The upright player of Light, Dark and Classic: the same as in values-h440dp. -->
+<resources>
+    <dimen name="player_up_play">80dp</dimen>
+    <dimen name="player_up_row_gap">8dp</dimen>
+    <dimen name="player_up_bottom">16dp</dimen>
+    <dimen name="player_up_info_top">16dp</dimen>
+    <dimen name="player_up_info_bottom">8dp</dimen>
+    <dimen name="player_up_art_margin">24dp</dimen>
+</resources>

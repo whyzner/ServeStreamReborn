@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The upright player of Light, Dark and Classic in a low window: the same as in values/dimens.xml. -->
+<resources>
+    <dimen name="player_up_play">56dp</dimen>
+    <dimen name="player_up_row_gap">2dp</dimen>
+    <dimen name="player_up_bottom">4dp</dimen>
+    <dimen name="player_up_info_top">4dp</dimen>
+    <dimen name="player_up_info_bottom">0dp</dimen>
+    <dimen name="player_up_art_margin">8dp</dimen>
+</resources>

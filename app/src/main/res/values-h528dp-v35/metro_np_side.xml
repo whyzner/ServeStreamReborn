@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as values-h480dp/metro_np_side.xml, from Android 15 on. -->
+<resources>
+    <dimen name="metro_np_side_title">32sp</dimen>
+    <dimen name="metro_np_side_by">20sp</dimen>
+    <integer name="metro_np_side_title_lines">3</integer>
+    <dimen name="metro_np_side_gap_time">6dp</dimen>
+    <dimen name="metro_np_side_gap_buttons">10dp</dimen>
+    <dimen name="metro_np_side_time_row">40dp</dimen>
+    <dimen name="metro_np_side_skip">56dp</dimen>
+    <dimen name="metro_np_side_play">68dp</dimen>
+    <dimen name="metro_np_side_skip_pad">15dp</dimen>
+    <dimen name="metro_np_side_play_pad">18dp</dimen>
+    <!-- panorama header (big "ServeStream" title and the section titles row) -->
+    <dimen name="metro_header_title">46sp</dimen>
+    <dimen name="metro_header_pivot">26sp</dimen>
+    <dimen name="metro_header_pivot_min_height">48dp</dimen>
+    <dimen name="metro_np_side_icon">48dp</dimen>
+    <dimen name="metro_appbar_height">60dp</dimen>
+</resources>

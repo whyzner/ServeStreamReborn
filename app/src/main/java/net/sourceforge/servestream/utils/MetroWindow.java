@@ -25,8 +25,10 @@ import android.os.Build;
  * foldables and in a split screen. (The player has the same in its resources: values/metro_player.xml.)
  */
 public final class MetroWindow {
-    /** What stands beside the picture in a low window: margins and small buttons (96 dp), six round buttons in a row. */
-    private static final int BESIDE_PICTURE = 96 + 296;
+    /** What stands beside the picture: margins and small buttons (96 dp), and three round buttons in a row. */
+    private static final int BESIDE = 96 + 216;
+    /** The same in a low window: six smaller round buttons in a row. */
+    private static final int BESIDE_LOW = 96 + 296;
 
     private final int mWidth;
     private final int mHeight;
@@ -45,9 +47,9 @@ public final class MetroWindow {
         mLetters = letters;
     }
 
-    /** The small sizes count (the resources without "h480dp"): a phone on its side, a split screen. */
+    /** The small sizes count (the resources without "h480dp", from Android 15 on "h528dp"): a phone on its side, a split screen. */
     public boolean low() {
-        return mHeight < 480;
+        return mFree < 480;
     }
 
     /** The picture at the left and everything else beside it, instead of one below the other. */
@@ -57,13 +59,18 @@ public final class MetroWindow {
         }
         // whichever gives the larger picture. Beside it the names of the sections and the bar at the
         // bottom are all that takes from its height, but the round buttons take from its width
-        int high = mFree - (roomForTitle() ? 160 : 114), wide = mWidth - BESIDE_PICTURE;
+        int high = mFree - (roomForTitle() ? 160 : 114), wide = mWidth - BESIDE_LOW;
         return wide >= 48 && Math.min(high, wide) >= pictureUpright();
     }
 
     /** The share of the page (which has margins of 24 dp) the picture may take when everything else stands beside it. */
     public float widestPicture() {
-        return low() ? Math.min(0.58f, (mWidth - BESIDE_PICTURE) / (mWidth - 24f)) : 0.58f;
+        return Math.min(0.58f, (mWidth - (low() ? BESIDE_LOW : BESIDE)) / (mWidth - 24f));
+    }
+
+    /** In a high window: what stands beside the picture needs more height than such a narrow one has. */
+    public boolean tallerThanPicture() {
+        return !low() && mWidth - BESIDE < 330;
     }
 
     /** About how high the picture is in a low window with everything else above and below it. */

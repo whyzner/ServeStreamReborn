@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOW windows (under 480dp high: a bar phone on its side). Same as
-     layout-h480dp/fragment_metro_now_playing_side.xml (tablets, foldables) but
-     compact: smaller side buttons, "1 / 1" at the end of the progress row, small
-     sizes from values/metro_np_side.xml, so nothing is cut off.
-     Metro panorama "now playing" for windows that are not tall (landscape,
+<!-- Metro panorama "now playing" for windows that are not tall (landscape,
      and near-square unfolded foldables; chosen in MetroNowPlayingFragment): the
      same parts as upright, but the picture fills the height and the
      right side carries big Metro titles (station / song) on top and the progress
@@ -23,8 +19,8 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- the picture never takes more than ~58% of the width, and leaves room for the six round
-             buttons beside it (MetroWindow.widestPicture) -->
+        <!-- the picture never takes more than ~58% of the width, and leaves room for the three round
+             buttons in a row beside it (MetroWindow.widestPicture) -->
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/metro_np_art_limit"
             android:layout_width="wrap_content"
@@ -60,22 +56,22 @@
             <ImageButton
                 android:id="@+id/metro_np_shuffle"
                 style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="@dimen/metro_np_side_icon"
-                android:layout_height="@dimen/metro_np_side_icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_m3_shuffle" />
 
             <ImageButton
                 android:id="@+id/metro_np_repeat"
                 style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="@dimen/metro_np_side_icon"
-                android:layout_height="@dimen/metro_np_side_icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_m3_repeat" />
 
             <ImageButton
                 android:id="@+id/metro_np_queue"
                 style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="@dimen/metro_np_side_icon"
-                android:layout_height="@dimen/metro_np_side_icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:contentDescription="@string/now_playing_label"
                 android:src="@drawable/ic_m3_queue_music" />
         </LinearLayout>
@@ -85,7 +81,7 @@
             android:layout_height="0dp"
             android:layout_marginStart="16dp"
             android:orientation="vertical"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toBottomOf="@id/metro_np_art"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/metro_np_side"
             app:layout_constraintTop_toTopOf="@id/metro_np_art">
@@ -120,8 +116,7 @@
             <LinearLayout
                 android:id="@+id/metro_np_time_row"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/metro_np_side_time_row"
+                android:layout_height="@dimen/metro_np_side_time_row"
                 android:layout_marginTop="@dimen/metro_np_side_gap_time"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -151,16 +146,15 @@
                     android:minWidth="44dp"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
-
-                <!-- low window: "1 / 1" sits at the end of the progress row -->
-                <TextView
-                    android:id="@+id/metro_np_queue_pos"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/metro_np_queue_pos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:layout_width="wrap_content"

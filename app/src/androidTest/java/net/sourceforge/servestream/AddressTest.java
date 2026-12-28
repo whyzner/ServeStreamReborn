@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.database.Cursor;
 import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
@@ -24,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.database.StreamDatabase;
 import net.sourceforge.servestream.preference.PreferenceConstants;
+import net.sourceforge.servestream.provider.Media;
 import net.sourceforge.servestream.service.IMediaPlaybackService;
 import net.sourceforge.servestream.service.MediaPlaybackService;
 import net.sourceforge.servestream.transport.TransportFactory;
@@ -719,6 +721,43 @@ public class AddressTest {
                 if (r.name.startsWith(NAME)) net.sourceforge.servestream.recorder.RecordingStore.delete(ctx, r);
             }
         }
+    }
+
+    /**
+     * Lists of stations of every kind are read. (Android 7 to 14 refused to load the reader of ASX and XSPF, and
+     * the app ended when such a list was opened.)
+     */
+    @Test
+    public void listsOfStationsAreRead() throws Exception {
+        String asx = "video/x-ms-asf", xspf = "application/xspf+xml", mark = "\uFEFF";
+        String entry = "<asx version=\"3.0\"><title>x</title><entry><title>A %1$s B</title><ref href=\"http://127.0.0.1/b?x=1%1$sy=2\"/></entry>"
+                + "<entry><ref href=\"mms://127.0.0.1/live\"/></entry></asx>";
+        String track = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><playlist version=\"1\" xmlns=\"http://xspf.org/ns/0/\"><trackList><track>"
+                + "<location>http://127.0.0.1/c?x=1&amp;y=2</location><title>A &amp; B</title></track></trackList></playlist>";
+        String two = "[http://127.0.0.1/b?x=1&y=2 A & B, mms://127.0.0.1/live " + Media.UNKNOWN_STRING + "]", one = "[http://127.0.0.1/c?x=1&y=2 A & B]";
+        assertEquals("ASX", two, read("http://127.0.0.1/a.asx", asx, String.format(entry, "&amp;")));
+        assertEquals("ASX with a bare &", two, read("http://127.0.0.1/a.asx", asx, String.format(entry, "&")));
+        assertEquals("ASX with a mark before it", two, read("http://127.0.0.1/a.asx", asx, mark + String.format(entry, "&amp;")));
+        assertEquals("XSPF", one, read("http://127.0.0.1/a.xspf", xspf, track));
+        assertEquals("XSPF with a mark before it", one, read("http://127.0.0.1/a.xspf", xspf, mark + track));
+        assertEquals("M3U", "[http://127.0.0.1/d eins, http://127.0.0.1/100%.mp3 " + Media.UNKNOWN_STRING + "]",
+                read("http://127.0.0.1/a.m3u", "audio/x-mpegurl", mark + "#EXTM3U\n#EXTINF:-1,eins\nhttp://127.0.0.1/d\nhttp://127.0.0.1/100%.mp3\n"));
+        assertEquals("PLS", "[http://127.0.0.1/e zwei]",
+                read("http://127.0.0.1/a.pls", "audio/x-scpls", "[playlist]\nNumberOfEntries=1\nFile1=http://127.0.0.1/e\nTitle1=zwei\n"));
+        assertEquals("not a list at all", "[http://127.0.0.1/x " + Media.UNKNOWN_STRING + "]", read("http://127.0.0.1/x", "text/plain", "x"));
+    }
+
+    /** What a list has in it, as the player gets it: addresses and names. */
+    private String read(String address, String type, String text) throws Exception {
+        ctx.getContentResolver().delete(Media.MediaColumns.CONTENT_URI, null, null);
+        List<String> found = new ArrayList<>();
+        for (long id : MusicUtils.getFilesInPlaylist(ctx, address, type, new ByteArrayInputStream(text.getBytes("UTF-8")))) {
+            Cursor c = ctx.getContentResolver().query(Media.MediaColumns.CONTENT_URI, null, Media.MediaColumns._ID + "=" + id, null, null);
+            assertTrue(address + ": number " + id + " is not there", c.moveToFirst());
+            found.add(c.getString(c.getColumnIndex(Media.MediaColumns.URI)) + " " + c.getString(c.getColumnIndex(Media.MediaColumns.TITLE)));
+            c.close();
+        }
+        return found.toString();
     }
 
     /** A port that is none (the editor took "99999999999") does not keep the list from opening. */

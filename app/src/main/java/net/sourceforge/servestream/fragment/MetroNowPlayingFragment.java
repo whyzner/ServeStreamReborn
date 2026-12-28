@@ -15,6 +15,8 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.constraintlayout.widget.Guideline;
 import androidx.fragment.app.Fragment;
 
 import net.sourceforge.servestream.R;
@@ -102,10 +104,15 @@ public class MetroNowPlayingFragment extends Fragment {
         MetroWindow window = new MetroWindow(getResources().getConfiguration());
         boolean side = window.sideBySide();
         mLow = window.low();
-        View v = inflater.inflate(side ? R.layout.fragment_metro_now_playing_side
-                : R.layout.fragment_metro_now_playing, container, false);
+        View v = inflater.inflate(!side ? R.layout.fragment_metro_now_playing
+                : mLow ? R.layout.fragment_metro_now_playing_side_low
+                : R.layout.fragment_metro_now_playing_side, container, false);
         if (side) {
-            ((androidx.constraintlayout.widget.Guideline) v.findViewById(R.id.metro_np_art_limit)).setGuidelinePercent(window.widestPicture());
+            ((Guideline) v.findViewById(R.id.metro_np_art_limit)).setGuidelinePercent(window.widestPicture());
+            if (window.tallerThanPicture()) {
+                ((ConstraintLayout.LayoutParams) v.findViewById(R.id.metro_np_info).getLayoutParams()).bottomToBottom =
+                        ConstraintLayout.LayoutParams.PARENT_ID;
+            }
         }
         // previous station / record / next station, above the round buttons
         mExtras = null;
