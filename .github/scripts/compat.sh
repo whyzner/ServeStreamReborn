@@ -53,6 +53,15 @@ shot() {
   echo "=====SHOT $1 BEGIN====="; base64 -w 3000 "$out"; echo "=====SHOT $1 END====="
 }
 
+# why it does not play: what the app, its player and the audio focus had to say
+why() {
+  echo "----- API $SDK: not playing, state $(session_state)"
+  $T adb logcat -d -v time 2>/dev/null | grep -E "MediaFocusControl|MediaPlaybackService|MultiPlayer|AudioFocus|BECOMING_NOISY|FFmpegMediaPlayer.*(message received|error|Error)|ConnectivityReceiver" \
+    | grep -v "getCurrentPosition\|onSessionPlaybackStateChanged" | tail -40 | cut -c1-260
+  $T adb shell dumpsys audio 2>/dev/null | tr -d '\r' | grep -A8 "Audio Focus stack\|focus commands" | head -24
+  echo "-----"
+}
+
 echo "Android API level: $SDK, model: $($T adb shell getprop ro.product.model | tr -d '\r'), memory page size: $($T adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r')"
 $T adb logcat -G 8M >/dev/null 2>&1
 
@@ -117,10 +126,10 @@ run_checks() {
   $T adb shell settings put system accelerometer_rotation 0
   $T adb shell settings put system user_rotation 1; sleep 5
   $T adb shell settings put system user_rotation 0; sleep 5
-  if alive && [ "$(session_state)" = 3 ]; then pass "rotation while playing"; else fail "rotation while playing" "(state $(session_state))"; fi
+  if alive && [ "$(session_state)" = 3 ]; then pass "rotation while playing"; else fail "rotation while playing" "(state $(session_state))"; why; fi
 
   $T adb shell input keyevent KEYCODE_HOME; sleep 6
-  if alive && [ "$(session_state)" = 3 ]; then pass "keeps playing in the background"; else fail "keeps playing in the background" "(state $(session_state))"; fi
+  if alive && [ "$(session_state)" = 3 ]; then pass "keeps playing in the background"; else fail "keeps playing in the background" "(state $(session_state))"; why; fi
   $T adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 4
   if alive; then pass "returns to the app"; else fail "returns to the app"; fi
 

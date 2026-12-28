@@ -11,8 +11,13 @@ NAME=${2:-DevicesTest}
 ONLY=${3:-.}
 CLASS=net.sourceforge.servestream.$NAME
 # the test names, from a dry run (nothing is executed)
-names=$(timeout 180 adb shell am instrument -w -r -e log true -e class "$CLASS" "$RUNNER" 2>&1 \
-  | tr -d '\r' | sed -n 's/^INSTRUMENTATION_STATUS: test=//p' | sort -u | sed "s/^/$NAME#/" | grep -E "$ONLY" | sed 's/^.*#//')
+list() {
+  timeout 180 adb shell am instrument -w -r -e log true -e class "$CLASS" "$RUNNER" 2>&1 | tr -d '\r' > /tmp/names.txt
+  sed -n 's/^INSTRUMENTATION_STATUS: test=//p' /tmp/names.txt | sort -u | sed "s/^/$NAME#/" | grep -E "$ONLY" | sed 's/^.*#//'
+}
+names=$(list)
+# once more: a small emulator is sometimes still busy with the app that was just installed
+[ -z "$names" ] && { tail -5 /tmp/names.txt; sleep 20; names=$(list); }
 if [ -z "$names" ]; then
   echo "FAIL  device tests: no tests found"
   exit 1
