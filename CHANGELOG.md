@@ -5,7 +5,7 @@
 
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
-## 2.24.0 (아직 내지 않음)
+## 2.24.1 (아직 내지 않음)
 전자잉크(e-ink) 기기를 위한 흑백 고대비 테마(사용자 2026-12-29 "전자잉크 기기를 위한 흑백(고대비) 테마를 만들어 적용시키자", "테마는 Modern의 테마를 기반으로 하자"). 아래 2.23.9의 재생기 고침도 들어 있음
 
 ### 주요 개선사항
@@ -21,7 +21,7 @@
 - 검사 `ClassicThemeTest#einkThemeIsBlackAndWhite`(화면의 점마다 색이 없는지), `RecorderTest#einkPlayer` 추가
 
 ### 테스트 결과
-- 빌드: 아직
+- 빌드: 2.24.0이 GitHub에서 빌드됨([#52323211221](https://github.com/whyzner/ServeStreamReborn/actions/runs/52323211221)). 2.24.1은 기본 앨범 그림의 옅은 회색 바탕을 흰색으로 고친 것
 - 미실행: 에뮬레이터(새 검사 2가지와 기존 테마 검사), 실제 폰, 실제 전자잉크 기기
 
 ## 2.23.9 (내지 않음)

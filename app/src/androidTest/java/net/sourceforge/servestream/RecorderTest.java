@@ -674,7 +674,7 @@ public class RecorderTest {
             });
             assertEquals("record_eink", ctx.getResources().getResourceEntryName(
                     net.sourceforge.servestream.utils.Utils.getThemedIcon(player, R.attr.ic_record)));
-            inst.runOnMainSync(new Runnable() {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
                 public void run() {
                     player.findViewById(R.id.shuffle_button).performClick();
                     player.findViewById(R.id.repeat_button).performClick();
@@ -682,8 +682,8 @@ public class RecorderTest {
             });
             SystemClock.sleep(3000); // (the message about shuffle and repeat)
             shot("eink_player");
-            int colour = ClassicThemeTest.mostColour(inst, player);
-            inst.runOnMainSync(new Runnable() {
+            int colour = ClassicThemeTest.mostColour(InstrumentationRegistry.getInstrumentation(), player);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
                 public void run() {
                     player.findViewById(R.id.shuffle_button).performClick();
                     player.findViewById(R.id.play_pause_button).performClick();
