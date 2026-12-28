@@ -188,6 +188,9 @@ public final class StationImages {
         }
         Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
         if (bmp != null) {
+            // drawn at a tenth of its size in the lists: without this most of its dots are left out
+            // and thin letters break
+            bmp.setHasMipMap(true);
             sCache.put(stationId, bmp);
         }
         return bmp;

@@ -59,6 +59,8 @@
     <!-- shown while there is no picture (large in the player, small in the mini player and the queue) -->
     <attr name="playerArtPlaceholder" format="reference" />
     <attr name="playerArtPlaceholderSmall" format="reference" />
+    <!-- line between the station list and the player on wide screens -->
+    <attr name="playerPaneLine" format="dimension" />
     <attr name="playerArtAreaBackground" format="reference" />
     <attr name="playerInfoBackground" format="reference" />
     <!-- Metro: panel colour (boxes, inactive tiles) and the selected list row -->

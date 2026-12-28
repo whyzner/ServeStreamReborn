@@ -32,12 +32,10 @@ public class RecyclingImageView extends ImageView {
 
     public RecyclingImageView(Context context) {
         super(context);
-        net.sourceforge.servestream.utils.Eink.picture(this);
     }
 
     public RecyclingImageView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        net.sourceforge.servestream.utils.Eink.picture(this);
     }
 
     /**
@@ -61,6 +59,7 @@ public class RecyclingImageView extends ImageView {
 
         // Call super to set new Drawable
         super.setImageDrawable(drawable);
+        if (drawable != null) net.sourceforge.servestream.utils.Eink.picture(this);
 
         // Notify new Drawable that it is being displayed
         notifyDrawable(drawable, true);

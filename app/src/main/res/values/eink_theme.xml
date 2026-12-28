@@ -97,6 +97,7 @@
         <!-- player and lists -->
         <item name="playerArtPlaceholder">@drawable/albumart_eink</item>
         <item name="playerArtPlaceholderSmall">@drawable/albumart_eink_list</item>
+        <item name="playerPaneLine">2dp</item>
         <item name="playerArtCardStyle">@style/Widget.ServeStream.Eink.Art</item>
         <item name="playerSeekBarStyle">@style/Widget.ServeStream.Eink.SeekBar</item>
         <item name="playerTitleTextAppearance">@style/TextAppearance.ServeStream.Eink.PlayerTitle</item>

@@ -456,6 +456,68 @@ public class ClassicThemeTest {
         assertTrue("colour in a window: " + windowColour, windowColour <= 8);
     }
 
+    private static android.graphics.Bitmap sign(int ground, int colour) {
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(400, 400, android.graphics.Bitmap.Config.ARGB_8888);
+        b.eraseColor(ground);
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setColor(colour);
+        new android.graphics.Canvas(b).drawRect(150, 150, 250, 250, p);
+        return b;
+    }
+
+    /** E-ink: a sign in any colour on black or white can be read; big pictures are not broken when drawn small. */
+    @Test
+    public void einkPicturesCanBeRead() throws Exception {
+        setTheme("eink");
+        final Activity main = start(MainActivity.class);
+        final int[][] cases = {{0xFF000000, 0xFFE60012}, {0xFF000000, 0xFF005AC8}, {0xFFFFFFFF, 0xFFFFDC00}, {0xFFFFFFFF, 0xFFE60012}};
+        final int[] middle = new int[cases.length], ground = new int[cases.length];
+        final android.widget.ImageView[] stripes = new android.widget.ImageView[1];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                for (int i = 0; i < cases.length; i++) {
+                    android.widget.ImageView v = new net.sourceforge.servestream.bitmap.RecyclingImageView(main);
+                    v.setImageBitmap(sign(cases[i][0], cases[i][1]));
+                    v.layout(0, 0, 100, 100);
+                    android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888);
+                    v.draw(new android.graphics.Canvas(out));
+                    middle[i] = out.getPixel(50, 50) & 255;
+                    ground[i] = out.getPixel(10, 10) & 255;
+                }
+                // thin lines, one dot in eight, in a picture drawn at a tenth of its size
+                android.graphics.Bitmap lines = android.graphics.Bitmap.createBitmap(1000, 1000, android.graphics.Bitmap.Config.ARGB_8888);
+                lines.eraseColor(0xFFFFFFFF);
+                for (int x = 0; x < 1000; x += 8) for (int y = 0; y < 1000; y++) {
+                    lines.setPixel(x, y, 0xFF000000);
+                    lines.setPixel(x + 1, y, 0xFF000000);
+                }
+                java.io.ByteArrayOutputStream jpeg = new java.io.ByteArrayOutputStream();
+                lines.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, jpeg);
+                net.sourceforge.servestream.utils.StationImages.saveBytes(main, 987654321L, jpeg.toByteArray());
+                stripes[0] = new android.widget.ImageView(main);
+                stripes[0].setImageBitmap(net.sourceforge.servestream.utils.StationImages.load(main, 987654321L));
+                main.addContentView(stripes[0], new android.widget.FrameLayout.LayoutParams(100, 100, android.view.Gravity.CENTER));
+            }
+        });
+        screenshot("eink_picture");
+        android.graphics.Bitmap shot = inst.getUiAutomation().takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        int[] at = new int[2];
+        stripes[0].getLocationOnScreen(at);
+        int least = 255, most = 0;
+        for (int x = 20; x < 80; x++) {
+            int g = shot.getPixel(at[0] + x, at[1] + 50) >> 8 & 255;
+            least = Math.min(least, g);
+            most = Math.max(most, g);
+        }
+        net.sourceforge.servestream.utils.StationImages.delete(main, 987654321L);
+        finish(main);
+        for (int i = 0; i < cases.length; i++) {
+            assertTrue("sign " + i + ": " + middle[i] + " on " + ground[i], Math.abs(middle[i] - ground[i]) > 150);
+        }
+        // every dot is a mixture of line and ground (191), none was left out
+        assertTrue("lines are broken: " + least + " to " + most, most - least < 90);
+    }
+
     @Test
     public void metroDarkThemeIsApplied() throws Exception {
         checkMetro("metro_dark", 0xFF0D1117, "metro_dark");
