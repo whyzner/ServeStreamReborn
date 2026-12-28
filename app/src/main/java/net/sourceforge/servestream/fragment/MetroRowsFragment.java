@@ -86,7 +86,6 @@ public class MetroRowsFragment extends Fragment {
             add(inflater, rows, R.drawable.ic_m3_settings, R.string.pref_general_settings_category, R.string.metro_set_general_sub, settings, null);
             add(inflater, rows, R.drawable.ic_m3_play, R.string.pref_playback_category, R.string.metro_set_playback_sub, settings, null);
             add(inflater, rows, R.drawable.ic_m3_settings, R.string.pref_bluetooth_category, R.string.metro_set_bluetooth_sub, settings, null);
-            add(inflater, rows, R.drawable.ic_m3_settings, R.string.pref_social_media_category, R.string.metro_set_social_sub, settings, null);
             add(inflater, rows, R.drawable.ic_m3_folder, R.string.pref_backup_and_restore, R.string.metro_set_backup_sub, settings, null);
             add(inflater, rows, R.drawable.ic_m3_info, R.string.metro_tile_about, R.string.metro_set_about_sub,
                     new Intent(getActivity(), AboutActivity.class), null);

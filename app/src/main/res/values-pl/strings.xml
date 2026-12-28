@@ -90,7 +90,6 @@
     <string name="pref_restore">Przywróć z pliku JSON</string>
 	<string name="pref_general_settings_category">Ustawienia ogólne</string>
 	<string name="pref_playback_category">Ustawienia odtwarzania</string>
-	<string name="pref_social_media_category">Ustawienia portali społecznościowych</string>
 	<string name="pref_ui_category">Interfejs użytkownika</string>
 	<string name="pref_autosave_title">Automatycznie zapisuj adresy</string>
 	<string name="pref_autosave_summary">Automatycznie zapisuj otwierane adresy</string>
@@ -106,10 +105,8 @@
 	<string name="pref_retrievealbumart_summary">"Wyświetlaj i przechowuj osadzone okładki albumów"</string>
 	<string name="pref_retrieveshoutcastmetadata_title">"Pobieraj metadane SHOUTCAST"</string>
 	<string name="pref_retrieveshoutcastmetadata_summary">"Odczytuj i wyświetlaj metadane dla strumieni SHOUTCAST (eksperymentalne)"</string>
-	<string name="pref_sendscrobblerinfo_title">"Scrobblowanie do last.fm"</string>
-	<string name="pref_sendscrobblerinfo_summary">"Włącz scrobblowanie do Last.fm. Wymaga instalacji \"Simple LastFM Scrobbler\" lub \"Scrobble Droid\"."</string>
 	<string name="pref_sendbluetoothmetadata_title">"Wysyłaj metadane"</string>
-	<string name="pref_sendbluetoothmetadata_summary">"Wysyłaj metadane do powiązanych urządzeń bluetooth (Uwaga: to także wyśle dane do aplikacji scrobblujących)"</string>
+	<string name="pref_sendbluetoothmetadata_summary">"Wysyłaj metadane do powiązanych urządzeń bluetooth"</string>
 	<string name="pref_wakelock_title">Wybudzanie ekranu</string>
 	<string name="pref_wakelock_summary">Zapobiegaj wygaszeniu lub wyłączeniu ekranu</string>
 	<string name="pref_wifilock_title">"Utrzymuj aktywność wi-fi"</string>
@@ -309,7 +306,6 @@
     <string name="metro_set_general_sub">Automatyczne zapisywanie URL</string>
     <string name="metro_set_playback_sub">Odtwarzacz, FFmpeg, Wi-Fi, metadane</string>
     <string name="metro_set_bluetooth_sub">Metadane, opcje Bluetooth</string>
-    <string name="metro_set_social_sub">Scrobbling Last.fm</string>
     <string name="metro_set_backup_sub">Kopia i przywracanie JSON</string>
     <string name="metro_set_about_sub">Wersja i licencje</string>
     <string name="no_app_for_action">Żadna aplikacja na tym urządzeniu nie może tego zrobić.</string>

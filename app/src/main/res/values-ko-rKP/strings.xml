@@ -69,7 +69,6 @@
     <string name="pref_restore">JSON 화일에서 복구</string>
     <string name="pref_general_settings_category">일반 설정</string>
     <string name="pref_playback_category">재생 설정</string>
-    <string name="pref_social_media_category">사회적매체 설정</string>
     <string name="pref_ui_category">화면</string>
     <string name="pref_autosave_title">주소 자동보관</string>
     <string name="pref_autosave_summary">연 주소를 자동으로 보관</string>
@@ -85,10 +84,8 @@
     <string name="pref_retrievealbumart_summary">들어있는 음반그림을 표시하고 보관</string>
     <string name="pref_retrieveshoutcastmetadata_title">SHOUTcast 메타자료 가져오기</string>
     <string name="pref_retrieveshoutcastmetadata_summary">SHOUTcast 방송의 곡정보를 읽어서 표시 (시험적)</string>
-    <string name="pref_sendscrobblerinfo_title">Last.fm 스크로블링</string>
-    <string name="pref_sendscrobblerinfo_summary">Last.fm 스크로블링을 리용합니다. \"Simple LastFM Scrobbler\" 또는 \"Scrobble Droid\"가 설치되여있어야 합니다.</string>
     <string name="pref_sendbluetoothmetadata_title">메타자료 전송</string>
-    <string name="pref_sendbluetoothmetadata_summary">쌍맺기한 블루투스장치로 곡정보를 전송 (스크로블링 응용프로그람에도 자동전송됨)</string>
+    <string name="pref_sendbluetoothmetadata_summary">쌍맺기한 블루투스장치로 곡정보를 전송</string>
     <string name="pref_wakelock_title">화면켜기 유지</string>
     <string name="pref_wakelock_summary">화면이 어두워지거나 꺼지지 않게 유지</string>
     <string name="pref_wifilock_title">무선망(Wi-Fi) 련결 유지</string>
@@ -260,7 +257,6 @@
     <string name="metro_set_general_sub">URL 자동 보관</string>
     <string name="metro_set_playback_sub">재생기, FFmpeg, Wi-Fi, 메타자료</string>
     <string name="metro_set_bluetooth_sub">메타자료, 블루투스 설정</string>
-    <string name="metro_set_social_sub">Last.fm 스크로블링</string>
     <string name="metro_set_backup_sub">JSON 보관과 복원</string>
     <string name="metro_set_about_sub">판본과 허가</string>
     <string name="no_app_for_action">이 장치에는 이 일을 할수 있는 응용프로그람이 없습니다.</string>

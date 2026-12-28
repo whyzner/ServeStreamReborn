@@ -163,7 +163,6 @@
     <string name="metro_set_general_sub">自動儲存網址</string>
     <string name="metro_set_playback_sub">播放器、FFmpeg、Wi-Fi、中繼資料</string>
     <string name="metro_set_bluetooth_sub">中繼資料、藍牙選項</string>
-    <string name="metro_set_social_sub">Last.fm 記錄</string>
     <string name="metro_set_backup_sub">JSON 備份與還原</string>
     <string name="metro_set_about_sub">版本與授權</string>
     <string name="no_app_for_action">此裝置上沒有可執行此操作的應用程式。</string>

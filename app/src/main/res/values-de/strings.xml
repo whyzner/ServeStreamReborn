@@ -89,7 +89,6 @@
   <string name="pref_restore">Von einer Datei wiederherstellen</string>
   <string name="pref_general_settings_category">Allgemeine Einstellungen</string>
   <string name="pref_playback_category">Wiedergabe Einstellungen</string>
-  <string name="pref_social_media_category">Social-Media Einstellungen</string>
   <string name="pref_ui_category">Benutzeroberfläche</string>
   <string name="pref_autosave_title">URLs automatisch speichern</string>
   <string name="pref_autosave_summary">Geöffnete URLs automatisch speichern</string>
@@ -105,10 +104,8 @@
   <string name="pref_retrievealbumart_summary">Eingebettete Albumcover anzeigen und speichern</string>
   <string name="pref_retrieveshoutcastmetadata_title">SHOUTcast Metadaten abrufen</string>
   <string name="pref_retrieveshoutcastmetadata_summary">SHOUTcast Metadaten lesen und anzeigen (experimentell)</string>
-  <string name="pref_sendscrobblerinfo_title">Last.fm Scrobbling</string>
-  <string name="pref_sendscrobblerinfo_summary">Last.fm-Scrobbing verwenden. Dazu muss \“Simple LastFM Scrobbler\“ oder \“Scrobble Droid\“ installiert sein.</string>
   <string name="pref_sendbluetoothmetadata_title">Metadaten senden</string>
-  <string name="pref_sendbluetoothmetadata_summary">Metadaten an gekoppelten Bluetooth-Geräte senden (Hinweis: Senden sie Metadaten automatisch an Scrobble Apps)</string>
+  <string name="pref_sendbluetoothmetadata_summary">Metadaten an gekoppelten Bluetooth-Geräte senden</string>
   <string name="pref_wakelock_title">Bildschirm aktiv halten</string>
   <string name="pref_wakelock_summary">Verhindern dass der Bildschirm abgeschaltet oder gedimmt wird</string>
   <string name="pref_wifilock_title">Wi-Fi aktiv halten</string>
@@ -289,7 +286,6 @@
     <string name="metro_set_general_sub">URLs automatisch speichern</string>
     <string name="metro_set_playback_sub">Player, FFmpeg, WLAN, Metadaten</string>
     <string name="metro_set_bluetooth_sub">Metadaten, Bluetooth-Optionen</string>
-    <string name="metro_set_social_sub">Last.fm-Scrobbling</string>
     <string name="metro_set_backup_sub">JSON-Sicherung und -Wiederherstellung</string>
     <string name="metro_set_about_sub">Version und Lizenzen</string>
     <string name="no_app_for_action">Keine App auf diesem Gerät kann das ausführen.</string>
