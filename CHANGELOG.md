@@ -17,7 +17,7 @@
 ### 테스트 결과
 - 앱의 주소 코드를 PC에서 돌려 주소 90여 가지와 비밀번호 40가지 확인: Modern과 결과가 똑같음. 컴파일에 새 오류 없음
 - 재생목록을 읽는 코드를 PC에서 확인(ASX, XSPF, M3U, PLS). 안드로이드 9와 12의 오류는 Modern의 검사에서 나온 것이고, 라이브러리와 읽는 코드가 같음
-- 빌드 성공([#52196968774](https://github.com/whyzner/ServeStreamReborn/actions/runs/52196968774), 재생목록 수정 전)
+- 빌드 성공([#52202701567](https://github.com/whyzner/ServeStreamReborn/actions/runs/52202701567))
 - **미실행: 이 앱을 직접 돌리는 검사**
 
 ## 1.0.13 (2026-12-27)
