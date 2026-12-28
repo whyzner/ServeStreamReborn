@@ -125,7 +125,8 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 			android.graphics.Bitmap bmp = net.sourceforge.servestream.utils.StationImages.load(mContext, uri.getId());
 			if (bmp != null) {
 				holder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-				holder.image.setImageBitmap(bmp);
+				holder.image.setImageBitmap(net.sourceforge.servestream.utils.StationImages.small(bmp,
+						Math.round(48 * mContext.getResources().getDisplayMetrics().density)));
 				net.sourceforge.servestream.utils.Eink.picture(holder.image);
 			} else {
 				holder.image.setScaleType(ImageView.ScaleType.CENTER);

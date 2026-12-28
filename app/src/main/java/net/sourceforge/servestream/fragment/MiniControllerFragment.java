@@ -178,7 +178,8 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 				android.graphics.Bitmap station = net.sourceforge.servestream.utils.StationImages
 						.forPlaying(getActivity(), mService.getMediaUri(), mService.getTrackName());
 				if (station != null) {
-					mCoverart.setImageBitmap(station);
+					mCoverart.setImageBitmap(net.sourceforge.servestream.utils.StationImages.small(station,
+							Math.round(52 * getResources().getDisplayMetrics().density)));
 					mCoverart.setVisibility(View.VISIBLE);
 				} else if (id == -1) {
 					//mCoverart.setVisibility(View.GONE);

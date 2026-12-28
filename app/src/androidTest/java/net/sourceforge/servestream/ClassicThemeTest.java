@@ -495,7 +495,8 @@ public class ClassicThemeTest {
                 lines.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, jpeg);
                 net.sourceforge.servestream.utils.StationImages.saveBytes(main, 987654321L, jpeg.toByteArray());
                 stripes[0] = new android.widget.ImageView(main);
-                stripes[0].setImageBitmap(net.sourceforge.servestream.utils.StationImages.load(main, 987654321L));
+                stripes[0].setImageBitmap(net.sourceforge.servestream.utils.StationImages.small(
+                        net.sourceforge.servestream.utils.StationImages.load(main, 987654321L), 100));
                 main.addContentView(stripes[0], new android.widget.FrameLayout.LayoutParams(100, 100, android.view.Gravity.CENTER));
             }
         });

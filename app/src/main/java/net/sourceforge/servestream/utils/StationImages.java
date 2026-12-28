@@ -188,12 +188,46 @@ public final class StationImages {
         }
         Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
         if (bmp != null) {
-            // drawn at a tenth of its size in the lists: without this most of its dots are left out
-            // and thin letters break
-            bmp.setHasMipMap(true);
             sCache.put(stationId, bmp);
         }
         return bmp;
+    }
+
+    /** Small copies of the pictures, for as long as the picture itself is in use. */
+    private static final java.util.Map<Bitmap, Bitmap> sSmall = new java.util.WeakHashMap<Bitmap, Bitmap>();
+
+    /**
+     * The picture for a view of this many dots. Drawn at a tenth of its size by the display itself
+     * most dots of a picture are left out and thin letters break; halved step by step none is.
+     * To be called on the main thread.
+     */
+    public static Bitmap small(Bitmap picture, int size) {
+        if (picture == null || size <= 0 || Math.min(picture.getWidth(), picture.getHeight()) < size * 3 / 2) {
+            return picture;
+        }
+        Bitmap b = sSmall.get(picture);
+        if (b != null && Math.min(b.getWidth(), b.getHeight()) == size) {
+            return b;
+        }
+        try {
+            b = picture;
+            while (Math.min(b.getWidth(), b.getHeight()) >= size * 2) {
+                b = Bitmap.createScaledBitmap(b, Math.max(1, b.getWidth() / 2), Math.max(1, b.getHeight() / 2), true);
+            }
+            int least = Math.min(b.getWidth(), b.getHeight());
+            if (least != size) {
+                b = Bitmap.createScaledBitmap(b, Math.round((float) b.getWidth() * size / least),
+                        Math.round((float) b.getHeight() * size / least), true);
+            }
+        } catch (RuntimeException e) {
+            return picture;
+        } catch (OutOfMemoryError e) {
+            return picture;
+        }
+        if (b != picture) { // (never its own value: the map would keep it for ever)
+            sSmall.put(picture, b);
+        }
+        return b;
     }
 
     /** Image of the saved station that plays this stream address, or null. */
