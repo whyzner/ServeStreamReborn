@@ -113,7 +113,7 @@
         <LinearLayout
             android:id="@+id/metro_appbar"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="@dimen/metro_appbar_height"
             android:background="?attr/metroPanel"
             android:gravity="center"
             android:orientation="horizontal" />

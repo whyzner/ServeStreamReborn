@@ -8,7 +8,7 @@
     <dimen name="metro_np_side_by">14sp</dimen>
     <integer name="metro_np_side_title_lines">1</integer>
     <dimen name="metro_np_side_gap_time">0dp</dimen>
-    <dimen name="metro_np_side_gap_buttons">0dp</dimen>
+    <dimen name="metro_np_side_gap_buttons">6dp</dimen>
     <dimen name="metro_np_side_time_row">28dp</dimen>
     <dimen name="metro_np_side_skip">38dp</dimen>
     <dimen name="metro_np_side_play">44dp</dimen>
@@ -19,4 +19,6 @@
     <dimen name="metro_header_pivot">20sp</dimen>
     <dimen name="metro_header_pivot_min_height">40dp</dimen>
     <dimen name="metro_np_side_icon">36dp</dimen>
+    <!-- the bar with the round buttons at the bottom of every section -->
+    <dimen name="metro_appbar_height">52dp</dimen>
 </resources>

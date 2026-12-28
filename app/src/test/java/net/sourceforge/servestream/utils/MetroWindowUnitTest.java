@@ -42,7 +42,8 @@ public class MetroWindowUnitTest {
         assertEquals("side, one row", is(533, 296, 1, 26));
         assertEquals("side, one row, no title", is(568, 236, 1, 31));
         assertEquals("side, one row, no title", is(711, 320, 1.3f, 36));
-        assertEquals("side, one row, no title", is(914, 411, 2, 36));
+        assertEquals("side, one row", is(914, 411, 2, 36));
+        assertEquals("side, one row, no title", is(822, 339, 2, 31));
         assertEquals("side, two rows", is(876, 555, 1, 37)); // Galaxy Z Fold8, closed
         assertEquals("side, two rows", is(1088, 821, 1, 37)); // and open
         assertEquals("side, two rows", is(1280, 800, 1, 36));

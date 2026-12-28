@@ -54,7 +54,7 @@ public final class MetroWindow {
         }
         // six round buttons need 294 dp beside the picture, which takes all of the height that is
         // left by the names of the sections and the bar at the bottom
-        int picture = mFree - (roomForTitle() ? 162 : 116);
+        int picture = mFree - (roomForTitle() ? 160 : 114);
         return mWidth - 96 - picture >= 296;
     }
 
@@ -62,7 +62,7 @@ public final class MetroWindow {
     public boolean oneRow() {
         if (sideBySide()) {
             // (a phone of 360 dp and more on its side has room for both, as long as the letters are not large)
-            return low() && mFree < 189 + 120 * mLetters;
+            return low() && mFree < 212 + 96 * mLetters;
         }
         return low() || mFree < 560;
     }
@@ -73,6 +73,6 @@ public final class MetroWindow {
     }
 
     private boolean roomForTitle() {
-        return mFree >= 150 + 120 * mLetters;
+        return mFree >= 170 + 96 * mLetters;
     }
 }
