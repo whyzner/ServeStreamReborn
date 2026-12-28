@@ -700,7 +700,7 @@ public class RecorderTest {
             assertTrue("colour in the player: " + colour, colour <= 8);
             assertEquals("the time blinks", 0, hidden);
             // the list with the small player below it; a station without a picture has its black sign
-            final Activity main = show(MainActivity.class);
+            final Activity main = show(net.sourceforge.servestream.activity.MainActivity.class);
             SystemClock.sleep(3000);
             shot("eink_list");
             int listColour = ClassicThemeTest.mostColour(InstrumentationRegistry.getInstrumentation(), main);
