@@ -1744,6 +1744,9 @@ public class RecorderTest {
         Activity player = null;
         try {
             play(station.address("/api/live"));
+            // the station has been on the air for half a minute, the listener has not
+            long since = service.position();
+            assertTrue("the clock of the player shows " + since + " ms", since < 15000);
             int asked = station.asked.get();
             startRecording();
             assertTrue("the recorder did not ask for itself", station.asked.get() > asked);
@@ -1784,6 +1787,128 @@ public class RecorderTest {
         } finally {
             if (player != null) player.finish();
             station.socket.close();
+        }
+    }
+
+    /**
+     * A Windows Media station (mms://), which nobody runs any more: it is heard, its time counts from when the listener
+     * came (the station has been on the air for an hour), and it is recorded.
+     */
+    @Test
+    public void windowsMediaIsHeardAndRecorded() throws Exception {
+        MmsServer media = new MmsServer(asset("sweep60.asf"));
+        try {
+            play(media.address("/live"));
+            await("three seconds of it", 20000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.position() >= 3000;
+                }
+            });
+            long since = service.position();
+            assertTrue("the clock of the player shows " + since + " ms", since < 30000);
+            assertEquals("a broadcast has no length", 0, service.duration());
+            assertEquals("[header /live, sound /live]", media.asked.toString());
+
+            startRecording();
+            SystemClock.sleep(6000);
+            onMain(new Call() {
+                public void run() throws Exception {
+                    service.stopRecording();
+                }
+            });
+            awaitEnd();
+            Recording r = newest();
+            assertNotNull("the recording is not in the list", r);
+            assertTrue(r.name, r.name.endsWith(".mka"));
+            if (android.os.Build.VERSION.SDK_INT != 29) { // (Android 10 lets only its own player open a recording, and that knows no WMA)
+                open(r.playUri());
+                await("the recording plays", 30000, new Check() {
+                    public boolean ok() throws Exception {
+                        return service.isPlaying() && service.position() > 500 && service.duration() > 5000 && service.duration() < 30000;
+                    }
+                });
+            }
+        } finally {
+            media.close();
+        }
+    }
+
+    /** 50 minutes of MP3 as an ordinary file on a server: the ten seconds of tone10.mp3 again and again. */
+    private static final class LongFile extends Thread {
+        static final int TIMES = 300;
+        final ServerSocket socket = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
+        final byte[] sound;
+
+        LongFile(byte[] mp3) throws Exception {
+            sound = mp3; // (nothing but frames)
+            setDaemon(true);
+            start();
+        }
+
+        @Override
+        public void run() {
+            while (!socket.isClosed()) {
+                try {
+                    final Socket s = socket.accept();
+                    new Thread(new Runnable() {
+                        public void run() {
+                            try {
+                                serve(s);
+                                s.close();
+                            } catch (Exception ignored) {
+                                // the listener left
+                            }
+                        }
+                    }).start();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        private void serve(Socket s) throws Exception {
+            StringBuilder text = new StringBuilder();
+            while (text.indexOf("\r\n\r\n") < 0) {
+                int c = s.getInputStream().read();
+                if (c < 0) return;
+                text.append((char) c);
+            }
+            long size = (long) sound.length * TIMES, at = 0;
+            java.util.regex.Matcher range = java.util.regex.Pattern.compile("(?i)\r\nRange: *bytes=(\\d+)-").matcher(text);
+            boolean part = range.find();
+            if (part) at = Long.parseLong(range.group(1));
+            s.getOutputStream().write(("HTTP/1.1 " + (part ? "206 Partial Content\r\nContent-Range: bytes " + at + "-" + (size - 1) + "/" + size
+                    : "200 OK") + "\r\nContent-Type: audio/mpeg\r\nAccept-Ranges: bytes\r\nContent-Length: " + (size - at)
+                    + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            while (at < size && !text.toString().startsWith("HEAD")) {
+                int from = (int) (at % sound.length);
+                s.getOutputStream().write(sound, from, sound.length - from);
+                at += sound.length - from;
+            }
+        }
+    }
+
+    /** One can go to any place in a long file, also beyond 35:47 (2 147 483 ms, where a number had run over). */
+    @Test
+    public void farIntoALongFile() throws Exception {
+        final LongFile file = new LongFile(asset("tone10.mp3"));
+        try {
+            play("http://127.0.0.1:" + file.socket.getLocalPort() + "/long.mp3");
+            assertTrue("it is " + service.duration() + " ms long", Math.abs(service.duration() - 3009000) < 20000);
+            for (final int minute : new int[] {45, 10, 36}) {
+                onMain(new Call() {
+                    public void run() throws Exception {
+                        service.seek(minute * 60000L);
+                    }
+                });
+                await("minute " + minute, 20000, new Check() {
+                    public boolean ok() throws Exception {
+                        long ahead = service.position() - minute * 60000L;
+                        return service.isPlaying() && ahead > 1000 && ahead < 15000;
+                    }
+                });
+            }
+        } finally {
+            file.socket.close();
         }
     }
 

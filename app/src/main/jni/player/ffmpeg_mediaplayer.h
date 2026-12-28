@@ -90,6 +90,7 @@ typedef struct State {
 	int64_t seek_rel;
 	int read_pause_return;
 	double audio_clock;
+	int live; // a broadcast: it has no length
 	char filename[1024];
 	char headers[2048];
 	

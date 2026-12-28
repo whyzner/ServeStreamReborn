@@ -14,6 +14,8 @@
 - 눕힌 화면의 배치는 둘임: 높이가 480dp보다 낮으면 `layout-land`(보통 폰. 메트로는 `layout-w520dp-land`), 폭 600dp·높이 480dp 이상이면 `layout-w600dp-h480dp(-land)`(태블릿, 펼친 폴더블, 그리고 갤럭시 폴드8의 바깥 화면 876x555dp). 재생 화면을 고칠 때는 둘 다 볼 것. 둘 다 낮은 창에서는 버튼을 한 줄로 합침(`takes_station_buttons`)
 - 메트로 재생 화면의 순서는 그림, "1 / 1", 막대, 녹음·방송국 줄, 재생 줄. 둥근 버튼 두 줄 사이에 다른 것을 넣지 말 것(`RecorderTest#metroPlayerUpright`)
 - 메트로 재생 화면은 기종이 아니라 창의 크기로 정함(사용자: "전기종 공통으로 처리해". 2.23.6으로 냄, 실제 폰에서는 아직). 낮은 창(화면 분할, 접은 플립)의 크기는 `values/metro_player.xml`. "지금 재생 중" 페이지와 큰 제목은 `utils/MetroWindow`. 배치를 바꾸면 `RecorderTest#metroPlayerOnEveryScreen`과 `…OnItsSide`(기기 11종), "지금 재생 중" 페이지는 `metroPageOnEveryScreen`, 나머지 세 테마는 `lightPlayerOnEveryScreen`을 돌릴 것(라이트, 다크, 클래식의 낮은 창 크기는 `player_up_*`, `player_side_*`)
+- **http 방송은 타임시프트가 꺼져 있으면 설정과 상관없이 FFmpeg 재생기(`jni/player`)가 틂**(`MultiPlayer.onContentTypeObtained`). mms도 늘 FFmpeg, rtsp는 폰의 재생기가 먼저. 이 재생기의 C 코드는 PC에서 그대로 돌려 볼 수 있음: `windows` 브랜치의 `tests/phone_player.sh`
+- MP3 방송은 FFmpeg 재생기에서 소리가 나기까지 4초쯤 걸림(128kbps, 처음에 64KB를 한꺼번에 주는 서버). FFmpeg가 128KB를 읽고서야 MP3라고 확신하기 때문. 대신 8초치가 쌓여 잘 끊기지 않음. 빨리 시작하게 하려면 버퍼를 따로 두어야 함(타임시프트 엔진은 그렇게 함)
 - **창의 높이로 고르는 자원(`-h…dp`)은 안드로이드 15부터 둘씩 필요함**: `screenHeightDp`에 시스템 막대(약 48dp)까지 들어가므로, 같은 자리를 뜻하려면 48dp를 더한 이름이어야 함. 예: `values-h330dp`(14까지)와 짝인 `values-h330dp-v35`(낮은 값), `values-h378dp-v35`(높은 값). `MetroWindow`는 48을 빼서 셈. 이것을 빠뜨려서 2.23.1까지 안드로이드 15 이상의 360dp 폰을 눕히면 그림이 70dp였음
 - 재생목록을 읽는 `app/libs/jplaylistparser-0.2.5-public-sort.jar`는 원래 파일에서 메서드 셋을 public으로 바꾼 것(`public_sort.py`). 새 판으로 바꾸면 `AddressTest#listsOfStationsAreRead`를 안드로이드 7~14에서 돌릴 것
 - 지금 재생하는 것의 주소(`getMediaUri`)에는 아이디와 비밀번호가 없음. 그 주소로 서버에 연결하는 코드를 새로 만들면 `StationPassword.into()`를 거칠 것

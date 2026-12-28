@@ -157,6 +157,8 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \
          "RecorderTest#openingSomethingElseEndsTheRecording Recording: another station ends it and keeps the file" \
          "RecorderTest#recordingOutlivesALongPause Recording: goes on when the player stays paused (Android 15+ ends a paused player's service)" \
+         "RecorderTest#windowsMediaIsHeardAndRecorded Windows Media station (mms): heard, its time counts from when the listener came, recorded" \
+         "RecorderTest#farIntoALongFile Long file on a server: any place in it, beyond 35:47, too" \
          "RecorderTest#stationThatNamesItsStream Recording: address that names the stream (SBS), goes on after a break without a frame missing" \
          "RecorderTest#saysWhatIsMissingAfterABreak Recording: goes on in the same file after a longer break and says what is missing" \
          "RecorderTest#failuresAreNotToldLater Recording: messages about failed tries do not come up over the next recording" \
