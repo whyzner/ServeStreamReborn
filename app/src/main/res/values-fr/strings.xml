@@ -81,7 +81,6 @@
     <string name="pref_restore">Restaurer depuis un fichier JSON</string>
 	<string name="pref_general_settings_category">Paramètres gérénaux</string>
 	<string name="pref_playback_category">Paramètres de lecture</string>
-	<string name="pref_social_media_category">Paramètres des réseaux sociaux</string>
 	<string name="pref_autosave_title">Sauvegarde automatique</string>
 	<string name="pref_autosave_summary">Sauvegarder automatiquement les URL ajoutées</string>
 	<string name="pref_headphonepause_title">&quot;Pause casque&quot;</string>
@@ -94,8 +93,6 @@
 	<string name="pref_retrievealbumart_summary">&quot;Afficher et stocker les pochettes d'albums intégrées&quot;</string>
 	<string name="pref_retrieveshoutcastmetadata_title">"Récupérer les métadonnées SHOUTcast"</string>
 	<string name="pref_retrieveshoutcastmetadata_summary">&quot;Lire et afficher les métadonnées pour les médias SHOUTcast (expérimental)&quot;</string>
-	<string name="pref_sendscrobblerinfo_title">"Last.fm Scrobbling"</string>
-	<string name="pref_sendscrobblerinfo_summary">"Activer Last.fm Scrobbling. \"Simple LastFM Scrobbler\" ou \"Scrobble Droid\" doit être installé."</string>
 	<string name="pref_wakelock_title">Écran toujours actif</string>
 	<string name="pref_wakelock_summary">Empêcher l\'écran de se mettre en veille</string>
 	<string name="pref_wifilock_title">"Wifi toujours actif"</string>

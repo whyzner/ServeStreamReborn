@@ -81,7 +81,6 @@
     <string name="pref_restore">Restaurar desde archivo JSON</string>
 	<string name="pref_general_settings_category">Configuración general</string>
 	<string name="pref_playback_category">Configuración de reproducción</string>
-	<string name="pref_social_media_category">Configuración de redes sociales</string>
 	<string name="pref_autosave_title">Guardar stream automáticamente</string>
 	<string name="pref_autosave_summary">Guardar automáticamente streams ingresadas</string>
 	<string name="pref_headphonepause_title">"Pausa Auriculares"</string>
@@ -96,8 +95,6 @@
 	<string name="pref_retrievealbumart_summary">"Mostrar y guardar arte de álbum embebido"</string>
 	<string name="pref_retrieveshoutcastmetadata_title">"Buscar metadatos en SHOUTcast"</string>
 	<string name="pref_retrieveshoutcastmetadata_summary">"Leer y mostrar metadatos de streams SHOUTcast (experimental)"</string>
-	<string name="pref_sendscrobblerinfo_title">"Enviar información a scrobbler"</string>
-	<string name="pref_sendscrobblerinfo_summary">"Activar soporte para el servicio scrobbler de Last.fm. Debe tener \"Simple LastFM Scrobbler\" instalado."</string>
 	<string name="pref_wakelock_title">Mantener pantalla encendida</string>
 	<string name="pref_wakelock_summary">Evitar que la pantalla se oscuresca o se apague</string>
 	<string name="pref_wifilock_title">"Mantener Wi-Fi activado"</string>

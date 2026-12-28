@@ -81,7 +81,6 @@
     <string name="pref_restore">Восстановить из JSON файла</string>
 	<string name="pref_general_settings_category">Общие настройки</string>
 	<string name="pref_playback_category">Настройки воспроизведения</string>
-	<string name="pref_social_media_category">Настройки Social media</string>
 	<string name="pref_autosave_title">Автосохранение потоков</string>
 	<string name="pref_autosave_summary">Автоматически сохранять введенные потоки</string>
 	<string name="pref_headphonepause_title">Пауза наушников</string>
@@ -96,8 +95,6 @@
 	<string name="pref_retrievealbumart_summary">Отображение и хранение встроенных обложек альбомов</string>
 	<string name="pref_retrieveshoutcastmetadata_title">Извлекать SHOUTcast мета-данные</string>
 	<string name="pref_retrieveshoutcastmetadata_summary">Читать и отображать мета-данные SHOUTcast потоков (экспериментально)</string>
-	<string name="pref_sendscrobblerinfo_title">"Last.fm Scrobbling"</string>
-	<string name="pref_sendscrobblerinfo_summary">"Использовать Last.fm Scrobbling. Должен быть установлен \"Simple LastFM Scrobbler\"."</string>
 	<string name="pref_wakelock_title">Не выключать экран</string>
 	<string name="pref_wakelock_summary">Не давать экрану тускнеть и выключаться</string>
 	<string name="pref_wifilock_title">Не выключать Wi-Fi</string>
