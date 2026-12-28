@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player of a phone on its side when the window is very low: the same as in values/dimens.xml. -->
+<resources>
+    <dimen name="player_side_art_margin">4dp</dimen>
+    <dimen name="player_side_row_gap">2dp</dimen>
+    <dimen name="player_side_bottom">4dp</dimen>
+    <dimen name="player_side_name_gap">0dp</dimen>
+</resources>

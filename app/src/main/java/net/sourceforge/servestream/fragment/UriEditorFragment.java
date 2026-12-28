@@ -91,13 +91,13 @@ public class UriEditorFragment extends net.sourceforge.servestream.preference.Pr
 	
 	/** What is stored for a port that was typed; an empty field means the usual port of the protocol. Null: there is no such port. */
 	private String port(String typed) {
-		if (typed.trim().length() == 0) {
-			AbsTransport kind = TransportFactory.getTransport(mProtocol.getText());
-			return String.valueOf(kind == null || kind.getDefaultPort() <= 0 ? -1 : kind.getDefaultPort());
-		}
 		try {
-			int port = Integer.parseInt(typed.trim());
-			return port < -1 || port > 65535 ? null : String.valueOf(port);
+			int port = typed.trim().length() == 0 ? -1 : Integer.parseInt(typed.trim());
+			if (port < 0) {
+				AbsTransport kind = TransportFactory.getTransport(mProtocol.getText());
+				port = kind == null || kind.getDefaultPort() <= 0 ? -1 : kind.getDefaultPort();
+			}
+			return port > 65535 ? null : String.valueOf(port);
 		} catch (NumberFormatException e) {
 			return null;
 		}

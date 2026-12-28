@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See values/metro_player.xml: room for the number of the station below the picture, from Android 15 on -->
+<resources>
+    <integer name="metro_player_number">0</integer>
+</resources>

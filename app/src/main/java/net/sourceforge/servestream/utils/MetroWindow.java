@@ -25,6 +25,9 @@ import android.os.Build;
  * foldables and in a split screen. (The player has the same in its resources: values/metro_player.xml.)
  */
 public final class MetroWindow {
+    /** What stands beside the picture in a low window: margins and small buttons (96 dp), six round buttons in a row. */
+    private static final int BESIDE_PICTURE = 96 + 296;
+
     private final int mWidth;
     private final int mHeight;
     private final int mFree;
@@ -52,10 +55,25 @@ public final class MetroWindow {
         if (!low()) {
             return mWidth >= 520 && mWidth >= mHeight * 0.8f;
         }
-        // six round buttons need 294 dp beside the picture, which takes all of the height that is
-        // left by the names of the sections and the bar at the bottom
-        int picture = mFree - (roomForTitle() ? 160 : 114);
-        return mWidth - 96 - picture >= 296;
+        // whichever gives the larger picture. Beside it the names of the sections and the bar at the
+        // bottom are all that takes from its height, but the round buttons take from its width
+        int high = mFree - (roomForTitle() ? 160 : 114), wide = mWidth - BESIDE_PICTURE;
+        return wide >= 48 && Math.min(high, wide) >= pictureUpright();
+    }
+
+    /** The share of the page (which has margins of 24 dp) the picture may take when everything else stands beside it. */
+    public float widestPicture() {
+        return low() ? Math.min(0.58f, (mWidth - BESIDE_PICTURE) / (mWidth - 24f)) : 0.58f;
+    }
+
+    /** About how high the picture is in a low window with everything else above and below it. */
+    private float pictureUpright() {
+        return mFree - 167 - 60 * mLetters;
+    }
+
+    /** Shuffle and repeat side by side: the picture is not as high as the two of them one below the other. */
+    public boolean flat() {
+        return low() && pictureUpright() < 80;
     }
 
     /** All six round buttons in one row: two rows would leave no room for the picture or the title. */

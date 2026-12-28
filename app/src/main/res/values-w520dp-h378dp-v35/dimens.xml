@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player of a phone on its side: the same as in values-w520dp-h330dp. -->
+<resources>
+    <dimen name="player_side_play">80dp</dimen>
+</resources>

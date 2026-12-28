@@ -62,7 +62,7 @@ public class MetroNowPlayingFragment extends Fragment {
      * split screen): the round buttons are smaller, for all six to stand in one row, and what can be
      * seen elsewhere gives way to the picture.
      */
-    private void compact(View page, ViewGroup transport) {
+    private void compact(View page, ViewGroup transport, MetroWindow window) {
         float dp = getResources().getDisplayMetrics().density;
         for (int i = 0; i < transport.getChildCount(); i++) {
             View button = transport.getChildAt(i);
@@ -85,6 +85,11 @@ public class MetroNowPlayingFragment extends Fragment {
             p.width = p.height = Math.round(36 * dp);
         }
         page.findViewById(R.id.metro_np_queue).setVisibility(View.GONE); // (the player has one, too)
+        if (window.flat()) {
+            LinearLayout side = page.findViewById(R.id.metro_np_side);
+            side.setOrientation(LinearLayout.HORIZONTAL);
+            side.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        }
     }
 
     @Override
@@ -99,6 +104,9 @@ public class MetroNowPlayingFragment extends Fragment {
         mLow = window.low();
         View v = inflater.inflate(side ? R.layout.fragment_metro_now_playing_side
                 : R.layout.fragment_metro_now_playing, container, false);
+        if (side) {
+            ((androidx.constraintlayout.widget.Guideline) v.findViewById(R.id.metro_np_art_limit)).setGuidelinePercent(window.widestPicture());
+        }
         // previous station / record / next station, above the round buttons
         mExtras = null;
         View previous = v.findViewById(R.id.metro_np_prev);
@@ -114,7 +122,7 @@ public class MetroNowPlayingFragment extends Fragment {
                     play.setMarginStart(gap);
                     play.setMarginEnd(gap);
                 } else {
-                    compact(v, (ViewGroup) transport);
+                    compact(v, (ViewGroup) transport, window);
                 }
             }
             mExtras = new PlayerExtras(getActivity(), column,

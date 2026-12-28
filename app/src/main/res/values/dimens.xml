@@ -41,8 +41,10 @@
 
     <!-- The player of a phone on its side when the window is very low, as with the largest display
          size: the buttons give way to the picture and the name of the station. Where there are 330 dp
-         or more the values of values-h330dp count. -->
-    <dimen name="player_side_art_margin">8dp</dimen>
+         or more the values of values-h330dp count. (From Android 15 on the height counts the bars of
+         the system, too, so there it takes 378 dp: values-h330dp-v35 has the values from here once more,
+         and values-h378dp-v35 those of values-h330dp.) -->
+    <dimen name="player_side_art_margin">4dp</dimen>
     <dimen name="player_side_row_gap">2dp</dimen>
     <dimen name="player_side_bottom">4dp</dimen>
     <!-- a narrow window, too (two apps side by side): eight buttons in one row. From 520 dp on see values-w520dp -->

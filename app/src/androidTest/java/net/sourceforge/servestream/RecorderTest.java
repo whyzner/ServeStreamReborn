@@ -929,8 +929,8 @@ public class RecorderTest {
             android.view.View page = page(player), all = player.getWindow().getDecorView(), art = page.findViewById(R.id.album_art);
             String is = window(on, player, art);
             // half of a split screen, upright: in Light, Dark and Classic the name and the buttons come before the picture
-            boolean picture = metro || player.getResources().getConfiguration().screenHeightDp >= 480
-                    || player.getResources().getConfiguration().screenWidthDp > player.getResources().getConfiguration().screenHeightDp;
+            android.content.res.Configuration c = player.getResources().getConfiguration();
+            boolean picture = metro || c.screenHeightDp >= (android.os.Build.VERSION.SDK_INT >= 35 ? 528 : 480) || c.screenWidthDp > c.screenHeightDp;
             whole(is, page, R.id.trackname);
             if (picture) whole(is, page, R.id.album_art);
             whole(is, all, R.id.seek_bar, R.id.position_text, R.id.duration_text, R.id.prev_station_button, R.id.record_button,
@@ -995,6 +995,14 @@ public class RecorderTest {
             {"948x1048", "420", "flip"},              // 361x399 dp: the small screen of a closed Galaxy Z Flip
     };
 
+    /** The same, and a few that are held upright only. */
+    private static String[][] upright() {
+        String[][] all = java.util.Arrays.copyOf(SCREENS, SCREENS.length + 2);
+        all[SCREENS.length] = new String[] {"640x960", "320", "tiny"};                   // 320x480 dp: the smallest phones there are
+        all[SCREENS.length + 1] = new String[] {"1080x1330", "540", "zoomedhalf", "1.3"}; // half of "zoomed" (split screen), and the bars
+        return all;
+    }
+
     private static String[][] onTheirSide(String[][] screens) {
         String[][] turned = new String[screens.length][];
         for (int i = 0; i < turned.length; i++) {
@@ -1008,7 +1016,7 @@ public class RecorderTest {
 
     @Test
     public void metroPlayerOnEveryScreen() throws Exception {
-        everyScreen("metro_dark", false, SCREENS);
+        everyScreen("metro_dark", false, upright());
     }
 
     @Test
@@ -1018,7 +1026,7 @@ public class RecorderTest {
 
     @Test
     public void metroPageOnEveryScreen() throws Exception {
-        everyScreen("metro_dark", true, SCREENS);
+        everyScreen("metro_dark", true, upright());
     }
 
     @Test
@@ -1028,7 +1036,7 @@ public class RecorderTest {
 
     @Test
     public void lightPlayerOnEveryScreen() throws Exception {
-        everyScreen("light", false, SCREENS);
+        everyScreen("light", false, upright());
     }
 
     @Test

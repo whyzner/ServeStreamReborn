@@ -23,7 +23,8 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- the picture never takes more than ~58% of the width -->
+        <!-- the picture never takes more than ~58% of the width, and leaves room for the six round
+             buttons beside it (MetroWindow.widestPicture) -->
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/metro_np_art_limit"
             android:layout_width="wrap_content"
@@ -84,7 +85,7 @@
             android:layout_height="0dp"
             android:layout_marginStart="16dp"
             android:orientation="vertical"
-            app:layout_constraintBottom_toBottomOf="@id/metro_np_art"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/metro_np_side"
             app:layout_constraintTop_toTopOf="@id/metro_np_art">

@@ -185,9 +185,21 @@ public final class PlayerExtras {
     private void join(LinearLayout transport) {
         View previous = (View) mPrevious.getParent(), next = (View) mNext.getParent();
         ((ViewGroup) mRow).removeAllViews();
-        int size = transport.getChildAt(0).getLayoutParams().width;
-        if (size > 0 && transport.getChildCount() > 1) {
+        int size = transport.getChildAt(0).getLayoutParams().width, before = transport.getChildCount();
+        if (size > 0 && before > 1) {
             int gap = ((LinearLayout.LayoutParams) transport.getChildAt(1).getLayoutParams()).getMarginStart();
+            // a window of 320 dp or less (split screen, pop-up): nearer to each other, and smaller if need be
+            float dp = mActivity.getResources().getDisplayMetrics().density;
+            int room = Math.round((mActivity.getResources().getConfiguration().screenWidthDp - 36) * dp), all = before + 3;
+            if (all * size + (all - 1) * gap > room) {
+                gap = Math.min(gap, Math.round(4 * dp));
+                size = Math.min(size, (room - (all - 1) * gap) / all);
+                for (int i = 0; i < before; i++) {
+                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(size, size);
+                    cell.setMarginStart(i == 0 ? 0 : gap);
+                    transport.getChildAt(i).setLayoutParams(cell);
+                }
+            }
             mJoined = new View[] {mRecordGroup, previous, next};
             for (View ours : new View[] {previous, mRecordGroup, next}) {
                 LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(size, ViewGroup.LayoutParams.WRAP_CONTENT);

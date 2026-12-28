@@ -6,6 +6,8 @@
 <resources>
     <!-- android:visibility: 0 visible, 2 gone. The title, and the button of the queue beside the picture (the bar has one, too) -->
     <integer name="metro_player_header">2</integer>
+    <!-- "1 / 1" below the picture, from 330dp on -->
+    <integer name="metro_player_number">2</integer>
     <string name="metro_player_row" translatable="false">takes_station_buttons</string>
     <dimen name="metro_player_round">42dp</dimen>
     <dimen name="metro_player_round_gap">8dp</dimen>

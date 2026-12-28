@@ -71,6 +71,7 @@
         android:id="@+id/track_number_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:visibility="@integer/metro_player_number"
         android:singleLine="true"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />

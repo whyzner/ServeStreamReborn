@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player of a phone on its side, where there is room enough: the same as in values-h330dp. -->
+<resources>
+    <dimen name="player_side_art_margin">12dp</dimen>
+    <dimen name="player_side_row_gap">8dp</dimen>
+    <dimen name="player_side_bottom">16dp</dimen>
+    <dimen name="player_side_name_gap">6dp</dimen>
+</resources>

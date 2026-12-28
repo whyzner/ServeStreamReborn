@@ -51,5 +51,30 @@ public class MetroWindowUnitTest {
         // half of a phone on its side
         assertEquals("upright, one row, no title", is(457, 411, 1, 36));
         assertEquals("upright, one row, no title", is(399, 289, 1, 31));
+        // small phones with the navigation bar at the side
+        assertEquals("side, one row", is(520, 290, 1, 21));
+        assertEquals("side, one row", is(480, 296, 1, 26));
+        // next to nothing
+        assertEquals("upright, one row, no title", is(300, 150, 1, 31));
+        assertEquals("upright, one row, no title", is(400, 100, 1, 31));
+    }
+
+    /** The picture leaves room for the six round buttons beside it. */
+    @Test
+    public void widestPicture() {
+        assertEquals(128, 496 * new MetroWindow(520, 290, 1, 21).widestPicture(), 0.1);
+        assertEquals(88, 456 * new MetroWindow(480, 296, 1, 26).widestPicture(), 0.1);
+        assertEquals(0.58, new MetroWindow(1088, 821, 1, 37).widestPicture(), 0.01);
+        assertEquals(0.58, new MetroWindow(960, 411, 1, 36).widestPicture(), 0.01);
+    }
+
+    /** Shuffle and repeat are beside each other only where the picture is lower than the two of them. */
+    @Test
+    public void flat() {
+        assertEquals(true, new MetroWindow(399, 289, 1, 31).flat());
+        assertEquals(true, new MetroWindow(411, 360, 2, 31).flat());
+        assertEquals(false, new MetroWindow(361, 327, 1, 28).flat());
+        assertEquals(false, new MetroWindow(399, 361, 1, 35).flat());
+        assertEquals(false, new MetroWindow(320, 497, 1, 21).flat());
     }
 }
