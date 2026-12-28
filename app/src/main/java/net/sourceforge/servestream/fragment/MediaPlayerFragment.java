@@ -75,7 +75,7 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 				}
 			}
 			if (mImageFetcher != null && mService != null) {
-	        	mImageFetcher.setLoadingImage(R.drawable.albumart_mp_unknown);
+	        	mImageFetcher.setLoadingImage(net.sourceforge.servestream.utils.Utils.getThemedIcon(getActivity(), R.attr.playerArtPlaceholder));
 				mImageFetcher.loadImage(msg.obj, mAlbum);
 			}
 		}
@@ -98,6 +98,7 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
         mArtistAndAlbumName = (TextView) view.findViewById(R.id.artist_and_album);
         mArtistAndAlbumName.setSelected(true);
         mTrackNumber = (TextView) view.findViewById(R.id.track_number_text);
+        net.sourceforge.servestream.utils.Eink.still(mTrackName, mArtistAndAlbumName);
 		
 		return view;
 	}

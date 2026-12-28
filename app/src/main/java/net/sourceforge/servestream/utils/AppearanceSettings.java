@@ -3,21 +3,21 @@ package net.sourceforge.servestream.utils;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
-/** Theme (light, dark, classic, Metro dark, Metro light) and in-app language settings. */
+/** Theme (light, dark, classic, Metro dark, Metro light, e-ink) and in-app language settings. */
 public final class AppearanceSettings {
     public static final String KEY_THEME = "ui_theme";
     public static final String KEY_LANGUAGE = "ui_language";
 
     /** The themes on offer, in the order of the settings list (arrays.xml ui_theme_values). */
-    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light"};
+    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light", "eink"};
 
     private AppearanceSettings() {
     }
 
-    /** Overlay style of the selected look (classic or Metro), or 0 for the normal Material look. */
+    /** Overlay style of the selected look (classic, Metro or e-ink), or 0 for the normal Material look. */
     private static volatile int sRetroStyle;
 
-    /** True while the classic or a Metro look is selected: fixed colours, no wallpaper colours. */
+    /** True while the classic, a Metro or the e-ink look is selected: fixed colours, no wallpaper colours. */
     public static boolean isRetro() {
         return sRetroStyle != 0;
     }
@@ -31,6 +31,11 @@ public final class AppearanceSettings {
     /** The classic look (the look of ServeStream Classic). */
     public static boolean isClassic() {
         return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Classic;
+    }
+
+    /** The black and white look for electronic paper: the light look without greys and movement. */
+    public static boolean isEink() {
+        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink;
     }
 
     public static int retroStyle() {
@@ -97,6 +102,9 @@ public final class AppearanceSettings {
         if ("metro_light".equals(value)) {
             return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_MetroLight;
         }
+        if ("eink".equals(value)) {
+            return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink;
+        }
         return 0;
     }
 
@@ -117,7 +125,7 @@ public final class AppearanceSettings {
     }
 
     /** Home screen icons, one per look (activity-alias .Launcher<name> in the manifest). */
-    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro", "MetroDark"};
+    private static final String[] LAUNCHERS = {"Default", "Dark", "Classic", "Metro", "MetroDark", "Eink"};
     /**
      * Icons of looks that are gone: Platinum and Real (offered up to 2.15.8), LiquidLight and
      * LiquidDark (test builds 2.16.3 and 2.16.4 only). They stay in the manifest with the normal
@@ -186,7 +194,7 @@ public final class AppearanceSettings {
     }
 
     /**
-     * Shows the home screen icon that goes with the theme: dark, classic, Metro,
+     * Shows the home screen icon that goes with the theme: dark, classic, Metro, e-ink,
      * or the normal one for light.
      */
     public static void applyIcon(android.content.Context c, String value) {
@@ -196,6 +204,7 @@ public final class AppearanceSettings {
         else if ("classic".equals(theme)) wanted = "Classic";
         else if ("metro_dark".equals(theme)) wanted = "MetroDark";
         else if ("metro_light".equals(theme)) wanted = "Metro";
+        else if ("eink".equals(theme)) wanted = "Eink";
         android.content.pm.PackageManager pm = c.getPackageManager();
         if ("Default".equals(wanted)) {
             // the icon of a removed look already shows the normal icon: keep it, so the
@@ -226,7 +235,7 @@ public final class AppearanceSettings {
     }
 
     /**
-     * Puts the classic or Metro look on every screen as it is created, and recreates a
+     * Puts the classic, Metro or e-ink look on every screen as it is created, and recreates a
      * screen that comes back to the front after the look was switched.
      */
     public static void install(final android.app.Application app) {

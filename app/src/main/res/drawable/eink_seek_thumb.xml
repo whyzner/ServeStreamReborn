@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme seek bar thumb: a black dot with a white rim, seen on both halves of the bar -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <size android:width="20dp" android:height="20dp" />
+    <solid android:color="@color/eink_black" />
+    <stroke android:width="2dp" android:color="@color/eink_white" />
+</shape>

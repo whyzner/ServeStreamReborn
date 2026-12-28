@@ -51,7 +51,7 @@ public class BackupUtils {
 	private static void showBackupDialog(final Context context, String message) {
     	androidx.appcompat.app.AlertDialog.Builder builder;
     	androidx.appcompat.app.AlertDialog alertDialog;
-    	builder = new com.google.android.material.dialog.MaterialAlertDialogBuilder(context);
+    	builder = Eink.frame(new com.google.android.material.dialog.MaterialAlertDialogBuilder(context));
     	builder.setMessage(message)
     		.setCancelable(true)
     		.setNeutralButton(android.R.string.ok, new DialogInterface.OnClickListener() {

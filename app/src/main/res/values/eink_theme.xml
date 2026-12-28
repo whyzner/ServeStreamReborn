@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "E-ink (black and white)" theme, for e-book readers and other devices with electronic paper.
+     The Modern Light look (its screens, sizes and shapes) in black and white only, put on top of
+     it as an overlay (AppearanceSettings). Such a screen has few greys, is slow and keeps a trace
+     of what moved, so:
+       - text, signs and lines are black on white; frames and lines take the place of shadows,
+         tinted panels and the dimmed background;
+       - what the other looks tell by colour (switched on, recording, live) is white on black;
+       - nothing fades, slides, turns or blinks (what a style cannot stop: utils/Eink). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="eink_black">#000000</color>
+    <color name="eink_white">#FFFFFF</color>
+
+    <style name="ThemeOverlay.ServeStream.Eink" parent="">
+        <item name="colorPrimary">@color/eink_black</item>
+        <item name="colorOnPrimary">@color/eink_white</item>
+        <item name="colorPrimaryContainer">@color/eink_black</item>
+        <item name="colorOnPrimaryContainer">@color/eink_white</item>
+        <item name="colorPrimaryInverse">@color/eink_white</item>
+        <item name="colorSecondary">@color/eink_black</item>
+        <item name="colorOnSecondary">@color/eink_white</item>
+        <item name="colorSecondaryContainer">@color/eink_black</item>
+        <item name="colorOnSecondaryContainer">@color/eink_white</item>
+        <item name="colorTertiary">@color/eink_black</item>
+        <item name="colorOnTertiary">@color/eink_white</item>
+        <item name="colorTertiaryContainer">@color/eink_black</item>
+        <item name="colorOnTertiaryContainer">@color/eink_white</item>
+        <item name="colorError">@color/eink_black</item>
+        <item name="colorOnError">@color/eink_white</item>
+        <item name="colorErrorContainer">@color/eink_white</item>
+        <item name="colorOnErrorContainer">@color/eink_black</item>
+        <item name="colorSurface">@color/eink_white</item>
+        <item name="colorOnSurface">@color/eink_black</item>
+        <item name="colorSurfaceInverse">@color/eink_black</item>
+        <item name="colorOnSurfaceInverse">@color/eink_white</item>
+        <item name="colorSurfaceVariant">@color/eink_white</item>
+        <item name="colorOnSurfaceVariant">@color/eink_black</item>
+        <item name="colorOnBackground">@color/eink_black</item>
+        <item name="colorSurfaceContainerLowest">@color/eink_white</item>
+        <item name="colorSurfaceContainerLow">@color/eink_white</item>
+        <item name="colorSurfaceContainer">@color/eink_white</item>
+        <item name="colorSurfaceContainerHigh">@color/eink_white</item>
+        <item name="colorSurfaceContainerHighest">@color/eink_white</item>
+        <item name="colorSurfaceBright">@color/eink_white</item>
+        <item name="colorSurfaceDim">@color/eink_white</item>
+        <item name="colorOutline">@color/eink_black</item>
+        <item name="colorOutlineVariant">@color/eink_black</item>
+        <item name="android:colorBackground">@color/eink_white</item>
+        <item name="android:windowBackground">@color/eink_white</item>
+        <item name="colorControlNormal">@color/eink_black</item>
+        <item name="android:colorControlNormal">@color/eink_black</item>
+        <item name="colorControlActivated">@color/eink_black</item>
+        <item name="android:colorControlActivated">@color/eink_black</item>
+        <item name="colorAccent">@color/eink_black</item>
+        <item name="android:colorAccent">@color/eink_black</item>
+        <item name="elevationOverlayEnabled">false</item>
+
+        <!-- a frame at once instead of a ripple -->
+        <item name="colorControlHighlight">@android:color/transparent</item>
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
+        <item name="selectableItemBackground">@drawable/eink_pressed</item>
+        <item name="android:selectableItemBackground">@drawable/eink_pressed</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/eink_pressed</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/eink_pressed</item>
+        <item name="listChoiceBackgroundIndicator">@drawable/eink_pressed</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/eink_pressed</item>
+        <item name="borderless_button">@drawable/eink_pressed</item>
+
+        <!-- no movement -->
+        <item name="android:windowAnimationStyle">@style/Animation.ServeStream.Eink</item>
+        <item name="android:progressBarStyle">@style/Widget.ServeStream.Eink.Wait</item>
+
+        <!-- lines instead of shadows and tints -->
+        <item name="toolbarStyle">@style/Widget.ServeStream.Eink.Toolbar</item>
+        <item name="actionBarStyle">@style/Widget.ServeStream.Eink.ActionBar</item>
+        <item name="actionModeStyle">@style/Widget.ServeStream.Eink.ActionMode</item>
+        <item name="appBarLayoutStyle">@style/Widget.ServeStream.Eink.AppBarLayout</item>
+        <item name="floatingActionButtonStyle">@style/Widget.ServeStream.Eink.Fab</item>
+        <item name="navigationViewStyle">@style/Widget.ServeStream.Eink.NavigationView</item>
+        <item name="miniControllerBackground">@drawable/eink_mini</item>
+        <item name="popupMenuStyle">@style/Widget.ServeStream.Eink.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.ServeStream.Eink.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.ServeStream.Eink.PopupMenu.Overflow</item>
+        <item name="formButtonStyle">@style/Widget.ServeStream.Eink.Button</item>
+        <item name="appLogo">@drawable/app_logo_eink</item>
+
+        <!-- windows -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.Eink.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.ServeStream.Eink.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ServeStream.Eink.FrameworkDialog</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.ServeStream.Eink.TimePicker</item>
+
+        <!-- player and lists -->
+        <item name="playerArtPlaceholder">@drawable/albumart_eink</item>
+        <item name="playerArtPlaceholderSmall">@drawable/albumart_eink_list</item>
+        <item name="playerArtCardStyle">@style/Widget.ServeStream.Eink.Art</item>
+        <item name="playerSeekBarStyle">@style/Widget.ServeStream.Eink.SeekBar</item>
+        <item name="playerTitleTextAppearance">@style/TextAppearance.ServeStream.Eink.PlayerTitle</item>
+        <item name="listTitleTextAppearance">@style/TextAppearance.ServeStream.Eink.ListTitle</item>
+        <item name="ic_av_repeat_all">@drawable/eink_repeat_on</item>
+        <item name="ic_av_repeat_one">@drawable/eink_repeat_one_on</item>
+        <item name="ic_av_shuffle_on">@drawable/eink_shuffle_on</item>
+        <item name="ic_record">@drawable/record_eink</item>
+        <item name="ic_record_stop">@drawable/record_stop_eink</item>
+    </style>
+
+    <style name="Animation.ServeStream.Eink" parent="@android:style/Animation.Activity">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@null</item>
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+        <item name="android:taskOpenEnterAnimation">@null</item>
+        <item name="android:taskOpenExitAnimation">@null</item>
+        <item name="android:taskCloseEnterAnimation">@null</item>
+        <item name="android:taskCloseExitAnimation">@null</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Wait" parent="@android:style/Widget.Material.ProgressBar">
+        <item name="android:indeterminateDrawable">@drawable/eink_wait</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@drawable/eink_bar</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.ActionBar" parent="Widget.Material3.ActionBar.Solid">
+        <item name="background">@drawable/eink_bar</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.ActionMode" parent="Widget.Material3.ActionMode">
+        <item name="background">@drawable/eink_bar</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.AppBarLayout" parent="Widget.MaterialComponents.AppBarLayout.Surface">
+        <item name="liftOnScroll">false</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Fab" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">@color/eink_black</item>
+        <item name="tint">@color/eink_white</item>
+        <item name="rippleColor">@android:color/transparent</item>
+        <item name="elevation">0dp</item>
+        <item name="pressedTranslationZ">0dp</item>
+        <item name="hoveredFocusedTranslationZ">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.NavigationView" parent="Widget.Material3.NavigationView">
+        <item name="android:background">@drawable/eink_drawer</item>
+        <item name="drawerLayoutCornerSize">0dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/eink_popup</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.PopupMenu.Overflow" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/eink_popup</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Button" parent="Widget.Material3.Button">
+        <item name="rippleColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Material's own windows (their frame: utils/Eink.frame) -->
+    <style name="ThemeOverlay.ServeStream.Eink.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.ServeStream.Eink</item>
+    </style>
+
+    <!-- windows that Android builds itself: "Delete?", lists, sleep timer, "Opening" -->
+    <style name="ServeStream.Eink.FrameworkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackground">@color/eink_white</item>
+        <item name="android:windowBackground">@drawable/eink_window</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.ServeStream.Eink</item>
+        <item name="android:colorAccent">@color/eink_black</item>
+        <item name="android:colorControlNormal">@color/eink_black</item>
+        <item name="android:colorControlActivated">@color/eink_black</item>
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/eink_pressed</item>
+        <item name="android:textColorPrimary">@color/eink_black</item>
+        <item name="android:textColorSecondary">@color/eink_black</item>
+        <item name="android:textColorAlertDialogListItem">@color/eink_black</item>
+        <item name="android:progressBarStyle">@style/Widget.ServeStream.Eink.Wait</item>
+        <item name="materialButtonStyle">?attr/frameworkDialogButtonStyle</item>
+    </style>
+
+    <style name="ThemeOverlay.ServeStream.Eink.TimePicker" parent="ThemeOverlay.MaterialComponents.Dialog">
+        <item name="android:colorBackground">@color/eink_white</item>
+        <item name="android:windowBackground">@drawable/eink_window</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.ServeStream.Eink</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Art" parent="Widget.Material3.CardView.Outlined">
+        <item name="strokeColor">@color/eink_black</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="cardBackgroundColor">@color/eink_white</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.SeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="android:progressDrawable">@drawable/eink_seek_progress</item>
+        <item name="android:thumb">@drawable/eink_seek_thumb</item>
+        <item name="android:thumbOffset">10dp</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:minHeight">8dp</item>
+        <item name="android:maxHeight">8dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <style name="TextAppearance.ServeStream.Eink.PlayerTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.ServeStream.Eink.ListTitle" parent="TextAppearance.ServeStream.ListTitle">
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+</resources>

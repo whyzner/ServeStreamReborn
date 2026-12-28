@@ -28,7 +28,7 @@
                 android:id="@+id/album_art"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/albumart_mp_unknown"
+                android:background="?attr/playerArtPlaceholder"
                 android:scaleType="centerCrop" />
         </com.google.android.material.card.MaterialCardView>
     </androidx.constraintlayout.widget.ConstraintLayout>

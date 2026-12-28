@@ -14,7 +14,7 @@
 - 눕힌 화면의 배치는 둘임: 높이가 480dp보다 낮으면 `layout-land`(보통 폰. 메트로는 `layout-w520dp-land`), 폭 600dp·높이 480dp 이상이면 `layout-w600dp-h480dp(-land)`(태블릿, 펼친 폴더블, 그리고 갤럭시 폴드8의 바깥 화면 876x555dp). 재생 화면을 고칠 때는 둘 다 볼 것. 둘 다 낮은 창에서는 버튼을 한 줄로 합침(`takes_station_buttons`)
 - 메트로 재생 화면의 순서는 그림, "1 / 1", 막대, 녹음·방송국 줄, 재생 줄. 둥근 버튼 두 줄 사이에 다른 것을 넣지 말 것(`RecorderTest#metroPlayerUpright`)
 - 메트로 재생 화면은 기종이 아니라 창의 크기로 정함(사용자: "전기종 공통으로 처리해". 2.23.6으로 냄, 실제 폰에서는 아직). 낮은 창(화면 분할, 접은 플립)의 크기는 `values/metro_player.xml`. "지금 재생 중" 페이지와 큰 제목은 `utils/MetroWindow`. 배치를 바꾸면 `RecorderTest#metroPlayerOnEveryScreen`과 `…OnItsSide`(기기 11종), "지금 재생 중" 페이지는 `metroPageOnEveryScreen`, 나머지 세 테마는 `lightPlayerOnEveryScreen`을 돌릴 것(라이트, 다크, 클래식의 낮은 창 크기는 `player_up_*`, `player_side_*`)
-- **http 방송은 타임시프트가 꺼져 있으면 설정과 상관없이 FFmpeg 재생기(`jni/player`)가 틂**(`MultiPlayer.onContentTypeObtained`). mms도 늘 FFmpeg, rtsp는 폰의 재생기가 먼저. 이 재생기의 C 코드는 PC에서 그대로 돌려 볼 수 있음: `windows` 브랜치의 `tests/phone_player.sh`
+- **http 방송은 타임시프트가 꺼져 있으면 설정과 상관없이 FFmpeg 재생기(`jni/player`)가 틂**(`MultiPlayer.onContentTypeObtained`). mms도 늘 FFmpeg, rtsp는 폰의 재생기가 먼저. 이 재생기의 C 코드는 PC에서 그대로 돌려 볼 수 있음: `windows` 브랜치의 `tests/phone_player.py`
 - MP3 방송은 FFmpeg 재생기에서 소리가 나기까지 4초쯤 걸림(128kbps, 처음에 64KB를 한꺼번에 주는 서버). FFmpeg가 128KB를 읽고서야 MP3라고 확신하기 때문. 대신 8초치가 쌓여 잘 끊기지 않음. 빨리 시작하게 하려면 버퍼를 따로 두어야 함(타임시프트 엔진은 그렇게 함)
 - **창의 높이로 고르는 자원(`-h…dp`)은 안드로이드 15부터 둘씩 필요함**: `screenHeightDp`에 시스템 막대(약 48dp)까지 들어가므로, 같은 자리를 뜻하려면 48dp를 더한 이름이어야 함. 예: `values-h330dp`(14까지)와 짝인 `values-h330dp-v35`(낮은 값), `values-h378dp-v35`(높은 값). `MetroWindow`는 48을 빼서 셈. 이것을 빠뜨려서 2.23.1까지 안드로이드 15 이상의 360dp 폰을 눕히면 그림이 70dp였음
 - 재생목록을 읽는 `app/libs/jplaylistparser-0.2.5-public-sort.jar`는 원래 파일에서 메서드 셋을 public으로 바꾼 것(`public_sort.py`). 새 판으로 바꾸면 `AddressTest#listsOfStationsAreRead`를 안드로이드 7~14에서 돌릴 것
@@ -335,9 +335,10 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 
 ### 테마 구조 (일반판)
 
-- 값: `light`, `dark`, `classic`, `metro_dark`, `metro_light` (`AppearanceSettings.THEMES` = `arrays.xml`의 `ui_theme_values`). 옛 값 `system`·`platinum`·`real`과 시험판의 `liquid_light`·`liquid_dark`는 `normalize`가 바꾸고 `storedTheme`이 저장한다.
-- 오버레이: 클래식 `ThemeOverlay.ServeStream.Classic`(classic_theme.xml), 메트로 2개(metro_theme.xml).
-- 홈 아이콘 별칭: Default, Dark, Classic, Metro. Platinum·Real·LiquidLight·LiquidDark 별칭은 기본 아이콘으로 남겨 둠(지우면 그 아이콘을 켜 둔 기기에서 앱이 홈 화면에서 사라짐. Liquid 둘은 시험판 2.16.3·2.16.4를 깐 기기뿐).
+- 값: `light`, `dark`, `classic`, `metro_dark`, `metro_light`, `eink` (`AppearanceSettings.THEMES` = `arrays.xml`의 `ui_theme_values`). 옛 값 `system`·`platinum`·`real`과 시험판의 `liquid_light`·`liquid_dark`는 `normalize`가 바꾸고 `storedTheme`이 저장한다.
+- 오버레이: 클래식 `ThemeOverlay.ServeStream.Classic`(classic_theme.xml), 메트로 2개(metro_theme.xml), 전자잉크 `ThemeOverlay.ServeStream.Eink`(eink_theme.xml).
+- 전자잉크(흑백) 테마(2026-12-29, 사용자 "테마는 Modern의 테마를 기반으로 하자"): 라이트의 화면에 검정과 흰색만 입힌 것. 스타일로 못 하는 것(움직임, 사진을 회색으로, 창의 테두리)은 `utils/Eink`. 색으로만 구분하는 것을 새로 만들면 이 테마에서는 구분되지 않으니 뒤집은 모양(검은 바탕에 흰 그림)도 만들 것. 새 애니메이션은 `Eink.isOn()`이면 끌 것
+- 홈 아이콘 별칭: Default, Dark, Classic, Metro, MetroDark, Eink. Platinum·Real·LiquidLight·LiquidDark 별칭은 기본 아이콘으로 남겨 둠(지우면 그 아이콘을 켜 둔 기기에서 앱이 홈 화면에서 사라짐. Liquid 둘은 시험판 2.16.3·2.16.4를 깐 기기뿐).
 - 테마가 바꿀 수 있는 부분은 `attrs.xml`의 속성(재생 화면 글꼴·버튼, 목록 글꼴, 서랍 머리글, 미니 플레이어 바탕, 끌기 손잡이 등)으로 뺐다. 기본값은 원래 모양.
 - 설정 화면: 클래식 테마만 체크박스와 일반 줄(Classic 앱과 같게), 다른 테마는 스위치와 상자 (`SettingsFragment.metroWidgets`). 클래식 제목 줄 크기는 AppCompat의 dimen(`abc_action_bar_default_height_material` 등)을 그대로 씀.
 - 애플리케이션 컨텍스트로 만드는 줄(재생 목록 `list_item_now_playing`)에는 `?attr` 그림을 쓰면 안 된다(튕김). 코드에서 넣는다.

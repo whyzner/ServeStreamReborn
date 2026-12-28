@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme title bar: white, a black line below instead of a shadow -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/eink_black" /></shape></item>
+    <item android:bottom="2dp"><shape><solid android:color="@color/eink_white" /></shape></item>
+</layer-list>

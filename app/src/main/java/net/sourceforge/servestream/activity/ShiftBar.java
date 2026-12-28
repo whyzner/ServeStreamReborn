@@ -221,8 +221,17 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     }
 
     private void light() {
+        boolean badge = mLit && net.sourceforge.servestream.utils.Eink.isOn();
+        if (badge) {
+            // black on white it would look the same as a LIVE that is off
+            int dp = Math.round(mRight.getResources().getDisplayMetrics().density);
+            mRight.setBackgroundResource(R.drawable.eink_badge);
+            mRight.setPadding(6 * dp, 0, 6 * dp, 0);
+        } else if (net.sourceforge.servestream.utils.Eink.isOn()) {
+            mRight.setBackground(null);
+        }
         if (mLit) {
-            mRight.setTextColor(mAccent);
+            mRight.setTextColor(badge ? 0xFFFFFFFF : mAccent);
             mRight.setContentDescription(null);
         } else {
             mRight.setTextColor(mColour);
@@ -242,6 +251,10 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
                 mLit = true;
                 light();
             } else {
+                if (net.sourceforge.servestream.utils.Eink.isOn()) {
+                    mRight.setBackground(null);
+                    mRight.setPadding(0, 0, 0, 0);
+                }
                 mRight.setContentDescription(null);
                 mRight.setTextColor(mColour);
                 mRight.setTypeface(mFace);

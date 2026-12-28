@@ -509,6 +509,11 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
 		final MenuItem item = menu.findItem(R.id.menu_volume);
 		View view = MenuItemCompat.getActionView(item);
 		mVolume = (SeekBar) view.findViewById(R.id.volume_bar);
+        if (net.sourceforge.servestream.utils.Eink.isOn()) {
+            // the bar of this layout is cyan on grey
+            mVolume.setProgressDrawable(androidx.core.content.ContextCompat.getDrawable(this, R.drawable.eink_seek_progress));
+            mVolume.setThumb(androidx.core.content.ContextCompat.getDrawable(this, R.drawable.eink_seek_thumb));
+        }
         mVolume.setOnSeekBarChangeListener(mVolumeListener);
         return true;
     }
@@ -1148,13 +1153,14 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             try {
                 if (!mService.isPlaying()) {
                     // blink the counter, as for everything that is paused
-                    mCurrentTime.setVisibility(mCurrentTime.getVisibility() == View.INVISIBLE ? View.VISIBLE : View.INVISIBLE);
+                    mCurrentTime.setVisibility(mCurrentTime.getVisibility() == View.INVISIBLE
+                            || net.sourceforge.servestream.utils.Eink.isOn() ? View.VISIBLE : View.INVISIBLE);
                     return 500;
                 }
             } catch (RemoteException ex) {
             }
             mCurrentTime.setVisibility(View.VISIBLE);
-            return 250;
+            return net.sourceforge.servestream.utils.Eink.isOn() ? 1000 : 250;
         }
         try {
             long pos = mPosOverride < 0 ? mService.position() : mPosOverride;
@@ -1174,7 +1180,8 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
                 } else {
                     // blink the counter
                     int vis = mCurrentTime.getVisibility();
-                    mCurrentTime.setVisibility(vis == View.INVISIBLE ? View.VISIBLE : View.INVISIBLE);
+                    mCurrentTime.setVisibility(vis == View.INVISIBLE
+                            || net.sourceforge.servestream.utils.Eink.isOn() ? View.VISIBLE : View.INVISIBLE);
                     return 500;
                 }
             } else {
@@ -1184,7 +1191,8 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             // calculate the number of milliseconds until the next full second, so
             // the counter can be updated at just the right time
             long remaining = 1000 - (pos % 1000);
-            if (mDuration <= 0) {
+            if (mDuration <= 0 || net.sourceforge.servestream.utils.Eink.isOn()) {
+                // (e-ink: a file, too, moves once a second only)
                 // a broadcast: only the counter moves (and the player tells its position every tenth
                 // of a second or so: just before the next second there is no use in asking at once)
                 return Math.max(remaining, 100);

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One picture, shown once: a progress bar that has nothing to animate does not redraw the screen -->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="true">
+    <item android:drawable="@drawable/eink_wait_sign" android:duration="1000" />
+</animation-list>

@@ -327,7 +327,7 @@ public class UrlListFragment extends ListFragment implements
 			            if (checked.valueAt(i)) {
 			            	View v = getListView().getChildAt(checked.keyAt(i));
 			            	if (v != null) {
-			            		v.setBackgroundColor(getActivity().getResources().getColor(R.color.selection_background_color_light));
+			            		net.sourceforge.servestream.utils.Eink.markRow(v);
 			            	}
 			            }
 			        }
@@ -361,7 +361,7 @@ public class UrlListFragment extends ListFragment implements
 				if (mActionMode == null) {
 					mActionMode = ((AppCompatActivity) getActivity()).startSupportActionMode(mActionModeCallback);
 				    getListView().setItemChecked(position, true);
-				    view.setBackgroundColor(getActivity().getResources().getColor(R.color.selection_background_color_light));
+				    net.sourceforge.servestream.utils.Eink.markRow(view);
 				    mChecked = getListView().getCheckedItemPositions().clone();
 				    return true;
 		        }

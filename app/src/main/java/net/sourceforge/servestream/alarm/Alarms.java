@@ -406,7 +406,7 @@ public class Alarms {
         if (activity.isFinishing()) {
             return;
         }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+        net.sourceforge.servestream.utils.Eink.frame(new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity))
                 .setTitle(net.sourceforge.servestream.R.string.exact_alarm_title)
                 .setMessage(net.sourceforge.servestream.R.string.exact_alarm_message)
                 .setPositiveButton(net.sourceforge.servestream.R.string.exact_alarm_allow,

@@ -79,7 +79,7 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 
     	// The ImageFetcher takes care of loading images into our ImageView children asynchronously
     	mImageFetcher = new DatabaseImageResizer(getActivity(), imageThumbSize);
-    	mImageFetcher.setLoadingImage(R.drawable.albumart_mp_unknown_list);
+    	mImageFetcher.setLoadingImage(Utils.getThemedIcon(getActivity(), R.attr.playerArtPlaceholderSmall));
     	mImageFetcher.addImageCache(getActivity().getSupportFragmentManager(), cacheParams);
         
 		mToken = MusicUtils.bindToService(getActivity(), this);
@@ -156,7 +156,7 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 	@Override
 	public void onServiceDisconnected(ComponentName name) {
 		Animation fade_out = AnimationUtils.loadAnimation(getActivity(), R.anim.player_out);
-		mNowPlayingView.startAnimation(fade_out);
+		if (!net.sourceforge.servestream.utils.Eink.isOn()) mNowPlayingView.startAnimation(fade_out);
 		mNowPlayingView.setVisibility(View.GONE);
 	}
 	
@@ -173,7 +173,7 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 					id = mService.getAudioId();
 				}
 
-				mCoverart.setImageDrawable(getResources().getDrawable(R.drawable.albumart_mp_unknown_list));
+				mCoverart.setImageDrawable(getResources().getDrawable(Utils.getThemedIcon(getActivity(), R.attr.playerArtPlaceholderSmall)));
 
 				android.graphics.Bitmap station = net.sourceforge.servestream.utils.StationImages
 						.forPlaying(getActivity(), mService.getMediaUri(), mService.getTrackName());
@@ -258,7 +258,7 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 
 				if (mNowPlayingView.getVisibility() != View.VISIBLE) {
 					Animation fade_in = AnimationUtils.loadAnimation(getActivity(), R.anim.player_in);
-					mNowPlayingView.startAnimation(fade_in);
+					if (!net.sourceforge.servestream.utils.Eink.isOn()) mNowPlayingView.startAnimation(fade_in);
 				}
 
 				mNowPlayingView.setVisibility(View.VISIBLE);
@@ -276,7 +276,7 @@ public class MiniControllerFragment extends Fragment implements ServiceConnectio
 		} catch (RemoteException ex) {
 		}
 		Animation fade_out = AnimationUtils.loadAnimation(getActivity(), R.anim.player_out);
-		mNowPlayingView.startAnimation(fade_out);
+		if (!net.sourceforge.servestream.utils.Eink.isOn()) mNowPlayingView.startAnimation(fade_out);
 		mNowPlayingView.setVisibility(View.GONE);
 	}
 }

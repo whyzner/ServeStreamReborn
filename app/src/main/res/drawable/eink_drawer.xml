@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme drawer: white, a black line at its open side (nothing is dimmed behind it) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/eink_black" /></shape></item>
+    <item android:end="2dp"><shape><solid android:color="@color/eink_white" /></shape></item>
+</layer-list>

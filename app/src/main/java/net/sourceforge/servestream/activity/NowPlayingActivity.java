@@ -122,7 +122,7 @@ public class NowPlayingActivity extends ActionBarActivity implements
 
     	// The ImageFetcher takes care of loading images into our ImageView children asynchronously
     	mImageFetcher = new DatabaseImageResizer(this, imageThumbSize);
-    	mImageFetcher.setLoadingImage(R.drawable.albumart_mp_unknown_list);
+    	mImageFetcher.setLoadingImage(Utils.getThemedIcon(this, R.attr.playerArtPlaceholderSmall));
     	mImageFetcher.addImageCache(getSupportFragmentManager(), cacheParams);
         
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
@@ -830,6 +830,7 @@ public class NowPlayingActivity extends ActionBarActivity implements
             ViewHolder vh = new ViewHolder();
             vh.line1 = (TextView) v.findViewById(R.id.line1);
             vh.line1.setTextAppearance(NowPlayingActivity.this, android.R.style.TextAppearance_Medium);
+            net.sourceforge.servestream.utils.Eink.still(vh.line1);
             vh.line2 = (TextView) v.findViewById(R.id.line2);
             vh.line2.setTextAppearance(NowPlayingActivity.this, android.R.style.TextAppearance_Small);
             vh.duration = (TextView) v.findViewById(R.id.duration);

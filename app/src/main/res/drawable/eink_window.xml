@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme windows that Android builds itself: white with a black frame (no shadow, nothing dimmed) -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="24dp"
+    android:insetTop="16dp"
+    android:insetRight="24dp"
+    android:insetBottom="16dp">
+    <shape android:shape="rectangle">
+        <corners android:radius="16dp" />
+        <solid android:color="@color/eink_white" />
+        <stroke android:width="2dp" android:color="@color/eink_black" />
+    </shape>
+</inset>

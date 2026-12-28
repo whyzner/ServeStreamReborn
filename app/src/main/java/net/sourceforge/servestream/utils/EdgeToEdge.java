@@ -71,11 +71,11 @@ public final class EdgeToEdge implements Application.ActivityLifecycleCallbacks 
         // navigation icons: give their white icons a dark backdrop instead of leaving
         // them invisible on a light window
         if (lightStatus && android.os.Build.VERSION.SDK_INT < 24) {
-            window.setStatusBarColor(LEGACY_SCRIM);
+            window.setStatusBarColor(Eink.isOn() ? 0xFF000000 : LEGACY_SCRIM);
             lightStatus = false;
         }
         if (lightNav && android.os.Build.VERSION.SDK_INT < 26) {
-            window.setNavigationBarColor(LEGACY_SCRIM);
+            window.setNavigationBarColor(Eink.isOn() ? 0xFF000000 : LEGACY_SCRIM);
             lightNav = false;
         }
         controller.setAppearanceLightStatusBars(lightStatus);

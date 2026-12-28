@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme: record = ring with a dot; while recording the disc is black (record_stop_eink) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <path
+        android:pathData="M2,14A12,12 0 1,0 26,14A12,12 0 1,0 2,14z"
+        android:strokeColor="@color/eink_black"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="@color/eink_black"
+        android:pathData="M7.5,14A6.5,6.5 0 1,0 20.5,14A6.5,6.5 0 1,0 7.5,14z" />
+</vector>

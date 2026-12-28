@@ -98,6 +98,13 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 			holder.overflowMenuButton = (ImageView) convertView.findViewById(R.id.overflow_menu_button);
 			holder.image = (ImageView) convertView.findViewById(R.id.station_image);
 			holder.favorite = (ImageView) convertView.findViewById(R.id.favorite_button);
+			if (net.sourceforge.servestream.utils.Eink.isOn() && holder.image instanceof com.google.android.material.imageview.ShapeableImageView) {
+				com.google.android.material.imageview.ShapeableImageView framed =
+						(com.google.android.material.imageview.ShapeableImageView) holder.image;
+				framed.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF000000));
+				framed.setStrokeWidth(2 * mContext.getResources().getDisplayMetrics().density);
+				net.sourceforge.servestream.utils.Eink.picture(framed);
+			}
             convertView.setTag(holder);
         } else {
             holder = (ViewHolder) convertView.getTag();

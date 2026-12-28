@@ -229,7 +229,7 @@ public class ClassicThemeTest {
     public void homeScreenIconFollowsTheTheme() {
         android.content.Context c = inst.getTargetContext();
         String[][] cases = {{"dark", "Dark"}, {"classic", "Classic"}, {"light", "Default"},
-                {"metro_dark", "MetroDark"}, {"metro_light", "Metro"},
+                {"metro_dark", "MetroDark"}, {"metro_light", "Metro"}, {"eink", "Eink"},
                 // values of themes offered up to 2.15.8 only
                 {"platinum", "Default"}, {"real", "Default"}, {"system", systemIsDark() ? "Dark" : "Default"},
                 // values of the test builds 2.16.3 and 2.16.4
@@ -281,7 +281,7 @@ public class ClassicThemeTest {
         String[][] cases = {{"platinum", "light"}, {"real", "light"}, {"system", phone}, {null, phone},
                 {"liquid_light", "light"}, {"liquid_dark", "dark"},
                 {"something else", "light"}, {"light", "light"}, {"dark", "dark"}, {"classic", "classic"},
-                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"}};
+                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"}, {"eink", "eink"}};
         for (String[] k : cases) {
             if (k[0] == null) {
                 prefs.edit().remove(AppearanceSettings.KEY_THEME).commit();
@@ -291,7 +291,7 @@ public class ClassicThemeTest {
             assertEquals("stored " + k[0], k[1], AppearanceSettings.storedTheme(c));
             assertEquals("saved for " + k[0], k[1], prefs.getString(AppearanceSettings.KEY_THEME, null));
         }
-        // the settings list offers exactly these five
+        // the settings list offers exactly these six
         String[] values = c.getResources().getStringArray(R.array.ui_theme_values);
         assertEquals(java.util.Arrays.asList(AppearanceSettings.THEMES), java.util.Arrays.asList(values));
         assertEquals(values.length, c.getResources().getStringArray(R.array.ui_theme_entries).length);
@@ -375,6 +375,75 @@ public class ClassicThemeTest {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) countMetroWidgets(g.getChildAt(i), found);
         }
+    }
+
+    /** What is on the display, without the bars of the system: the most that red, green and blue differ anywhere. */
+    static int mostColour(Instrumentation inst, Activity a) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        a.getWindow().getDecorView().getWindowVisibleDisplayFrame(r);
+        android.graphics.Bitmap whole = inst.getUiAutomation().takeScreenshot();
+        android.graphics.Bitmap b = whole.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        int most = 0;
+        for (int y = Math.max(0, r.top); y < Math.min(b.getHeight(), r.bottom); y += 2) {
+            for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x += 2) {
+                int c = b.getPixel(x, y);
+                int red = c >> 16 & 255, green = c >> 8 & 255, blue = c & 255;
+                most = Math.max(most, Math.max(red, Math.max(green, blue)) - Math.min(red, Math.min(green, blue)));
+            }
+        }
+        return most;
+    }
+
+    /** E-ink: the light look in black and white. No colour on any screen, nothing dimmed behind the drawer. */
+    @Test
+    public void einkThemeIsBlackAndWhite() throws Exception {
+        setTheme("eink");
+        final Activity main = start(MainActivity.class);
+        inst.waitForIdleSync();
+        final int[] seen = new int[2];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                seen[0] = surface(main);
+                seen[1] = AppearanceSettings.isEink() && !AppearanceSettings.isMetro() && !AppearanceSettings.isClassic() ? 1 : 0;
+            }
+        });
+        screenshot("eink_main");
+        int mainColour = mostColour(inst, main);
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                ((androidx.drawerlayout.widget.DrawerLayout) main.findViewById(R.id.drawer_layout))
+                        .openDrawer(androidx.core.view.GravityCompat.START, false);
+            }
+        });
+        screenshot("eink_drawer");
+        int drawerColour = mostColour(inst, main);
+        finish(main);
+        Activity settings = start(SettingsActivity.class);
+        inst.waitForIdleSync();
+        screenshot("eink_settings");
+        int settingsColour = mostColour(inst, settings);
+        final android.app.AlertDialog[] window = new android.app.AlertDialog[1];
+        final Activity host = settings;
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                window[0] = new android.app.AlertDialog.Builder(host).setTitle("Title").setMessage("Message")
+                        .setPositiveButton(android.R.string.ok, null).setNegativeButton(android.R.string.cancel, null).show();
+            }
+        });
+        screenshot("eink_window");
+        int windowColour = mostColour(inst, settings);
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                window[0].dismiss();
+            }
+        });
+        finish(settings);
+        assertEquals("e-ink overlay", 1, seen[1]);
+        assertEquals("white window", 0xFFFFFFFF, seen[0]);
+        assertTrue("colour on the station list: " + mainColour, mainColour <= 8);
+        assertTrue("colour with the drawer open: " + drawerColour, drawerColour <= 8);
+        assertTrue("colour in the settings: " + settingsColour, settingsColour <= 8);
+        assertTrue("colour in a window: " + windowColour, windowColour <= 8);
     }
 
     @Test

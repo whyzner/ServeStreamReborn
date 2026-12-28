@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme seek bar: an outlined bar that fills up in black -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape>
+            <corners android:radius="4dp" />
+            <solid android:color="@color/eink_white" />
+            <stroke android:width="1.5dp" android:color="@color/eink_black" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape>
+                <corners android:radius="4dp" />
+                <solid android:color="@color/eink_black" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

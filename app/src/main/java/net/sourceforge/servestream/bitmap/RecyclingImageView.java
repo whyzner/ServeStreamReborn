@@ -32,10 +32,12 @@ public class RecyclingImageView extends ImageView {
 
     public RecyclingImageView(Context context) {
         super(context);
+        net.sourceforge.servestream.utils.Eink.picture(this);
     }
 
     public RecyclingImageView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        net.sourceforge.servestream.utils.Eink.picture(this);
     }
 
     /**

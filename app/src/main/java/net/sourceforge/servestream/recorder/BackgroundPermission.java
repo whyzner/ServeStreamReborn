@@ -143,7 +143,7 @@ public final class BackgroundPermission {
         int how = strictPhone() ? (forShift ? R.string.shift_keep_how_vivo : R.string.recording_keep_how_vivo)
                 : bySettings ? R.string.recording_keep_how_settings : R.string.recording_keep_how;
         try {
-            AlertDialog window = new MaterialAlertDialogBuilder(activity)
+            AlertDialog window = net.sourceforge.servestream.utils.Eink.frame(new MaterialAlertDialogBuilder(activity))
                     .setTitle(forShift ? R.string.shift_keep_title : R.string.recording_keep_title)
                     .setMessage(why + "\n\n" + activity.getString(how))
                     .setPositiveButton(R.string.recording_keep_continue, new DialogInterface.OnClickListener() {

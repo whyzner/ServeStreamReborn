@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme: recording = black disc with a white square (red would be a grey among greys) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <path
+        android:fillColor="@color/eink_black"
+        android:pathData="M1,14A13,13 0 1,0 27,14A13,13 0 1,0 1,14z" />
+    <path
+        android:fillColor="@color/eink_white"
+        android:pathData="M9,9h10v10h-10z" />
+</vector>

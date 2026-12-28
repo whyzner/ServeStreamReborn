@@ -117,6 +117,9 @@ public class MainActivity extends AppCompatActivity implements
 		DrawerLayout drawer = (DrawerLayout) findViewById(R.id.drawer_layout);
 		androidx.appcompat.app.ActionBarDrawerToggle toggle = new androidx.appcompat.app.ActionBarDrawerToggle(
 				this, drawer, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
+		if (net.sourceforge.servestream.utils.Eink.isOn()) {
+			drawer.setScrimColor(android.graphics.Color.TRANSPARENT); // (a line at its side instead)
+		}
 		drawer.setDrawerListener(toggle);
 		toggle.syncState();
 

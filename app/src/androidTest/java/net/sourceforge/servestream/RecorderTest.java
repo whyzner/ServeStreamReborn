@@ -660,6 +660,50 @@ public class RecorderTest {
         }
     }
 
+    /** E-ink: the player has no colour, also while it records; a paused player does not blink. */
+    @Test
+    public void einkPlayer() throws Exception {
+        playBroadcast();
+        try {
+            theme("eink");
+            final Activity player = show(MediaPlayerActivity.class);
+            await("record button", 10000, new Check() {
+                public boolean ok() {
+                    return player.findViewById(R.id.record_button).isShown();
+                }
+            });
+            assertEquals("record_eink", ctx.getResources().getResourceEntryName(
+                    net.sourceforge.servestream.utils.Utils.getThemedIcon(player, R.attr.ic_record)));
+            inst.runOnMainSync(new Runnable() {
+                public void run() {
+                    player.findViewById(R.id.shuffle_button).performClick();
+                    player.findViewById(R.id.repeat_button).performClick();
+                }
+            });
+            SystemClock.sleep(3000); // (the message about shuffle and repeat)
+            shot("eink_player");
+            int colour = ClassicThemeTest.mostColour(inst, player);
+            inst.runOnMainSync(new Runnable() {
+                public void run() {
+                    player.findViewById(R.id.shuffle_button).performClick();
+                    player.findViewById(R.id.play_pause_button).performClick();
+                }
+            });
+            SystemClock.sleep(1500);
+            int hidden = 0;
+            for (int i = 0; i < 30; i++) {
+                SystemClock.sleep(100);
+                if (player.findViewById(R.id.position_text).getVisibility() != android.view.View.VISIBLE) hidden++;
+            }
+            shot("eink_player_paused");
+            player.finish();
+            assertTrue("colour in the player: " + colour, colour <= 8);
+            assertEquals("the time blinks", 0, hidden);
+        } finally {
+            theme("light");
+        }
+    }
+
     /** The same screen as it is now: after a change of the theme or the size Android may have made it anew. */
     private static Activity asItStands(final Activity screen) {
         final Activity[] now = {screen};

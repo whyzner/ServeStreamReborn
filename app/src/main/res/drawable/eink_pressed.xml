@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme: what a finger or the focus is on gets a frame at once, no spreading ripple -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="0"
+    android:exitFadeDuration="0">
+    <item android:drawable="@drawable/eink_frame" android:state_pressed="true" />
+    <item android:drawable="@drawable/eink_frame" android:state_focused="true" />
+    <item android:drawable="@android:color/transparent" />
+</selector>

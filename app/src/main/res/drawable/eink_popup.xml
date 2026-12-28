@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E-ink theme menus: white with a black frame -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="8dp" />
+    <solid android:color="@color/eink_white" />
+    <stroke android:width="2dp" android:color="@color/eink_black" />
+    <padding android:left="2dp" android:top="6dp" android:right="2dp" android:bottom="6dp" />
+</shape>

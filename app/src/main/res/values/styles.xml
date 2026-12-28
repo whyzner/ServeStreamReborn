@@ -72,6 +72,8 @@
         <item name="playerPlayButtonPadding">0dp</item>
         <item name="playerArtCardStyle">@style/Widget.Material3.CardView.Filled</item>
         <item name="playerArtAreaBackground">@null</item>
+        <item name="playerArtPlaceholder">@drawable/albumart_mp_unknown</item>
+        <item name="playerArtPlaceholderSmall">@drawable/albumart_mp_unknown_list</item>
         <item name="playerInfoBackground">@null</item>
         <item name="playerTitleTextAppearance">?attr/textAppearanceTitleLarge</item>
         <item name="playerCounterTextAppearance">?attr/textAppearanceLabelMedium</item>
