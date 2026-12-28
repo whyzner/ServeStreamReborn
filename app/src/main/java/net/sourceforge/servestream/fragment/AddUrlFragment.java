@@ -295,6 +295,9 @@ public class AddUrlFragment extends Fragment implements LoadingDialogListener {
     			playlist = null;
     		} catch (JPlaylistParserException e) {
     			playlist = null;
+    		} catch (RuntimeException e) {
+    			// a list the parser stumbles over
+    			playlist = null;
     		} finally {
     			transport.close();
     		}

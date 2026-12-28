@@ -372,6 +372,9 @@ public class MusicUtils {
 			playlist = null;
 		} catch (JPlaylistParserException e) {
 			playlist = null;
+		} catch (RuntimeException e) {
+			// a list the parser stumbles over
+			playlist = null;
 		} finally {
 			Utils.closeInputStream(is);
 		}
@@ -426,6 +429,9 @@ public class MusicUtils {
         		uri = URLDecoder.decode(playlist.getPlaylistEntries().get(i).get(PlaylistEntry.URI), "UTF-8");
     		} catch (UnsupportedEncodingException ex) {
     			ex.printStackTrace();
+    			uri = playlist.getPlaylistEntries().get(i).get(PlaylistEntry.URI);
+    		} catch (IllegalArgumentException ex) {
+    			// a "%" that begins no escape (".../100%.mp3"): the address as it is
     			uri = playlist.getPlaylistEntries().get(i).get(PlaylistEntry.URI);
     		}
     		

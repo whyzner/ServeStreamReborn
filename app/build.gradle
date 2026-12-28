@@ -108,7 +108,8 @@ tasks.named('preBuild') { dependsOn 'buildNative' }
 tasks.named('clean') { dependsOn 'cleanNative' }
 
 dependencies {
-    implementation files('libs/jplaylistparser-0.2.5.jar')
+    // (three methods of the JDOM in it are public, or Android 7 to 14 refuse to load it: libs/public_sort.py)
+    implementation files('libs/jplaylistparser-0.2.5-public-sort.jar')
     // jsoup removed: the app only needed the links of a web page (utils/HtmlLinks).
     // 1.8.1 had known vulnerabilities, 1.17+ needs library desugaring (which broke
     // the instrumentation tests) and 1.16.2 failed to load on Android 5-7.
