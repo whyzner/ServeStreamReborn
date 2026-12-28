@@ -699,6 +699,37 @@ public class RecorderTest {
             player.finish();
             assertTrue("colour in the player: " + colour, colour <= 8);
             assertEquals("the time blinks", 0, hidden);
+            // the list with the small player below it; a station without a picture has its black sign
+            final Activity main = show(MainActivity.class);
+            SystemClock.sleep(3000);
+            shot("eink_list");
+            int listColour = ClassicThemeTest.mostColour(InstrumentationRegistry.getInstrumentation(), main);
+            final int[] dark = new int[1];
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+                public void run() {
+                    android.view.View sign = main.findViewById(R.id.station_image);
+                    if (sign == null || sign.getWidth() == 0) return;
+                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(sign.getWidth(), sign.getHeight(),
+                            android.graphics.Bitmap.Config.ARGB_8888);
+                    b.eraseColor(0xFFFFFFFF);
+                    sign.draw(new android.graphics.Canvas(b));
+                    for (int y = b.getHeight() / 4; y < b.getHeight() * 3 / 4; y++) {
+                        for (int x = b.getWidth() / 4; x < b.getWidth() * 3 / 4; x++) {
+                            if ((b.getPixel(x, y) & 255) < 64) dark[0]++;
+                        }
+                    }
+                }
+            });
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+                public void run() {
+                    android.view.View menu = main.findViewById(R.id.overflow_menu_button);
+                    if (menu != null) menu.performClick();
+                }
+            });
+            shot("eink_menu");
+            main.finish();
+            assertTrue("colour on the list: " + listColour, listColour <= 8);
+            assertTrue("no sign for a station without a picture", dark[0] > 50);
         } finally {
             theme("light");
         }
@@ -1455,7 +1486,7 @@ public class RecorderTest {
         playBroadcast();
         final android.app.AlertDialog[] window = new android.app.AlertDialog[1];
         try {
-            for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light"}) {
+            for (String look : new String[] {"light", "dark", "classic", "metro_dark", "metro_light", "eink"}) {
                 theme(look);
                 final Activity player = show(MediaPlayerActivity.class);
                 SystemClock.sleep(1000);

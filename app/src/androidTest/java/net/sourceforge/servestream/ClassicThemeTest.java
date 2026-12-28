@@ -424,6 +424,7 @@ public class ClassicThemeTest {
         int settingsColour = mostColour(inst, settings);
         final android.app.AlertDialog[] window = new android.app.AlertDialog[1];
         final Activity host = settings;
+        final androidx.appcompat.app.AlertDialog[] question = new androidx.appcompat.app.AlertDialog[1];
         inst.runOnMainSync(new Runnable() {
             public void run() {
                 window[0] = new android.app.AlertDialog.Builder(host).setTitle("Title").setMessage("Message")
@@ -435,6 +436,15 @@ public class ClassicThemeTest {
         inst.runOnMainSync(new Runnable() {
             public void run() {
                 window[0].dismiss();
+                question[0] = net.sourceforge.servestream.utils.Eink.frame(
+                        new com.google.android.material.dialog.MaterialAlertDialogBuilder(host)).setTitle("Title")
+                        .setMessage("Message").setPositiveButton(android.R.string.ok, null).show();
+            }
+        });
+        screenshot("eink_question");
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                question[0].dismiss();
             }
         });
         finish(settings);

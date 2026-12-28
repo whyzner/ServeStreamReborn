@@ -47,6 +47,10 @@
         <item name="colorOutlineVariant">@color/eink_black</item>
         <item name="android:colorBackground">@color/eink_white</item>
         <item name="android:windowBackground">@color/eink_white</item>
+        <!-- (Material's own are fixed greys with a touch of violet) -->
+        <item name="android:textColorPrimary">@color/eink_text</item>
+        <item name="android:textColorSecondary">@color/eink_text</item>
+        <item name="android:textColorTertiary">@color/eink_text</item>
         <item name="colorControlNormal">@color/eink_black</item>
         <item name="android:colorControlNormal">@color/eink_black</item>
         <item name="colorControlActivated">@color/eink_black</item>

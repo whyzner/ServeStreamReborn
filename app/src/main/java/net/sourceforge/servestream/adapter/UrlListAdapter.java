@@ -103,7 +103,9 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 						(com.google.android.material.imageview.ShapeableImageView) holder.image;
 				framed.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF000000));
 				framed.setStrokeWidth(2 * mContext.getResources().getDisplayMetrics().density);
-				net.sourceforge.servestream.utils.Eink.picture(framed);
+				// (the line runs along the edge: half of it would be cut off)
+				int half = Math.round(mContext.getResources().getDisplayMetrics().density);
+				framed.setPadding(half, half, half, half);
 			}
             convertView.setTag(holder);
         } else {
@@ -123,9 +125,13 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 			android.graphics.Bitmap bmp = net.sourceforge.servestream.utils.StationImages.load(mContext, uri.getId());
 			if (bmp != null) {
 				holder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+				net.sourceforge.servestream.utils.Eink.picture(holder.image);
 				holder.image.setImageBitmap(bmp);
 			} else {
 				holder.image.setScaleType(ImageView.ScaleType.CENTER);
+				if (net.sourceforge.servestream.utils.Eink.isOn()) {
+					holder.image.clearColorFilter(); // it would take the place of the sign's own tint
+				}
 				holder.image.setImageResource(R.drawable.ic_m3_radio);
 			}
 		}
