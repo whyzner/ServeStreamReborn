@@ -13,7 +13,7 @@
 - 눕힌 폰의 재생 화면은 높이가 360dp뿐이라 줄을 하나 더 만들면 그림과 이름이 잘림(2.18~2.21.1이 그랬음). `layout-land`의 버튼 줄에는 `android:tag="takes_station_buttons"`가 있고, `PlayerExtras`가 그 표시를 보고 녹음·방송국 버튼을 그 줄 안에 넣음. 이 화면에 무엇을 더 넣으면 `RecorderTest#playerOfAPhoneOnItsSide`(다섯 테마, 높이 360·411dp와 320dp·큰 글자, 잘린 것이 없는지)를 돌릴 것. 재생 화면은 `ViewPager`가 같은 쪽을 세 장까지 들고 있으므로 검사에서는 화면에 보이는 쪽(`page()`)에서 찾아야 함. 330dp보다 낮은 창(화면 크기를 가장 크게 한 폰)의 버튼 크기와 여백은 `values/dimens.xml`의 `player_side_*`, 그보다 높으면 `values-h330dp`
 - 눕힌 화면의 배치는 둘임: 높이가 480dp보다 낮으면 `layout-land`(보통 폰. 메트로는 `layout-w520dp-land`), 폭 600dp·높이 480dp 이상이면 `layout-w600dp-h480dp(-land)`(태블릿, 펼친 폴더블, 그리고 갤럭시 폴드8의 바깥 화면 876x555dp). 재생 화면을 고칠 때는 둘 다 볼 것. 둘 다 낮은 창에서는 버튼을 한 줄로 합침(`takes_station_buttons`)
 - 메트로 재생 화면의 순서는 그림, "1 / 1", 막대, 녹음·방송국 줄, 재생 줄. 둥근 버튼 두 줄 사이에 다른 것을 넣지 말 것(`RecorderTest#metroPlayerUpright`)
-- 메트로 재생 화면은 기종이 아니라 창의 크기로 정함(사용자: "전기종 공통으로 처리해"). 낮은 창(화면 분할, 접은 플립)의 크기는 `values/metro_player.xml`. "지금 재생 중" 페이지와 큰 제목은 `utils/MetroWindow`. 배치를 바꾸면 `RecorderTest#metroPlayerOnEveryScreen`과 `…OnItsSide`(기기 11종), "지금 재생 중" 페이지는 `metroPageOnEveryScreen`, 나머지 세 테마는 `lightPlayerOnEveryScreen`을 돌릴 것(라이트, 다크, 클래식의 낮은 창 크기는 `player_up_*`, `player_side_*`)
+- 메트로 재생 화면은 기종이 아니라 창의 크기로 정함(사용자: "전기종 공통으로 처리해". 2.23.6으로 냄, 실제 폰에서는 아직). 낮은 창(화면 분할, 접은 플립)의 크기는 `values/metro_player.xml`. "지금 재생 중" 페이지와 큰 제목은 `utils/MetroWindow`. 배치를 바꾸면 `RecorderTest#metroPlayerOnEveryScreen`과 `…OnItsSide`(기기 11종), "지금 재생 중" 페이지는 `metroPageOnEveryScreen`, 나머지 세 테마는 `lightPlayerOnEveryScreen`을 돌릴 것(라이트, 다크, 클래식의 낮은 창 크기는 `player_up_*`, `player_side_*`)
 - **창의 높이로 고르는 자원(`-h…dp`)은 안드로이드 15부터 둘씩 필요함**: `screenHeightDp`에 시스템 막대(약 48dp)까지 들어가므로, 같은 자리를 뜻하려면 48dp를 더한 이름이어야 함. 예: `values-h330dp`(14까지)와 짝인 `values-h330dp-v35`(낮은 값), `values-h378dp-v35`(높은 값). `MetroWindow`는 48을 빼서 셈. 이것을 빠뜨려서 2.23.1까지 안드로이드 15 이상의 360dp 폰을 눕히면 그림이 70dp였음
 - 재생목록을 읽는 `app/libs/jplaylistparser-0.2.5-public-sort.jar`는 원래 파일에서 메서드 셋을 public으로 바꾼 것(`public_sort.py`). 새 판으로 바꾸면 `AddressTest#listsOfStationsAreRead`를 안드로이드 7~14에서 돌릴 것
 - 지금 재생하는 것의 주소(`getMediaUri`)에는 아이디와 비밀번호가 없음. 그 주소로 서버에 연결하는 코드를 새로 만들면 `StationPassword.into()`를 거칠 것
@@ -22,7 +22,7 @@
 - AudioTrack에 넣는 쪽(`TimeShiftPlayer.Output`)에서 지킬 것: 비운 트랙은 소리를 한꺼번에 가져가므로 `nativeReady()`로 엔진을 기다림. Android 5·6의 `write()`는 일시정지로 깨면 -4를 돌려주는데 오류가 아님. 개발 환경의 AudioTrack 흉내에도 이 두 가지 폰이 있음
 - 소리가 정확한지는 에뮬레이터에서 알 수 없음. 개발 환경에서 `TimeShiftPlayer`를 AudioTrack 흉내와 함께 자바에서 돌려, 나온 소리를 원본과 한 표본씩 비교함(결과는 CHANGELOG). 실제 폰의 AudioTrack으로는 귀로만 확인할 수 있음
 - 아직 안 한 것: 되감은 자리에서 녹음하기(녹음은 따로 접속해서 지금 방송을 받음), 폰의 시계와 방송국의 시계가 조금씩 어긋나는 것을 맞추기(오래 들으면 뒤처진 정도가 하루 몇 초씩 달라질 수 있음). Android 5에서 메트로 파노라마의 지금 구역 표시가 밑줄이 아니라 파란 네모로 채워짐(전부터 그랬음. 2026-12-27 캡처에서 봄)
-- 방송국 주소: 옛 버전이 잘못 저장한 rtsp와 mms 주소는 `transport/AddressRepair`가 고침(데이터베이스 버전 7로 올릴 때, 백업을 읽을 때, 주소가 들어올 때). 주소 코드를 바꾸면 `AddressTest`를 볼 것. 클래식의 같은 수정은 브랜치 `fix/addresses-20261228`에 있음(1.0.14, 아직 내지 않음)
+- 방송국 주소: 옛 버전이 잘못 저장한 rtsp와 mms 주소는 `transport/AddressRepair`가 고침(데이터베이스 버전 7로 올릴 때, 백업을 읽을 때, 주소가 들어올 때). 주소 코드를 바꾸면 `AddressTest`를 볼 것. 클래식에도 같은 수정이 있음(`classic-v1.0.14`, 2026-12-28)
 
 ## 2026-12-25 Claude: 방송 녹음, 방송국 버튼, 새 다크 아이콘 (브랜치 `feature/record-20261225`)
 - 내용은 CHANGELOG 2.19.9 (정식판, 2026-12-27). 녹음기는 `app/src/main/jni/recorder`(한 파일을 begin으로 시작하고, 끊기면 open과 copy를 되풀이해 이어 씀), 다시 여는 쪽은 `recorder/Recorder`와 `Retry`, 서비스 쪽은 `MediaPlaybackService`의 recording 부분, 버튼 줄은 `activity/PlayerExtras`(재생 화면과 메트로 재생 창이 함께 씀)
