@@ -255,7 +255,8 @@
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowAnimationStyle">@style/Animation.ServeStream.Eink</item>
         <item name="android:textColorPrimaryInverse">@color/eink_white</item>
-        <item name="android:textColorSecondaryInverse">@color/eink_white</item>
+        <!-- (what is not chosen, AM or PM and hour or minute: must be told apart) -->
+        <item name="android:textColorSecondaryInverse">#8C8C8C</item>
     </style>
 
     <style name="Widget.ServeStream.Eink.Art" parent="Widget.Material3.CardView.Outlined">
