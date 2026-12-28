@@ -11,8 +11,8 @@ android {
         applicationId "net.sourceforge.servestream.classic"
         minSdk 21
         targetSdk 36
-        versionName "1.0.14"
-        versionCode 15
+        versionName "1.0.15"
+        versionCode 16
         // StrictMode (log only) around the emulator tests; same as AndroidJUnitRunner otherwise
         testInstrumentationRunner "net.sourceforge.servestream.AuditTestRunner"
         ndk {

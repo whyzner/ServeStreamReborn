@@ -382,3 +382,7 @@ Claude 세션은 GitHub 삭제 권한이 막혀 있어(릴리스·태그·브랜
 
 - 브랜치 `fix/addresses-20261228`을 사용자 지시(11:05 "둘 다 하자")로 `classic`에 합쳐 `classic-v1.0.14`로 발행. 내용은 CHANGELOG. 주소(`transport/Address`, `AddressRepair`), 비밀번호(`utils/StationPassword`), 재생목록(`utils/PlaylistGuard`, `app/libs/public_sort.py`) 코드는 Modern과 같은 것이라 Modern의 `AddressTest`(안드로이드 5.0~17)가 대신 본 셈임. 이 앱을 직접 돌린 검사는 없음
 - 데이터베이스 버전 6: 옛 버전이 잘못 저장한 rtsp와 mms 주소를 한 번 고침
+
+## 2026-12-29 Claude: 1.0.15 정식 발행
+
+- 브랜치 `fix/player-time-20261228`(재생기 C 파일 두 개, Modern과 같은 파일)을 사용자 지시("둘 다 올려.")로 `classic`에 합쳐 `classic-v1.0.15`로 발행. 이 앱을 직접 돌리는 검사는 하지 않음
