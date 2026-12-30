@@ -9,7 +9,7 @@ public final class AppearanceSettings {
     public static final String KEY_LANGUAGE = "ui_language";
 
     /** The themes on offer, in the order of the settings list (arrays.xml ui_theme_values). */
-    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light", "eink"};
+    public static final String[] THEMES = {"light", "dark", "classic", "metro_dark", "metro_light", "eink", "eink_color"};
 
     private AppearanceSettings() {
     }
@@ -35,7 +35,12 @@ public final class AppearanceSettings {
 
     /** The black and white look for electronic paper: the light look without greys and movement. */
     public static boolean isEink() {
-        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink;
+        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink || isEinkColor();
+    }
+
+    /** The same for electronic paper with colours. */
+    public static boolean isEinkColor() {
+        return sRetroStyle == net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink_Color;
     }
 
     public static int retroStyle() {
@@ -104,6 +109,9 @@ public final class AppearanceSettings {
         }
         if ("eink".equals(value)) {
             return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink;
+        }
+        if ("eink_color".equals(value)) {
+            return net.sourceforge.servestream.R.style.ThemeOverlay_ServeStream_Eink_Color;
         }
         return 0;
     }
@@ -204,7 +212,7 @@ public final class AppearanceSettings {
         else if ("classic".equals(theme)) wanted = "Classic";
         else if ("metro_dark".equals(theme)) wanted = "MetroDark";
         else if ("metro_light".equals(theme)) wanted = "Metro";
-        else if ("eink".equals(theme)) wanted = "Eink";
+        else if ("eink".equals(theme) || "eink_color".equals(theme)) wanted = "Eink";
         android.content.pm.PackageManager pm = c.getPackageManager();
         if ("Default".equals(wanted)) {
             // the icon of a removed look already shows the normal icon: keep it, so the

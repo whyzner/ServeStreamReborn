@@ -75,6 +75,7 @@
     <string name="theme_metro_dark">Metro 深色</string>
     <string name="theme_metro_light">Metro 淺色</string>
     <string name="theme_eink">電子墨水 (黑白)</string>
+    <string name="theme_eink_color">電子墨水 (彩色)</string>
     <string name="pref_language_title">語言</string>
     <string name="language_system">依照系統設定</string>
     <string name="set_sleeptimer_label">睡眠計時器</string>

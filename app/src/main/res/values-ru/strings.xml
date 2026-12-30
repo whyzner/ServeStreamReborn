@@ -242,6 +242,7 @@
     <string name="theme_metro_dark">Metro Тёмная</string>
     <string name="theme_metro_light">Metro Светлая</string>
     <string name="theme_eink">E-ink (чёрно-белая)</string>
+    <string name="theme_eink_color">E-ink (цветная)</string>
     <string name="theme_light">Светлая</string>
     <string name="pref_pauseonfocusloss_title">Пауза при звуке других приложений</string>
     <string name="pref_pauseonfocusloss_summary">Пауза, когда другое приложение воспроизводит звук. Выключите, чтобы радио продолжало играть.</string>

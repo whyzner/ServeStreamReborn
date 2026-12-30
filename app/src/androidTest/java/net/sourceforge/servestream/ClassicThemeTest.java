@@ -229,7 +229,7 @@ public class ClassicThemeTest {
     public void homeScreenIconFollowsTheTheme() {
         android.content.Context c = inst.getTargetContext();
         String[][] cases = {{"dark", "Dark"}, {"classic", "Classic"}, {"light", "Default"},
-                {"metro_dark", "MetroDark"}, {"metro_light", "Metro"}, {"eink", "Eink"},
+                {"metro_dark", "MetroDark"}, {"metro_light", "Metro"}, {"eink", "Eink"}, {"eink_color", "Eink"},
                 // values of themes offered up to 2.15.8 only
                 {"platinum", "Default"}, {"real", "Default"}, {"system", systemIsDark() ? "Dark" : "Default"},
                 // values of the test builds 2.16.3 and 2.16.4
@@ -281,7 +281,7 @@ public class ClassicThemeTest {
         String[][] cases = {{"platinum", "light"}, {"real", "light"}, {"system", phone}, {null, phone},
                 {"liquid_light", "light"}, {"liquid_dark", "dark"},
                 {"something else", "light"}, {"light", "light"}, {"dark", "dark"}, {"classic", "classic"},
-                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"}, {"eink", "eink"}};
+                {"metro_dark", "metro_dark"}, {"metro_light", "metro_light"}, {"eink", "eink"}, {"eink_color", "eink_color"}};
         for (String[] k : cases) {
             if (k[0] == null) {
                 prefs.edit().remove(AppearanceSettings.KEY_THEME).commit();
@@ -291,7 +291,7 @@ public class ClassicThemeTest {
             assertEquals("stored " + k[0], k[1], AppearanceSettings.storedTheme(c));
             assertEquals("saved for " + k[0], k[1], prefs.getString(AppearanceSettings.KEY_THEME, null));
         }
-        // the settings list offers exactly these six
+        // the settings list offers exactly these seven
         String[] values = c.getResources().getStringArray(R.array.ui_theme_values);
         assertEquals(java.util.Arrays.asList(AppearanceSettings.THEMES), java.util.Arrays.asList(values));
         assertEquals(values.length, c.getResources().getStringArray(R.array.ui_theme_entries).length);
@@ -454,6 +454,46 @@ public class ClassicThemeTest {
         assertTrue("colour with the drawer open: " + drawerColour, drawerColour <= 8);
         assertTrue("colour in the settings: " + settingsColour, settingsColour <= 8);
         assertTrue("colour in a window: " + windowColour, windowColour <= 8);
+    }
+
+    /** Colour e-ink: text and signs black as in the other one, pictures keep their colours, blue and red mean something. */
+    @Test
+    public void einkColourTheme() throws Exception {
+        setTheme("eink_color");
+        final Activity main = start(MainActivity.class);
+        final int[] seen = new int[5];
+        inst.runOnMainSync(new Runnable() {
+            public void run() {
+                seen[0] = AppearanceSettings.isEink() && AppearanceSettings.isEinkColor() ? 1 : 0;
+                android.widget.ImageView v = new net.sourceforge.servestream.bitmap.RecyclingImageView(main);
+                v.setImageBitmap(sign(0xFF000000, 0xFFE60012));
+                v.layout(0, 0, 100, 100);
+                android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888);
+                v.draw(new android.graphics.Canvas(out));
+                seen[1] = out.getPixel(50, 50);
+                int[] attrs = {R.attr.ic_record_stop, R.attr.ic_av_shuffle_on};
+                for (int i = 0; i < 2; i++) {
+                    android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(main,
+                            net.sourceforge.servestream.utils.Utils.getThemedIcon(main, attrs[i]));
+                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888);
+                    d.setBounds(0, 0, 100, 100);
+                    d.draw(new android.graphics.Canvas(b));
+                    seen[2 + i] = b.getPixel(50, 8);
+                }
+                ((androidx.drawerlayout.widget.DrawerLayout) main.findViewById(R.id.drawer_layout))
+                        .openDrawer(androidx.core.view.GravityCompat.START, false);
+            }
+        });
+        screenshot("einkcolor_drawer");
+        finish(main);
+        Activity settings = start(SettingsActivity.class);
+        inst.waitForIdleSync();
+        screenshot("einkcolor_settings");
+        finish(settings);
+        assertEquals("colour e-ink overlay", 1, seen[0]);
+        assertTrue("the picture lost its red: " + Integer.toHexString(seen[1]), (seen[1] >> 16 & 255) > 200 && (seen[1] & 255) < 60);
+        assertEquals("recording", 0xFFCC0000, seen[2]);
+        assertEquals("switched on", 0xFF0033CC, seen[3]);
     }
 
     private static android.graphics.Bitmap sign(int ground, int colour) {

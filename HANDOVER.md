@@ -335,7 +335,7 @@ SBS에서 실제 재생에 성공한 시작 주소는 `https://apis.sbs.co.kr/pl
 
 ### 테마 구조 (일반판)
 
-- 값: `light`, `dark`, `classic`, `metro_dark`, `metro_light`, `eink` (`AppearanceSettings.THEMES` = `arrays.xml`의 `ui_theme_values`). 옛 값 `system`·`platinum`·`real`과 시험판의 `liquid_light`·`liquid_dark`는 `normalize`가 바꾸고 `storedTheme`이 저장한다.
+- 값: `light`, `dark`, `classic`, `metro_dark`, `metro_light`, `eink`, `eink_color` (`AppearanceSettings.THEMES` = `arrays.xml`의 `ui_theme_values`). 옛 값 `system`·`platinum`·`real`과 시험판의 `liquid_light`·`liquid_dark`는 `normalize`가 바꾸고 `storedTheme`이 저장한다.
 - 오버레이: 클래식 `ThemeOverlay.ServeStream.Classic`(classic_theme.xml), 메트로 2개(metro_theme.xml), 전자잉크 `ThemeOverlay.ServeStream.Eink`(eink_theme.xml).
 - 전자잉크(흑백) 테마(2026-12-29, 사용자 "테마는 Modern의 테마를 기반으로 하자"): 라이트의 화면에 검정과 흰색만 입힌 것. 스타일로 못 하는 것(움직임, 사진을 회색으로, 창의 테두리)은 `utils/Eink`. 색으로만 구분하는 것을 새로 만들면 이 테마에서는 구분되지 않으니 뒤집은 모양(검은 바탕에 흰 그림)도 만들 것. 새 애니메이션은 `Eink.isOn()`이면 끌 것
 - 홈 아이콘 별칭: Default, Dark, Classic, Metro, MetroDark, Eink. Platinum·Real·LiquidLight·LiquidDark 별칭은 기본 아이콘으로 남겨 둠(지우면 그 아이콘을 켜 둔 기기에서 앱이 홈 화면에서 사라짐. Liquid 둘은 시험판 2.16.3·2.16.4를 깐 기기뿐).

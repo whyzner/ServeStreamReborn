@@ -6,7 +6,7 @@
     android:viewportWidth="28"
     android:viewportHeight="28">
     <path
-        android:fillColor="@color/eink_black"
+        android:fillColor="?attr/einkAlert"
         android:pathData="M1,14A13,13 0 1,0 27,14A13,13 0 1,0 1,14z" />
     <path
         android:fillColor="@color/eink_white"

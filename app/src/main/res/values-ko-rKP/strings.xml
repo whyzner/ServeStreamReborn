@@ -99,6 +99,7 @@
     <string name="theme_metro_dark">메트로 어두운색</string>
     <string name="theme_metro_light">메트로 밝은색</string>
     <string name="theme_eink">전자종이 (흑백)</string>
+    <string name="theme_eink_color">전자종이 (천연색)</string>
     <string name="pref_language_title">언어</string>
     <string name="language_system">체계설정에 따르기</string>
 

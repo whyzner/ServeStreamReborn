@@ -10,6 +10,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <color name="eink_black">#000000</color>
     <color name="eink_white">#FFFFFF</color>
+    <!-- colour paper: 16 steps of each of red, green and blue; both are exact steps -->
+    <color name="eink_blue">#0033CC</color>
+    <color name="eink_red">#CC0000</color>
 
     <style name="ThemeOverlay.ServeStream.Eink" parent="">
         <item name="colorPrimary">@color/eink_black</item>
@@ -98,6 +101,8 @@
         <item name="playerArtPlaceholder">@drawable/albumart_eink</item>
         <item name="playerArtPlaceholderSmall">@drawable/albumart_eink_list</item>
         <item name="playerPaneLine">2dp</item>
+        <item name="einkOn">@color/eink_black</item>
+        <item name="einkAlert">@color/eink_black</item>
         <item name="playerArtCardStyle">@style/Widget.ServeStream.Eink.Art</item>
         <item name="playerSeekBarStyle">@style/Widget.ServeStream.Eink.SeekBar</item>
         <item name="playerTitleTextAppearance">@style/TextAppearance.ServeStream.Eink.PlayerTitle</item>
@@ -142,6 +147,27 @@
         <item name="ic_av_shuffle_on">@drawable/eink_shuffle_on</item>
         <item name="ic_record">@drawable/record_eink</item>
         <item name="ic_record_stop">@drawable/record_stop_eink</item>
+    </style>
+
+    <!-- "E-ink (colour)": the same look for colour paper (Kaleido, Gallery). Colour there is pale and
+         on most of them has half the sharpness of black (150 instead of 300 dots per inch), so text,
+         lines and signs stay black. Coloured are the pictures (utils/Eink) and full areas:
+         blue = switched on, red = recording and LIVE. -->
+    <style name="ThemeOverlay.ServeStream.Eink.Color">
+        <item name="einkOn">@color/eink_blue</item>
+        <item name="einkAlert">@color/eink_red</item>
+        <item name="colorSecondaryContainer">@color/eink_blue</item>
+        <item name="colorControlActivated">@color/eink_blue</item>
+        <item name="android:colorControlActivated">@color/eink_blue</item>
+        <item name="materialSwitchStyle">@style/Widget.ServeStream.Eink.Color.Switch</item>
+    </style>
+
+    <style name="Widget.ServeStream.Eink.Color.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.ServeStream.Eink.Color.Switch</item>
+    </style>
+
+    <style name="ThemeOverlay.ServeStream.Eink.Color.Switch" parent="">
+        <item name="colorPrimary">@color/eink_blue</item>
     </style>
 
     <style name="Animation.ServeStream.Eink" parent="@android:style/Animation.Activity">

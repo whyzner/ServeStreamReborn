@@ -61,6 +61,9 @@
     <attr name="playerArtPlaceholderSmall" format="reference" />
     <!-- line between the station list and the player on wide screens -->
     <attr name="playerPaneLine" format="dimension" />
+    <!-- e-ink looks: fill of what is switched on, and of recording and LIVE (black, or colours on colour paper) -->
+    <attr name="einkOn" format="color" />
+    <attr name="einkAlert" format="color" />
     <attr name="playerArtAreaBackground" format="reference" />
     <attr name="playerInfoBackground" format="reference" />
     <!-- Metro: panel colour (boxes, inactive tiles) and the selected list row -->

@@ -66,7 +66,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @RunWith(AndroidJUnit4.class)
 public class TimeShiftTest {
     private static final String NAME = "타임시프트 Radio";
-    private static final String[] LOOKS = {"light", "dark", "classic", "metro_dark", "metro_light", "eink"};
+    private static final String[] LOOKS = {"light", "dark", "classic", "metro_dark", "metro_light", "eink", "eink_color"};
 
     private Context ctx;
     private Station station;
@@ -382,7 +382,7 @@ public class TimeShiftTest {
         final TextView right = screen.findViewById(rightId);
         final String live = screen.getString(R.string.metro_live);
         // (e-ink: white on a black badge)
-        final int accent = "eink".equals(look) ? 0xFFFFFFFF : colour(screen, androidx.appcompat.R.attr.colorPrimary);
+        final int accent = look.startsWith("eink") ? 0xFFFFFFFF : colour(screen, androidx.appcompat.R.attr.colorPrimary);
         final int[] row = new int[1];
         await(look + ": LIVE is lit", 10000, new Check() {
             public boolean ok() {

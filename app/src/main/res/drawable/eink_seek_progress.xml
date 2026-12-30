@@ -12,7 +12,7 @@
         <clip>
             <shape>
                 <corners android:radius="4dp" />
-                <solid android:color="@color/eink_black" />
+                <solid android:color="?attr/einkOn" />
             </shape>
         </clip>
     </item>

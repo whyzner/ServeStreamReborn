@@ -17,6 +17,7 @@
         <item>@string/theme_metro_dark</item>
         <item>@string/theme_metro_light</item>
         <item>@string/theme_eink</item>
+        <item>@string/theme_eink_color</item>
     </string-array>
     <!-- kept in step with AppearanceSettings.THEMES; older values are mapped by AppearanceSettings.normalize -->
     <string-array name="ui_theme_values" translatable="false">
@@ -26,6 +27,7 @@
         <item>metro_dark</item>
         <item>metro_light</item>
         <item>eink</item>
+        <item>eink_color</item>
     </string-array>
     <string-array name="ui_language_entries">
         <item>@string/language_system</item>

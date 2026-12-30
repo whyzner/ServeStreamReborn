@@ -33,9 +33,25 @@ public final class Eink {
     private static final java.util.Map<Bitmap, ColorMatrixColorFilter> sFilters =
             new java.util.WeakHashMap<Bitmap, ColorMatrixColorFilter>();
 
-    /** Shows the picture this view has now in greys. To be called again for the next picture. */
+    /** Colour paper shows colours pale and dark: a picture gets stronger colours and a little more light. */
+    private static ColorMatrixColorFilter colours() {
+        ColorMatrix m = new ColorMatrix();
+        m.setSaturation(1.4f);
+        m.postConcat(new ColorMatrix(new float[] {
+                1.1f, 0, 0, 0, 0,
+                0, 1.1f, 0, 0, 0,
+                0, 0, 1.1f, 0, 0,
+                0, 0, 0, 1, 0}));
+        return new ColorMatrixColorFilter(m);
+    }
+
+    /** Shows the picture this view has now in greys (on colour paper: in stronger colours). To be called again for the next picture. */
     public static void picture(ImageView view) {
         if (!isOn() || view == null) {
+            return;
+        }
+        if (AppearanceSettings.isEinkColor()) {
+            view.setColorFilter(colours());
             return;
         }
         Drawable d = view.getDrawable();

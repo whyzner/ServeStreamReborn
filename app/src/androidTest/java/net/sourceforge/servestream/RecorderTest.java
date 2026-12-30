@@ -629,7 +629,7 @@ public class RecorderTest {
     public void buttonsInEveryTheme() throws Exception {
         playBroadcast();
         String[][] looks = {{"light", "material"}, {"dark", "material"}, {"classic", "classic"},
-                {"metro_dark", "metro"}, {"metro_light", "metro"}, {"eink", "eink"}};
+                {"metro_dark", "metro"}, {"metro_light", "metro"}, {"eink", "eink"}, {"eink_color", "eink"}};
         int[] attrs = {R.attr.ic_station_prev, R.attr.ic_station_next, R.attr.ic_record, R.attr.ic_record_stop};
         try {
             for (final String[] look : looks) {

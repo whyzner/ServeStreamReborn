@@ -6,7 +6,7 @@
     android:viewportWidth="36"
     android:viewportHeight="36">
     <path
-        android:fillColor="@color/eink_black"
+        android:fillColor="?attr/einkOn"
         android:pathData="M7,0H29A7,7 0 0 1 36,7V29A7,7 0 0 1 29,36H7A7,7 0 0 1 0,29V7A7,7 0 0 1 7,0z" />
     <group android:translateX="6" android:translateY="6">
         <path

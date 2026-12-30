@@ -2,5 +2,5 @@
 <!-- E-ink theme: LIVE stands white on black while one listens to what is on the air now -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="4dp" />
-    <solid android:color="@color/eink_black" />
+    <solid android:color="?attr/einkAlert" />
 </shape>
