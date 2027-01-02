@@ -35,6 +35,9 @@ import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+
 import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.utils.AppearanceSettings;
 import net.sourceforge.servestream.utils.Eink;
@@ -159,9 +162,19 @@ public final class KeyboardFocus implements Application.ActivityLifecycleCallbac
         /** Nobody has the keyboard. */
         @Override
         public void run() {
-            if (mDecor.isInTouchMode() && mDecor.hasWindowFocus() && mDecor.findFocus() == null) {
+            if (mDecor.isInTouchMode() && mDecor.hasWindowFocus() && isFree(mDecor.findFocus()) && !isDrawerOpen()) {
                 mRest.requestFocus();
             }
+        }
+
+        /** (The drawer takes it for all that it covers as soon as a finger touches the screen, and the next key would be lost.) */
+        private static boolean isFree(View focus) {
+            return focus == null || focus instanceof DrawerLayout;
+        }
+
+        private boolean isDrawerOpen() {
+            View drawer = mDecor.findViewById(R.id.drawer_layout);
+            return drawer instanceof DrawerLayout && ((DrawerLayout) drawer).isDrawerOpen(GravityCompat.START);
         }
 
         @Override
@@ -185,12 +198,15 @@ public final class KeyboardFocus implements Application.ActivityLifecycleCallbac
         public void onGlobalFocusChanged(View before, View after) {
             mDecor.invalidate();
             if (after != null) mBeginUntil = 0;
-            else mDecor.post(this);
+            if (isFree(after)) mDecor.post(this);
         }
 
         /** The first arrow does not go anywhere: it shows where one is. */
         @Override
         public boolean onKey(View v, int key, KeyEvent event) {
+            if (isDrawerOpen()) {
+                return false; // (Android goes to what is in it)
+            }
             switch (key) {
                 case KeyEvent.KEYCODE_DPAD_UP:
                 case KeyEvent.KEYCODE_DPAD_DOWN:

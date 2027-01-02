@@ -69,4 +69,6 @@
     <dimen name="mini_player_height">72dp</dimen>
     <dimen name="mini_player_pad">10dp</dimen>
     <drawable name="mini_player_classic">@drawable/classic_mini_shadow</drawable>
+    <!-- above and below the buttons of the clock in the Metro looks: the window is as high as a Titan is with less than that -->
+    <dimen name="metro_clock_button_gap">14dp</dimen>
 </resources>

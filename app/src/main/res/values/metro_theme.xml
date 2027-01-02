@@ -391,7 +391,7 @@
         <item name="android:minWidth">72dp</item>
         <item name="android:paddingLeft">12dp</item>
         <item name="android:paddingRight">12dp</item>
-        <item name="android:layout_marginTop">14dp</item>
-        <item name="android:layout_marginBottom">14dp</item>
+        <item name="android:layout_marginTop">@dimen/metro_clock_button_gap</item>
+        <item name="android:layout_marginBottom">@dimen/metro_clock_button_gap</item>
     </style>
 </resources>

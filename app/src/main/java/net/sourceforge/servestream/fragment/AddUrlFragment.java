@@ -75,6 +75,7 @@ public class AddUrlFragment extends Fragment implements LoadingDialogListener {
 	private Handler mHandler = new Handler() {
 		@Override
 		public void handleMessage(Message msg) {
+			if (!isAdded()) return; // (the screen was closed while the list was being read)
 			Intent intent = new Intent(getActivity(), MainActivity.class);
 			intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
 			startActivity(intent);
@@ -223,6 +224,7 @@ public class AddUrlFragment extends Fragment implements LoadingDialogListener {
 	}
 
 	private void dismissDialog(String tag) {
+		if (!isAdded()) return; // (the screen was closed while an address was being opened)
 		FragmentTransaction ft = getChildFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getChildFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {

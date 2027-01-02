@@ -6,4 +6,5 @@
     <dimen name="mini_player_height">72dp</dimen>
     <dimen name="mini_player_pad">10dp</dimen>
     <drawable name="mini_player_classic">@drawable/classic_mini_shadow</drawable>
+    <dimen name="metro_clock_button_gap">14dp</dimen>
 </resources>

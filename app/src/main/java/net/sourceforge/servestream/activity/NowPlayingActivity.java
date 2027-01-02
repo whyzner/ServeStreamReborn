@@ -823,6 +823,12 @@ public class NowPlayingActivity extends ActionBarActivity implements
             }
         }
 
+        /** A sign in the colours of this look. (The context of the application, which made the row, would have it white.) */
+        private void show(ImageView where, int sign) {
+            where.setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(
+                    NowPlayingActivity.this, Utils.getThemedIcon(NowPlayingActivity.this, sign)));
+        }
+
         @Override
         public View newView(Context context, Cursor cursor, ViewGroup parent) {
             View v = super.newView(context, cursor, parent);
@@ -837,7 +843,7 @@ public class NowPlayingActivity extends ActionBarActivity implements
             // the row is inflated with the application context, which has no app theme
             ImageView handle = (ImageView) v.findViewById(R.id.drag_handle);
             if (handle != null) {
-                handle.setImageResource(Utils.getThemedIcon(NowPlayingActivity.this, R.attr.ic_reorder_handle));
+                show(handle, R.attr.ic_reorder_handle);
             }
             TypedValue tv = new TypedValue();
             if (getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
@@ -922,9 +928,9 @@ public class NowPlayingActivity extends ActionBarActivity implements
             // which is not really a playlist)
             if ( (cursor.getPosition() == id)) {
             	if (isPlaying) {
-            		iv2.setImageResource(Utils.getThemedIcon(NowPlayingActivity.this, R.attr.ic_av_play));
+            		show(iv2, R.attr.ic_av_play);
             	} else {
-            		iv2.setImageResource(Utils.getThemedIcon(NowPlayingActivity.this, R.attr.ic_av_pause));
+            		show(iv2, R.attr.ic_av_pause);
             	}
                 iv2.setVisibility(View.VISIBLE);
             } else {

@@ -351,19 +351,29 @@ public class QwertyPhoneTest extends PhoneStage {
     }
 
     private void plays(String what, final String path) throws Exception {
-        await(what, 20000, new Check() {
-            public boolean ok() throws Exception {
-                return service.isPlaying() && String.valueOf(service.getMediaUri()).endsWith(path) && service.position() > 200;
-            }
-        });
+        try {
+            await(what, 20000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.isPlaying() && String.valueOf(service.getMediaUri()).endsWith(path) && service.position() > 200;
+                }
+            });
+        } catch (AssertionError e) {
+            shot("qwerty_failed_" + what.replaceAll("[^A-Za-z0-9]+", "_"), 1);
+            throw new AssertionError(e.getMessage() + "; plays " + service.getMediaUri() + went());
+        }
     }
 
     private void playing(String what, final boolean plays) throws Exception {
-        await(what, 5000, new Check() {
-            public boolean ok() throws Exception {
-                return service.isPlaying() == plays;
-            }
-        });
+        try {
+            await(what, 5000, new Check() {
+                public boolean ok() throws Exception {
+                    return service.isPlaying() == plays;
+                }
+            });
+        } catch (AssertionError e) {
+            shot("qwerty_failed_" + what.replaceAll("[^A-Za-z0-9]+", "_"), 1);
+            throw new AssertionError(e.getMessage() + went());
+        }
     }
 
     /** A window of its own is open above the screen, or no longer. */
@@ -374,6 +384,57 @@ public class QwertyPhoneTest extends PhoneStage {
             }
         });
         SystemClock.sleep(400);
+    }
+
+    /** What had the keyboard one after the other, who gave it to the last one, and the keys that came to the window. */
+    private static final StringBuilder WENT = new StringBuilder();
+
+    private static void follow(final Activity in) throws Exception {
+        WENT.setLength(0);
+        final android.content.res.Configuration is = in.getResources().getConfiguration();
+        WENT.append("\n(keyboard ").append(is.keyboard).append(", hidden ").append(is.hardKeyboardHidden).append(')');
+        onMain(new Call() {
+            public void run() {
+                in.getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
+                    public void onGlobalFocusChanged(View before, View after) {
+                        StringBuilder who = new StringBuilder();
+                        StackTraceElement[] stack = new Throwable().getStackTrace();
+                        for (int i = 1; i < stack.length && i < 26; i++) who.append(" < ").append(stack[i].getMethodName());
+                        WENT.append("\n").append(name(before)).append(" -> ").append(name(after)).append(who);
+                    }
+                });
+                final android.view.Window.Callback real = in.getWindow().getCallback();
+                in.getWindow().setCallback((android.view.Window.Callback) java.lang.reflect.Proxy.newProxyInstance(
+                        QwertyPhoneTest.class.getClassLoader(), new Class<?>[] {android.view.Window.Callback.class}, new java.lang.reflect.InvocationHandler() {
+                            public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) throws Throwable {
+                                Object said;
+                                try {
+                                    said = method.invoke(real, args);
+                                } catch (java.lang.reflect.InvocationTargetException e) {
+                                    throw e.getCause();
+                                }
+                                if ("dispatchKeyEvent".equals(method.getName())) {
+                                    KeyEvent key = (KeyEvent) args[0];
+                                    WENT.append("\n").append(KeyEvent.keyCodeToString(key.getKeyCode())).append(key.getAction() == KeyEvent.ACTION_DOWN ? " down " : " up ").append(said);
+                                } else if ("onWindowFocusChanged".equals(method.getName())) {
+                                    WENT.append("\nthe window is in front: ").append(args[0]);
+                                }
+                                return said;
+                            }
+                        }));
+            }
+        });
+    }
+
+    /** What happened before something did not come. */
+    private static String went() {
+        Activity at = front();
+        return "\nin front: " + (at == null ? "nothing" : at.getClass().getSimpleName() + ", keyboard at " + name(at.getCurrentFocus())
+                + ", window in front: " + at.hasWindowFocus()) + WENT;
+    }
+
+    private static String name(View v) {
+        return v == null ? "nobody" : v.getClass().getSimpleName() + (v.getId() == View.NO_ID ? "" : " " + v.getResources().getResourceEntryName(v.getId()));
     }
 
     private static void touched() {
@@ -405,6 +466,7 @@ public class QwertyPhoneTest extends PhoneStage {
         });
         SystemClock.sleep(500);
         final int all = names(main).size();
+        follow(main);
 
         // the first key after the screen was touched counts
         key(KeyEvent.KEYCODE_SPACE);
@@ -482,6 +544,8 @@ public class QwertyPhoneTest extends PhoneStage {
             }
         });
         final Activity player = front();
+        final View play = player.findViewById(metro ? R.id.metro_np_play : R.id.play_pause_button);
+        if (!metro) follow(player); // (in Metro it is the same screen)
         touched();
         key(KeyEvent.KEYCODE_SPACE);
         playing(look + ": the space bar pauses in the player", false);
@@ -525,6 +589,8 @@ public class QwertyPhoneTest extends PhoneStage {
         shot("qwerty_keys_" + look + "_help", density);
         key(KeyEvent.KEYCODE_BACK);
         window(look + ": the help goes", player, false);
+        assertTrue(look + ": the keyboard went to " + name(player.getCurrentFocus()) + WENT,
+                player.getCurrentFocus() == play || KeyboardFocus.isAtRest(player));
         key(KeyEvent.KEYCODE_Z);
         window(look + ": Z is the sleep timer", player, true);
         shot("qwerty_keys_" + look + "_timer", density);
@@ -551,7 +617,7 @@ public class QwertyPhoneTest extends PhoneStage {
         touched();
         key(KeyEvent.KEYCODE_DPAD_DOWN);
         View play = player.findViewById(metro ? R.id.metro_np_play : R.id.play_pause_button);
-        assertEquals(look + ": the first arrow shows play", play, player.getCurrentFocus());
+        assertTrue(look + ": the first arrow shows play, and not " + name(player.getCurrentFocus()) + WENT, player.getCurrentFocus() == play);
         shot("qwerty_keys_" + look + "_arrows", density);
         key(KeyEvent.KEYCODE_ENTER);
         playing(look + ": Enter presses it", false);

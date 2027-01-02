@@ -2,8 +2,37 @@
 
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
+## 2027-01-03 Claude: 키보드(쿼티) 폰 (브랜치 `metro/player-20270102`)
+- 내용은 CHANGELOG의 2.26.x(2027-01-03). 사용자 요청(2027-01-02 23:56): "쿼티 스마트폰 기기 해상도 대응 및 물리 조작 지원도 추가하자. 전 테마 공통으로. 실기기가 없으니 스샷으로 보여줘." 실기기가 없어 에뮬레이터로만 확인함
+- 기기의 창 크기(dp, 시스템 막대까지). 밀도는 공개된 펌웨어의 설정에서 찾은 것이고, 못 찾은 둘은 추정임
+
+  | 기기 | 점 | dpi | dp | 근거 |
+  | --- | --- | --- | --- | --- |
+  | Unihertz Titan (Android 9, 10) | 1430x1438 | 480 | 477x479 | github.com/SolidEva/Unihertz-Titan-lineageos-microg |
+  | Unihertz Titan 2 (15, 16) | 1440x1440 | 480 | 480x480 | **추정** (Titan과 같다고 봄) |
+  | Unihertz Titan Pocket (11) | 716x720 | 220 | 521x524 | github.com/roge-rm/android_device_unihertz_titan_pocket |
+  | Unihertz Titan Slim (12) | 768x1280 | 320 | 384x640 | **추정** |
+  | Zinwa Q25 (13) | 720x720 | 193 | 597x597 | LineageOS/android_device_xelex_Q25. 280으로 쓰는 사람도 있음(411dp) |
+  | Zinwa P26 (14) | 1440x1440 | 416 | 554x554 | LineageOS/android_device_xelex_P26 |
+  | Minimal Phone MP01 (14, 전자잉크) | 600x800 | 180 | 533x711 | github.com/patrickjquinn/Marathon-Shell |
+
+- **화면은 기종이 아니라 창의 모양으로 고름.** 메트로가 아닌 재생 화면은 `layout/…_upright.xml`(표지 위, 이름 아래)과 `…_side.xml`(표지 왼쪽, 버튼 한 줄) 두 벌이고, 어느 것을 쓸지는 `values*/layouts.xml`의 별명이 정함. 정사각형에 가까운 창은 `notlong`으로 가려냄. 규칙은 `values/layouts.xml`의 설명에 있음
+- **폴더 이름에 `w…dp`와 `h…dp`를 같이 쓸 때 주의**: 안드로이드는 폭과 높이를 따로 비교하지 않고 **둘을 더한 값이 큰 쪽**을 고름(`ResTable_config::isBetterThan`). 처음에 `w460dp-notlong`(합 460)이 `w400dp-h440dp-notlong-port`(합 840)에 져서 배치가 바뀌지 않았음. `w460dp-h600dp`(1060)는 태블릿과 폴더블의 `w600dp-h480dp`(1080)보다 작아야 함
+- 메트로는 `MetroNowPlayingPlan`: 두 줄 버튼이 가장 작은 크기(42dp 아래)이면서 표지가 폭의 77%보다 작으면 한 줄로 놓음. `SQUARE`의 버튼은 46dp까지 조금 더 큼. 값은 `MetroNowPlayingPlanUnitTest#keyboardPhones`에 적어 둠
+- 가장 낮은 정사각형 창(Titan)의 목록 줄과 작은 재생기는 60dp: `values-w460dp-notlong/dimens.xml`, 되돌리는 것은 `values-w460dp-h490dp-notlong`과 `values-w600dp`
+- 키는 `keyboard/` 묶음에 있음
+  - `Shortcuts`: 키와 하는 일의 표. 안드로이드를 모르는 계산(`ShortcutsUnitTest`). 키를 바꾸면 `KeyboardHelp`의 표도 바꿀 것
+  - `StationFinder`: 친 글자로 방송국 찾기(그대로, 두벌식 자판의 키로, 초성으로, 주소로). `StationFinderUnitTest`. 메트로의 검색 상자도 이것을 씀. 가장 잘 맞는 것이 맨 위에 오고 Enter가 그것을 재생함
+  - `Keys`: 화면이 자기 부품보다 먼저 키를 듣는 바탕(`Activity.dispatchKeyEvent`). 내려갈 때 가져간 키는 올라올 때도 가져감. `Keys.Screen`은 `LoadingDialog`("주소를 여는 중" 창)가 키를 넘겨줄 화면
+  - `PlayerKeys`: 재생 화면(`MediaPlayerActivity`)과 메트로 now playing(`MetroPanorama`). 버튼이 있는 일은 그 버튼을 대신 누름
+  - `KeyboardFocus`: 모든 화면에 설치됨(`ServeStreamApp`). 키보드나 방향키가 있는 기기에서만 켜짐(`hasKeyboard()`, 검사에서는 `sForTest`). 지금 어디에 있는지 테두리를 그리고, 아무것도 선택되지 않았을 때 첫 키가 먹히지 않는 일을 막으려고 1점짜리 보기(`keyboard_rest`)가 초점을 가짐
+  - 목록의 키는 `UrlListFragment.onKey()`. 찾는 동안에는 목록의 순서를 끌어서 바꿀 수 없어야 함(끌면 보이는 것만의 순서가 저장됨)
+- 이 폰들의 키에서 오는 것: 숫자와 기호는 글자 키에 Alt(Titan 2는 W=1, C=8, Q=0)라서 `KeyEvent.getUnicodeChar()`로 읽음. 터치패드처럼 쓰는 자판(Titan, P26)은 화면을 끄는 것으로 오고, Q25의 트랙패드는 방향키나 마우스로 옴
+- 화면 자판(IME)은 찾기 칸에 초점이 있는 동안만 낌. 첫 글자는 IME를 거치지 않고 직접 적음: 한글 상태의 IME라면 "rㅏㄷ"처럼 되지만 `StationFinder`가 키로 바꿔 비교하므로 찾아짐
+- 검사: `only=QwertyPhoneTest`와 `hw_keyboard=true`(에뮬레이터에 키보드를 달고 화면 자판을 숨김). 없으면 에뮬레이터의 화면 자판이 올라와 목록을 가림. Android 14까지의 에뮬레이터는 카메라 구멍이 있으면 정사각형 화면에서 시스템이 오류를 내므로 1점 크게 함(`PhoneStage.screen`)
+
 ## 2027-01-02 Claude: 메트로 전체 화면 재생기, 실제 폰 네 대에서 나온 것 (브랜치 `metro/player-20270102`)
-- 내용은 CHANGELOG 2.26.2. 사용자가 2.26.0을 실제 폰 네 대에서 써 보고 캡처와 버그리포트를 줌. 고칠 것 네 가지는 사용자가 골랐음(전체 화면 재생기를 now playing처럼, 지운 알림 다시 띄우기, MP3 빨리 시작하기, 이 버전까지 GitHub 에뮬레이터 쓰기)
+- 내용은 CHANGELOG의 2.26.x(2027-01-03). 사용자가 2.26.0을 실제 폰 네 대에서 써 보고 캡처와 버그리포트를 줌. 고칠 것 네 가지는 사용자가 골랐음(전체 화면 재생기를 now playing처럼, 지운 알림 다시 띄우기, MP3 빨리 시작하기, 이 버전까지 GitHub 에뮬레이터 쓰기)
 - 사용자의 폰의 창 크기(dp, 시스템 막대까지): vivo X300 Ultra 411x905(1440x3168, 560dpi), 갤럭시 폴드8 접음 555x876(1248x1972, 360)과 펼침 821x1088(1848x2448), 갤럭시 탭S10 FE 960x1536(1440x2304, 240), 갤럭시 XCover5 384x789(720x1480, 300). 시안의 크기와 다르므로 배치를 바꾸면 이 창들을 볼 것: `MetroNowPlayingPlanUnitTest#recordings`와 `#player`, `MetroPageTest#everythingThatPlays…`(목록 `OWNERS`)
 - 전체 화면 재생기의 메트로 화면은 한 벌뿐임(`layout/activity_media_player_metro.xml`). `MetroNowPlayingLayout`이 now playing 화면과 재생기를 모두 놓음: 재생기에서 부르는 이름은 `IN_PLAYER`. 이름, 가수, "1 / 1"은 쪽(`MediaPlayerFragment`)이 아니라 `MediaPlayerActivity.sayWhatPlays()`가 씀. 쪽에는 표지만 있음. 큰 제목을 보일지만 창의 높이로 정함(`metro_player_header`: `values-h540dp-port`, 안드로이드 15부터는 `values-h580dp-port-v35`)
 - 이름의 크기는 200px로 잰 다음 나눠서 정하고, 그릴 때도 `SUBPIXEL_TEXT_FLAG`를 씀. 없으면 글자의 폭이 정수로 반올림되어 다크(가는 글자)와 라이트에서 크기가 달라짐

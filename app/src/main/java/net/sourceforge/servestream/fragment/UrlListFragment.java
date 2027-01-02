@@ -525,6 +525,7 @@ public class UrlListFragment extends ListFragment implements
 	}
 
 	private void showDialog(String tag) {
+		if (!isAdded()) return; // (the screen was closed while an address was being opened)
 		// DialogFragment.show() will take care of adding the fragment
 		// in a transaction.  We also want to remove any currently showing
 		// dialog, so make our own transaction and take care of that here.
@@ -548,6 +549,7 @@ public class UrlListFragment extends ListFragment implements
 	}
 
 	private void dismissDialog(String tag) {
+		if (!isAdded()) return; // (the screen was closed while an address was being opened)
 		FragmentTransaction ft = getChildFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getChildFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {
@@ -835,7 +837,12 @@ public class UrlListFragment extends ListFragment implements
 		mFindBar = view.findViewById(R.id.find_bar);
 		mFindText = (EditText) view.findViewById(R.id.find_text);
 		if (isMetro()) {
-			return; // (there the box is above the sections)
+			// (there the box is above the sections)
+			if (net.sourceforge.servestream.keyboard.KeyboardFocus.hasKeyboard(getActivity()) && findBox() != null) {
+				findBox().setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+				findBox().setOnEditorActionListener(mEnter);
+			}
+			return;
 		}
 		mQuery = "";
 		mFindBack.setEnabled(false);
@@ -847,19 +854,21 @@ public class UrlListFragment extends ListFragment implements
 				if (!s.toString().equals(mQuery)) setMetroQuery(s.toString());
 			}
 		});
-		// (Go on a keyboard of the screen)
-		mFindText.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-			public boolean onEditorAction(TextView v, int action, KeyEvent event) {
-				if (event == null) playFound();
-				return true;
-			}
-		});
+		mFindText.setOnEditorActionListener(mEnter);
 		view.findViewById(R.id.find_close).setOnClickListener(new View.OnClickListener() {
 			public void onClick(View v) {
 				find(false);
 			}
 		});
 	}
+
+	/** Enter that came by way of the keyboard app: some of them make an order of it (Go) and keep the key. */
+	private final TextView.OnEditorActionListener mEnter = new TextView.OnEditorActionListener() {
+		public boolean onEditorAction(TextView v, int action, KeyEvent event) {
+			if (event == null || (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)) playFound();
+			return true;
+		}
+	};
 
 	/** Where one types what to find. */
 	private EditText findBox() {

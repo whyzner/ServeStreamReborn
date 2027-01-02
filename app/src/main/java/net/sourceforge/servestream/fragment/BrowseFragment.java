@@ -294,6 +294,7 @@ public class BrowseFragment extends ListFragment implements
     
     @SuppressWarnings("unchecked")
 	private void handleMessage(Message message) {
+		if (!isAdded()) return; // (the screen was closed before the list was there)
 		mSwiperefresh.setRefreshing(false);
 
     	switch (message.what) {
@@ -438,6 +439,7 @@ public class BrowseFragment extends ListFragment implements
 	}
 	
 	private void showDialog(String tag) {
+		if (!isAdded()) return; // (the screen was closed while an address was being opened)
 		// DialogFragment.show() will take care of adding the fragment
 		// in a transaction.  We also want to remove any currently showing
 		// dialog, so make our own transaction and take care of that here.
@@ -459,6 +461,7 @@ public class BrowseFragment extends ListFragment implements
 	}
 
 	private void dismissDialog(String tag) {
+		if (!isAdded()) return; // (the screen was closed while an address was being opened)
 		FragmentTransaction ft = getChildFragmentManager().beginTransaction();
 		DialogFragment prev = (DialogFragment) getChildFragmentManager().findFragmentByTag(tag);
 		if (prev != null) {
