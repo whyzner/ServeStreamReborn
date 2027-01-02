@@ -358,7 +358,7 @@ public class TimeShiftTest {
         return new int[] {at[0] + v.getWidth() / 2, at[1] + v.getHeight() / 2};
     }
 
-    private static int colour(Activity screen, int attr) {
+    private static int colour(Context screen, int attr) {
         TypedValue v = new TypedValue();
         assertTrue(screen.getTheme().resolveAttribute(attr, v, true));
         return v.resourceId != 0 ? androidx.core.content.ContextCompat.getColor(screen, v.resourceId) : v.data;
@@ -458,7 +458,7 @@ public class TimeShiftTest {
                     }
                 });
                 awaitLimit(16000);
-                useBar(look + " panorama", main, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_remaining,
+                useBar(look + " panorama", main, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_live,
                         "shift_pano_" + look);
                 main.finish();
                 SystemClock.sleep(800);
@@ -476,7 +476,7 @@ public class TimeShiftTest {
         final TextView right = screen.findViewById(rightId);
         final String live = screen.getString(R.string.metro_live);
         final int accent = colour(screen, androidx.appcompat.R.attr.colorPrimary);
-        final int grey = colour(screen, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        final int grey = colour(bar.getContext(), com.google.android.material.R.attr.colorOnSurfaceVariant); // (the page has its own)
         final Check stands = new Check() {
             public boolean ok() {
                 return bar.isShown() && bar.getWidth() > 0 && bar.getProgress() == bar.getMax() && right.isShown()
@@ -513,12 +513,14 @@ public class TimeShiftTest {
         final android.widget.SeekBar bar = screen.findViewById(barId);
         final TextView right = screen.findViewById(rightId);
         final int accent = colour(screen, androidx.appcompat.R.attr.colorPrimary);
+        // (on the page the thumb is grey for everything that plays)
+        final int thumb = barId == R.id.metro_np_seek ? colour(bar.getContext(), com.google.android.material.R.attr.colorOnSurfaceVariant) : accent;
         open(station.address("/file.mp3"));
         try {
             await(look + ": the bar of a file", 15000, new Check() {
                 public boolean ok() {
                     return bar.isShown() && bar.isEnabled() && bar.getProgress() < bar.getMax()
-                            && bar.getThumbTintList().getDefaultColor() == accent
+                            && bar.getThumbTintList().getDefaultColor() == thumb
                             && right.getText().toString().matches(text) && right.getCurrentTextColor() != accent
                             && (right.getTypeface() == null || !right.getTypeface().isBold());
                 }
@@ -557,7 +559,7 @@ public class TimeShiftTest {
                             main.metroShow(1);
                         }
                     });
-                    lookAtBar(on + ", now playing", main, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_remaining, shot + "_pano");
+                    lookAtBar(on + ", now playing", main, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_live, shot + "_pano");
                     lookAtFile(on + ", now playing", main, R.id.metro_np_seek, R.id.metro_np_remaining, "-0:0\\d|-0:10");
                     play("/live.aac");
                     Activity player = show(MediaPlayerActivity.class);

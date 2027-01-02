@@ -1,177 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Metro panorama "now playing" (Windows Phone Xbox Music): song and station
-     above a left-aligned picture, shuffle / repeat / queue beside it, a thin
-     progress line (or LIVE for radio) and round outline buttons. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Metro panorama "now playing": the name of the station with LIVE, the picture with shuffle, repeat and
+     the queue right beside it, the time with its line, and the round outline buttons: previous station /
+     record / next station, previous / play / next. One page for upright and sideways, phones, foldables
+     and tablets, dark and light: MetroNowPlayingLayout puts everything where MetroNowPlayingPlan says, so
+     there are no sizes here. Its colours are its own (metroNowPlayingTheme): nothing but the line and LIVE
+     is blue, and nothing but what records is red. -->
+<net.sourceforge.servestream.widgets.MetroNowPlayingLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="12dp">
+    android:theme="?attr/metroNowPlayingTheme">
 
     <TextView
         android:id="@+id/metro_np_title"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-light"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/metro_np_live"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:singleLine="true"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="20sp" />
+        android:text="@string/metro_live"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="@dimen/metro_np_live"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/metro_np_by"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:singleLine="true"
         android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="15sp" />
+        android:textSize="@dimen/metro_np_by"
+        android:visibility="gone" />
 
-    <!-- picture with the shuffle / repeat / queue column right beside it, on
-         any width; the picture is as big as the space allows (no size cap, so a
-         tablet held upright is filled like a phone) -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1">
+    <!-- all of the picture, never cut off; what it leaves of the square has the colour of a panel -->
+    <ImageView
+        android:id="@+id/metro_np_art"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/metroPanel"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
 
-        <ImageView
-            android:id="@+id/metro_np_art"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="?attr/metroPanel"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintEnd_toStartOf="@id/metro_np_side"
-            app:layout_constraintHorizontal_bias="0"
-            app:layout_constraintHorizontal_chainStyle="packed"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0" />
+    <ImageButton
+        android:id="@+id/metro_np_shuffle"
+        style="@style/Widget.ServeStream.Metro.PlayerButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/shuffle_off_notif"
+        android:src="@drawable/ic_m3_shuffle" />
 
-        <LinearLayout
-            android:id="@+id/metro_np_side"
-            android:layout_width="56dp"
-            android:layout_height="0dp"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/metro_np_art"
-            app:layout_constraintTop_toTopOf="parent">
+    <ImageButton
+        android:id="@+id/metro_np_repeat"
+        style="@style/Widget.ServeStream.Metro.PlayerButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/repeat_off_notif"
+        android:src="@drawable/ic_m3_repeat" />
 
-            <ImageButton
-                android:id="@+id/metro_np_shuffle"
-                style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:src="@drawable/ic_m3_shuffle" />
+    <ImageButton
+        android:id="@+id/metro_np_queue"
+        style="@style/Widget.ServeStream.Metro.PlayerButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/now_playing_label"
+        android:src="@drawable/ic_m3_queue_music" />
 
-            <ImageButton
-                android:id="@+id/metro_np_repeat"
-                style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:src="@drawable/ic_m3_repeat" />
+    <!-- the line is as wide as the numbers at its ends leave it (MetroNowPlayingPlan.LINE_ENDS: 12dp for the thumb) -->
+    <SeekBar
+        android:id="@+id/metro_np_seek"
+        style="@style/Widget.ServeStream.Metro.SeekBar.NowPlaying"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:max="1000"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:visibility="invisible" />
 
-            <ImageButton
-                android:id="@+id/metro_np_queue"
-                style="@style/Widget.ServeStream.Metro.PlayerButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/now_playing_label"
-                android:src="@drawable/ic_m3_queue_music" />
-        </LinearLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    <TextView
+        android:id="@+id/metro_np_elapsed"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="@dimen/metro_np_number" />
 
-    <LinearLayout
-        android:id="@+id/metro_np_time_row"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingEnd="8dp">
+    <!-- REC 0:12 -->
+    <TextView
+        android:id="@+id/record_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:importantForAccessibility="no"
+        android:singleLine="true"
+        android:textColor="?attr/metroRecordColor"
+        android:textSize="@dimen/metro_np_number"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/metro_np_elapsed"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="40dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="13sp" />
-
-        <SeekBar
-            android:id="@+id/metro_np_seek"
-            style="@style/Widget.ServeStream.Metro.SeekBar"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="1000" />
-
-        <TextView
-            android:id="@+id/metro_np_remaining"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:minWidth="44dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="13sp" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/metro_np_remaining"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:singleLine="true"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="@dimen/metro_np_number"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/metro_np_queue_pos"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
+        android:gravity="end"
+        android:singleLine="true"
         android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="13sp" />
+        android:textSize="@dimen/metro_np_number" />
 
-    <LinearLayout
+    <!-- these three keep their places until the player has said what there is for them to do (PlayerExtras) -->
+    <ImageButton
+        android:id="@+id/prev_station_button"
+        style="@style/Widget.ServeStream.Metro.NowPlayingButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:contentDescription="@string/station_previous"
+        android:src="?attr/ic_station_prev"
+        android:visibility="invisible" />
 
-        <ImageButton
-            android:id="@+id/metro_np_prev"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/metro_circle_outline"
-            android:contentDescription="@string/previous_action_title"
-            android:padding="15dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_m3_skip_previous"
-            app:tint="?attr/colorOnSurface" />
+    <ImageButton
+        android:id="@+id/record_button"
+        style="@style/Widget.ServeStream.Metro.NowPlayingButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/record_start"
+        android:src="?attr/ic_record"
+        android:visibility="invisible" />
 
-        <ImageButton
-            android:id="@+id/metro_np_play"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:layout_marginStart="28dp"
-            android:layout_marginEnd="28dp"
-            android:background="@drawable/metro_circle_outline"
-            android:contentDescription="@string/play"
-            android:padding="18dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/metro_play_line" />
+    <ImageButton
+        android:id="@+id/next_station_button"
+        style="@style/Widget.ServeStream.Metro.NowPlayingButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/station_next"
+        android:src="?attr/ic_station_next"
+        android:visibility="invisible" />
 
-        <ImageButton
-            android:id="@+id/metro_np_next"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/metro_circle_outline"
-            android:contentDescription="@string/next_action_title"
-            android:padding="15dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_m3_skip_next"
-            app:tint="?attr/colorOnSurface" />
-    </LinearLayout>
-</LinearLayout>
+    <ImageButton
+        android:id="@+id/metro_np_prev"
+        style="@style/Widget.ServeStream.Metro.NowPlayingButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/previous_action_title"
+        android:src="@drawable/ic_m3_skip_previous"
+        app:tint="?attr/colorOnSurface" />
+
+    <ImageButton
+        android:id="@+id/metro_np_play"
+        style="@style/Widget.ServeStream.Metro.NowPlayingButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/play"
+        android:src="@drawable/metro_play_line" />
+
+    <ImageButton
+        android:id="@+id/metro_np_next"
+        style="@style/Widget.ServeStream.Metro.NowPlayingButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/next_action_title"
+        android:src="@drawable/ic_m3_skip_next"
+        app:tint="?attr/colorOnSurface" />
+</net.sourceforge.servestream.widgets.MetroNowPlayingLayout>

@@ -27,6 +27,14 @@
     <color name="metro_light_line">#DDDDDD</color>
     <color name="metro_light_selected">#DCEAFB</color>
 
+    <!-- "now playing": ink, what is said beside it, and recording. The rest are the colours above -->
+    <color name="metro_np_ink_light">#121212</color>
+    <color name="metro_np_ink_dark">#FFFFFF</color>
+    <color name="metro_np_text2_light">#616161</color>
+    <color name="metro_np_text2_dark">#BBBBBB</color>
+    <color name="metro_np_record_light">#DC3422</color>
+    <color name="metro_np_record_dark">#FF6659</color>
+
     <style name="TextAppearance.ServeStream.Metro.Title" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:fontFamily">sans-serif-light</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -95,6 +103,11 @@
         <item name="android:splitTrack">false</item>
     </style>
 
+    <!-- "now playing": the thumb is as grey as the numbers, whether or not it can be moved -->
+    <style name="Widget.ServeStream.Metro.SeekBar.NowPlaying">
+        <item name="android:thumbTint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
     <style name="Widget.ServeStream.Metro.PlayerButton" parent="Widget.ServeStream.IconButton">
         <item name="android:tint">?attr/colorOnSurface</item>
     </style>
@@ -102,6 +115,35 @@
     <!-- station / record buttons: round outline; not tinted, the record sign stays red -->
     <style name="Widget.ServeStream.Metro.ExtraButton" parent="Widget.ServeStream.IconButton">
         <item name="android:background">@drawable/metro_circle_outline</item>
+    </style>
+
+    <!-- "now playing": the same button; the page draws its outline as large as there is room -->
+    <style name="Widget.ServeStream.Metro.NowPlayingButton" parent="Widget.ServeStream.Metro.ExtraButton">
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <!-- The colours of "now playing", in every state of its buttons: pressed, focused, switched on. No blue
+         but the line of the progress and LIVE (colorPrimary), no red but what records. -->
+    <style name="ThemeOverlay.ServeStream.MetroDark.NowPlaying" parent="">
+        <item name="colorOnSurface">@color/metro_np_ink_dark</item>
+        <item name="colorOnSurfaceVariant">@color/metro_np_text2_dark</item>
+        <item name="colorControlNormal">@color/metro_np_ink_dark</item>
+        <item name="colorControlActivated">@color/metro_np_ink_dark</item>
+        <item name="colorControlHighlight">#33FFFFFF</item>
+        <item name="metroRecordColor">@color/metro_np_record_dark</item>
+        <item name="ic_record">@drawable/record_metro_page</item>
+        <item name="ic_record_stop">@drawable/record_stop_metro_page</item>
+    </style>
+
+    <style name="ThemeOverlay.ServeStream.MetroLight.NowPlaying" parent="">
+        <item name="colorOnSurface">@color/metro_np_ink_light</item>
+        <item name="colorOnSurfaceVariant">@color/metro_np_text2_light</item>
+        <item name="colorControlNormal">@color/metro_np_ink_light</item>
+        <item name="colorControlActivated">@color/metro_np_ink_light</item>
+        <item name="colorControlHighlight">#1F121212</item>
+        <item name="metroRecordColor">@color/metro_np_record_light</item>
+        <item name="ic_record">@drawable/record_metro_page</item>
+        <item name="ic_record_stop">@drawable/record_stop_metro_page</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.MetroDark" parent="ThemeOverlay.ServeStream.MetroBase">
@@ -126,6 +168,7 @@
         <item name="android:textColorSecondary">@color/metro_dark_text2</item>
         <item name="nav_drawer_background">@color/metro_dark_bg</item>
         <item name="metroPanel">@color/metro_dark_panel</item>
+        <item name="metroNowPlayingTheme">@style/ThemeOverlay.ServeStream.MetroDark.NowPlaying</item>
         <item name="metroSelectedRow">@color/metro_dark_selected</item>
         <item name="playerBackground">@color/metro_dark_bg</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.MetroDark.Dialog</item>
@@ -155,6 +198,7 @@
         <item name="android:textColorSecondary">@color/metro_light_text2</item>
         <item name="nav_drawer_background">@color/metro_light_bg</item>
         <item name="metroPanel">@color/metro_light_panel</item>
+        <item name="metroNowPlayingTheme">@style/ThemeOverlay.ServeStream.MetroLight.NowPlaying</item>
         <item name="metroSelectedRow">@color/metro_light_selected</item>
         <item name="playerBackground">@color/metro_light_bg</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.ServeStream.MetroLight.Dialog</item>

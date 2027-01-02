@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Metro "now playing": "repeat this one" is on. Said by a frame and a bolder sign, not by a colour -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32"
+    android:tint="?attr/colorOnSurface">
+    <path
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2"
+        android:strokeLineJoin="miter"
+        android:pathData="M1,1H31V31H1z" />
+    <group
+        android:translateX="4"
+        android:translateY="4">
+        <path
+            android:fillColor="@android:color/white"
+            android:strokeColor="@android:color/white"
+            android:strokeWidth="1"
+            android:strokeLineJoin="miter"
+            android:pathData="M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2v4z" />
+        <!-- the "1" of "repeat this one" -->
+        <path
+            android:fillColor="@android:color/white"
+            android:strokeColor="@android:color/white"
+            android:strokeWidth="0.4"
+            android:pathData="M13,15V9h-1l-2,1v1h1.5v4H13z" />
+    </group>
+</vector>

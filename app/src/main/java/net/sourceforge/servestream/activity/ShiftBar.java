@@ -45,6 +45,9 @@ import net.sourceforge.servestream.utils.MusicUtils;
  * The player and the now playing page of Metro share it. For everything else that plays they draw
  * the bar as they always did. Only Metro shows a broadcast like this even when it is not kept, with
  * a bar that cannot be moved: see showLive().
+ *
+ * In the player LIVE takes the place of the length of a file, at the end of the bar. The page has a place
+ * for LIVE alone, next to the name of the station: there it is gone while a file plays.
  */
 public final class ShiftBar implements View.OnClickListener, View.OnLayoutChangeListener, View.OnTouchListener {
     /** The phone and the network make up for that much, which nobody hears. */
@@ -59,6 +62,7 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     private final int mAccent;
     private final int mGrey;
     private final boolean mMetro = AppearanceSettings.isMetro();
+    private final boolean mOwnPlace; // the text at the right is there for LIVE and nothing else
     private boolean mFixed; // Metro: the bar stays where it is
 
     private IMediaPlaybackService mService;
@@ -78,6 +82,12 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     private TouchDelegate mAround;
 
     public ShiftBar(SeekBar bar, TextView left, TextView right) {
+        this(bar, left, right, false);
+    }
+
+    /** @param ownPlace the third text is LIVE, wherever it stands, and says nothing else */
+    public ShiftBar(SeekBar bar, TextView left, TextView right, boolean ownPlace) {
+        mOwnPlace = ownPlace;
         mBar = bar;
         mLeft = left;
         mRight = right;
@@ -96,7 +106,7 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
     /**
      * Whether there is somewhere to go. In the other looks a bar that cannot be moved is switched off,
      * and Android draws an empty line then. In Metro the line stays full up to LIVE; only its thumb is
-     * grey, and it does not follow a finger, a key or a screen reader.
+     * grey (on the page it always is), and it does not follow a finger, a key or a screen reader.
      */
     private void setMovable(boolean movable) {
         if (!mMetro) {
@@ -105,7 +115,7 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
         }
         if (mFixed == movable) {
             mFixed = !movable;
-            mBar.setThumbTintList(ColorStateList.valueOf(mFixed ? mGrey : mAccent));
+            if (!mOwnPlace) mBar.setThumbTintList(ColorStateList.valueOf(mFixed ? mGrey : mAccent));
             mBar.setOnTouchListener(mFixed ? this : null);
             mBar.setFocusable(movable);
             mBar.setAccessibilityDelegate(mFixed ? FIXED : null);
@@ -247,9 +257,17 @@ public final class ShiftBar implements View.OnClickListener, View.OnLayoutChange
                 mColour = mRight.getTextColors();
                 mFace = mRight.getTypeface();
                 mRight.setText(R.string.metro_live);
-                mRight.setTypeface(mFace, Typeface.BOLD);
+                if (mOwnPlace) {
+                    mRight.setVisibility(View.VISIBLE);
+                } else {
+                    mRight.setTypeface(mFace, Typeface.BOLD);
+                }
                 mLit = true;
                 light();
+            } else if (mOwnPlace) {
+                mRight.setVisibility(View.GONE);
+                mRight.setContentDescription(null);
+                mRight.setTextColor(mColour);
             } else {
                 if (net.sourceforge.servestream.utils.Eink.isOn()) {
                     mRight.setBackground(null);

@@ -57,8 +57,8 @@ import net.sourceforge.servestream.utils.Utils;
  * saved stations; the record button shows while a broadcast from the network
  * plays (or is being recorded). The row is not there when neither applies.
  *
- * Used by the player screen and by the Metro "now playing" page, which put it
- * into their own layouts.
+ * The player screens get the row put into their layouts. The "now playing" page of Metro has these
+ * buttons among its own and finds the places for them itself.
  */
 public final class PlayerExtras {
     private static final String TAG = "PlayerExtras";
@@ -74,6 +74,7 @@ public final class PlayerExtras {
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private View mRow;
     private View[] mJoined; // our buttons in the row of previous / play / next, instead of a row of their own
+    private boolean mOnPage; // the buttons belong to the page, there is no row
     private ImageButton mPrevious;
     private ImageButton mNext;
     private ImageButton mRecord;
@@ -156,6 +157,30 @@ public final class PlayerExtras {
                 labelAfter(time);
             }
         }
+        listen();
+    }
+
+    /**
+     * For a page with these buttons in its own layout. What nobody can use is invisible, and all of them
+     * are gone while there is nothing for any of them to do; until the player has said so they stay as
+     * they are.
+     *
+     * @param label where "REC 0:12" stands while a recording runs
+     */
+    public PlayerExtras(Activity activity, ImageButton previous, ImageButton record, ImageButton next, TextView label) {
+        mActivity = activity;
+        mOnPage = true;
+        mRow = record;
+        mPrevious = previous;
+        mNext = next;
+        mRecord = record;
+        mRecordGroup = record;
+        mRecordLabel = label;
+        mMetroLabel = true;
+        listen();
+    }
+
+    private void listen() {
         mPrevious.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -364,6 +389,9 @@ public final class PlayerExtras {
         boolean recording = false;
         long start = 0;
         IMediaPlaybackService service = mService;
+        if (service == null && mOnPage) {
+            return; // (the page is not to change its shape twice each time it opens)
+        }
         if (service != null) {
             try {
                 stations = service.canSwitchStation();
@@ -376,12 +404,15 @@ public final class PlayerExtras {
         }
         mRecording = recording;
         mRecordingStart = start;
-        mPrevious.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
-        mNext.setVisibility(stations ? View.VISIBLE : View.INVISIBLE);
-        mRecordGroup.setVisibility(record ? View.VISIBLE : View.INVISIBLE);
-        mRecordLabel.setVisibility((mMetroLabel ? recording : record) ? View.VISIBLE : View.GONE);
         int row = stations || record ? View.VISIBLE : View.GONE;
-        if (mJoined == null) {
+        int hidden = mOnPage && row == View.GONE ? View.GONE : View.INVISIBLE;
+        mPrevious.setVisibility(stations ? View.VISIBLE : hidden);
+        mNext.setVisibility(stations ? View.VISIBLE : hidden);
+        mRecordGroup.setVisibility(record ? View.VISIBLE : hidden);
+        mRecordLabel.setVisibility((mMetroLabel ? recording : record) ? View.VISIBLE : View.GONE);
+        if (mOnPage) {
+            // (no row)
+        } else if (mJoined == null) {
             mRow.setVisibility(row);
         } else if (row == View.GONE) {
             mRecordGroup.setVisibility(row); // (else it keeps its place in the row)
@@ -420,7 +451,7 @@ public final class PlayerExtras {
         }
         mRecordLabel.setText(text);
         // each look has its own record and stop signs
-        int icon = Utils.getThemedIcon(mActivity, mRecording ? R.attr.ic_record_stop : R.attr.ic_record);
+        int icon = Utils.getThemedIcon(mRecord.getContext(), mRecording ? R.attr.ic_record_stop : R.attr.ic_record);
         if (icon != mRecordIcon) {
             mRecordIcon = icon;
             mRecord.setImageResource(icon);

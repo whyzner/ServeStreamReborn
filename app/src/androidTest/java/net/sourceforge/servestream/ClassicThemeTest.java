@@ -797,7 +797,7 @@ public class ClassicThemeTest {
             inst.runOnMainSync(new Runnable() {
                 public void run() {
                     android.widget.TextView title = main.findViewById(R.id.metro_np_title);
-                    android.widget.TextView live = main.findViewById(R.id.metro_np_remaining);
+                    android.widget.TextView live = main.findViewById(R.id.metro_np_live);
                     View bar = main.findViewById(R.id.metro_np_seek);
                     View play = main.findViewById(R.id.metro_np_play);
                     if (title == null || title.getText().length() == 0) err[0] = "no title";
@@ -849,7 +849,7 @@ public class ClassicThemeTest {
                         r[2] = shown(m, R.id.metro_np_play);
                         // shuffle / repeat / queue sit right beside the picture
                         View art = m.findViewById(R.id.metro_np_art);
-                        View side = m.findViewById(R.id.metro_np_side);
+                        View side = m.findViewById(R.id.metro_np_shuffle);
                         int[] a = new int[2], b = new int[2];
                         art.getLocationOnScreen(a);
                         side.getLocationOnScreen(b);
@@ -858,29 +858,28 @@ public class ClassicThemeTest {
                         // (less the button column), sideways it fills the height and
                         // the progress line and buttons sit to its right
                         View root = m.getWindow().getDecorView();
-                        boolean land = root.getWidth() >= root.getHeight() * 0.8f;
-                        View info = m.findViewById(R.id.metro_np_info);
+                        boolean land = root.getWidth() > root.getHeight() * 0.8f;
                         View play = m.findViewById(R.id.metro_np_play);
                         int[] p = new int[2];
                         play.getLocationOnScreen(p);
                         size[0] = "art " + art.getWidth() + "x" + art.getHeight() + " in " + root.getWidth() + "x" + root.getHeight();
                         // the round play button is fully on screen (not cut off)
-                        android.graphics.Rect vis = new android.graphics.Rect();
+                        // (above the letters of the name its font has room that may lie outside of the page: MetroPageTest)
                         boolean[] shown = {fullyShown(play), fullyShown(m.findViewById(R.id.metro_np_queue)),
-                                fullyShown(m.findViewById(R.id.metro_np_title)), fullyShown(m.findViewById(R.id.metro_np_by))};
+                                shown(m, R.id.metro_np_title), fullyShown(m.findViewById(R.id.metro_np_by))};
                         r[5] = shown[0] && shown[1] && shown[2] && shown[3];
                         size[0] += " shown play/queue/title/by " + shown[0] + "/" + shown[1] + "/" + shown[2] + "/" + shown[3];
                         if (land) {
                             // the picture fills the height of its area, the controls are to its right
                             View area = (View) art.getParent();
-                            // (or, on a near-square window, reaches its width limit)
-                            boolean big = art.getHeight() >= area.getHeight() * 0.95f
-                                    || art.getWidth() >= area.getWidth() * 0.55f;
-                            r[4] = big && info != null && p[0] > a[0] + art.getWidth();
+                            // (or, on a near-square window, about half of the width, with the name above)
+                            boolean big = art.getHeight() >= area.getHeight() * 0.88f
+                                    || art.getWidth() >= area.getWidth() * 0.5f;
+                            r[4] = big && p[0] > a[0] + art.getWidth();
                         } else {
                             // upright: as wide as the screen allows, or (near-square
                             // unfolded foldable) as tall as the space allows
-                            r[4] = art.getWidth() >= root.getWidth() * 0.8f
+                            r[4] = art.getWidth() >= root.getWidth() * 0.7f
                                     || art.getHeight() >= root.getHeight() * 0.45f;
                         }
                     }

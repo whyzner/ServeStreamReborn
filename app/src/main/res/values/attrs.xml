@@ -69,6 +69,9 @@
     <!-- Metro: panel colour (boxes, inactive tiles) and the selected list row -->
     <attr name="metroPanel" format="color" />
     <attr name="metroSelectedRow" format="color" />
+    <!-- Metro "now playing": the colours of the page, and the red of what records on it -->
+    <attr name="metroNowPlayingTheme" format="reference" />
+    <attr name="metroRecordColor" format="color" />
     <!-- settings screen: box behind the theme / language choice -->
     <attr name="settingsDropdownBackground" format="reference" />
     <!-- repeat / shuffle buttons when on, list drag handle, play queue icon (ServeStream

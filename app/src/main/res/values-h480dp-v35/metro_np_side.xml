@@ -2,21 +2,15 @@
 <!-- The same as values/metro_np_side.xml, for a low window. From Android 15 on the height counts the
      bars of the system, too: 480dp are less than before (see MetroWindow). -->
 <resources>
-    <dimen name="metro_np_side_title">20sp</dimen>
-    <dimen name="metro_np_side_by">14sp</dimen>
-    <integer name="metro_np_side_title_lines">1</integer>
-    <dimen name="metro_np_side_gap_time">0dp</dimen>
-    <dimen name="metro_np_side_gap_buttons">6dp</dimen>
-    <dimen name="metro_np_side_time_row">28dp</dimen>
-    <dimen name="metro_np_side_skip">38dp</dimen>
-    <dimen name="metro_np_side_play">44dp</dimen>
-    <dimen name="metro_np_side_skip_pad">10dp</dimen>
-    <dimen name="metro_np_side_play_pad">12dp</dimen>
+    <!-- "now playing": LIVE, the numbers at the line, and the line below the name (the name itself is as
+         large as it can be: MetroNowPlayingPlan) -->
+    <dimen name="metro_np_live">14sp</dimen>
+    <dimen name="metro_np_number">13sp</dimen>
+    <dimen name="metro_np_by">14sp</dimen>
     <!-- panorama header (big "ServeStream" title and the section titles row) -->
     <dimen name="metro_header_title">30sp</dimen>
     <dimen name="metro_header_pivot">20sp</dimen>
     <dimen name="metro_header_pivot_min_height">40dp</dimen>
-    <dimen name="metro_np_side_icon">36dp</dimen>
     <!-- the bar with the round buttons at the bottom of every section -->
     <dimen name="metro_appbar_height">52dp</dimen>
 </resources>

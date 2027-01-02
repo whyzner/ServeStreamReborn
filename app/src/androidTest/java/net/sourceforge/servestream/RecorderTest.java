@@ -1048,9 +1048,16 @@ public class RecorderTest {
             float dp = main.getResources().getDisplayMetrics().density;
             android.view.View all = main.getWindow().getDecorView(), art = main.findViewById(R.id.metro_np_art);
             String is = window(on, main, art);
-            whole(is, all, R.id.metro_np_title, R.id.metro_np_art, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_remaining,
+            whole(is, all, R.id.metro_np_live, R.id.metro_np_art, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_queue_pos,
                     R.id.prev_station_button, R.id.record_button, R.id.next_station_button, R.id.metro_np_prev, R.id.metro_np_play,
-                    R.id.metro_np_next, R.id.metro_np_shuffle, R.id.metro_np_repeat);
+                    R.id.metro_np_next, R.id.metro_np_shuffle, R.id.metro_np_repeat, R.id.metro_np_queue);
+            // (above the letters of the name its font has room that may lie outside of the page)
+            android.widget.TextView name = main.findViewById(R.id.metro_np_title);
+            android.graphics.Rect seen = new android.graphics.Rect();
+            assertTrue(is + ": the name is not there", name.isShown() && name.getGlobalVisibleRect(seen) && seen.width() == name.getWidth());
+            assertTrue(is + ": of the name one sees " + seen.toShortString(),
+                    seen.height() >= name.getHeight() - Math.max(0, name.getBaseline() - 0.8f * name.getTextSize()) - 1);
+            assertTrue(is + ": letters of " + name.getTextSize() / dp + " dp", name.getTextSize() >= 20 * dp - 1);
             assertEquals(is + ": the picture is no square", art.getWidth(), art.getHeight(), 2);
             assertTrue(is + ": a picture of " + art.getHeight() / dp + " dp", art.getHeight() >= 40 * dp);
         } finally {
