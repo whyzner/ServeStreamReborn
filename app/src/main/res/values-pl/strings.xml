@@ -361,4 +361,15 @@
     <string name="shift_keep_how_vivo">Na następnym ekranie otwórz „Bateria”, a potem na samym dole kontrolę zużycia energii w tle, i wybierz opcję, która na nie zezwala. Audycja będzie wtedy nadal odbierana.</string>
     <string name="shift_keep_done">Audycja jest teraz odbierana także przy wyłączonym ekranie.</string>
     <string name="shift_keep_not_done">Jeszcze nie zezwolono. Przy wyłączonym ekranie może brakować tego, co nadano podczas wstrzymania.</string>
+    <string name="keyboard_title">Skróty klawiszowe</string>
+    <string name="keyboard_find">Szukaj stacji po nazwie</string>
+    <string name="keyboard_play_found">Odtwórz pierwszą znalezioną stację</string>
+    <string name="keyboard_number">Odtwórz stację 1–10 z listy</string>
+    <string name="keyboard_digits">Jeśli cyfry są na klawiszach z literami, przytrzymaj Alt: lista pokaże wtedy numery.</string>
+    <string name="keyboard_play_pause">Odtwarzaj / Pauza</string>
+    <string name="keyboard_menu">Opcje zaznaczonej stacji</string>
+    <string name="keyboard_record">Nagraj / Zatrzymaj nagrywanie</string>
+    <string name="keyboard_steps">10 sekund wstecz / naprzód</string>
+    <string name="keyboard_shuffle_repeat">Odtwarzanie losowe / Powtarzaj</string>
+    <string name="keyboard_help">Pokaż te skróty</string>
 </resources>

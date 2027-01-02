@@ -1,12 +1,14 @@
 package net.sourceforge.servestream.activity;
 
 import android.content.Intent;
+import android.graphics.Rect;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -15,6 +17,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
@@ -27,6 +30,9 @@ import net.sourceforge.servestream.fragment.BrowseFragment;
 import net.sourceforge.servestream.fragment.MetroNowPlayingFragment;
 import net.sourceforge.servestream.fragment.MetroRowsFragment;
 import net.sourceforge.servestream.fragment.UrlListFragment;
+import net.sourceforge.servestream.keyboard.KeyboardFocus;
+import net.sourceforge.servestream.keyboard.PlayerKeys;
+import net.sourceforge.servestream.service.IMediaPlaybackService;
 import net.sourceforge.servestream.utils.MetroSwipe;
 import net.sourceforge.servestream.utils.MetroWindow;
 import net.sourceforge.servestream.utils.MusicUtils;
@@ -71,6 +77,19 @@ class MetroPanorama {
 
     MetroPanorama(MainActivity activity, Bundle saved, String targetUri) {
         mActivity = activity;
+        mPlayerKeys = new PlayerKeys(activity, new PlayerKeys.Screen() {
+            public IMediaPlaybackService service() {
+                return MusicUtils.sService;
+            }
+
+            public void showSleepTimer() {
+                mActivity.showSleepTimer();
+            }
+
+            public void changed() {
+                // (the page looks for itself twice a second)
+            }
+        });
         mFm = activity.getSupportFragmentManager();
         MetroWindow window = new MetroWindow(activity.getResources().getConfiguration());
         activity.findViewById(R.id.metro_title).setVisibility(window.bigTitle() ? View.VISIBLE : View.GONE);
@@ -109,6 +128,7 @@ class MetroPanorama {
             mSection = saved.getInt(STATE_SECTION, STATIONS);
             mSearching = saved.getBoolean(STATE_SEARCH, false);
         }
+        mActivity.findViewById(R.id.metro_pivot_scroll).setFocusable(false); // (the names in it are)
         buildTitles();
         setUpSearch();
         show(mSection, 0);
@@ -149,6 +169,7 @@ class MetroPanorama {
             mPending = () -> show(s, 0);
             return;
         }
+        boolean other = section != mSection;
         mSection = section;
         sShown = section;
         View dual = mActivity.findViewById(R.id.metro_dual);
@@ -203,6 +224,15 @@ class MetroPanorama {
         highlightTitle();
         buildAppBar();
         mActivity.refreshBackCallback();
+        final View decor = mActivity.getWindow().getDecorView();
+        if (other && !mSearching && !decor.isInTouchMode() && KeyboardFocus.hasKeyboard(mActivity)) {
+            // who came here with the keys goes on in this section, and not in the row of their names
+            decor.post(new Runnable() {
+                public void run() {
+                    KeyboardFocus.begin(mActivity);
+                }
+            });
+        }
     }
 
     /** A restrained horizontal slide, as panorama sections move. */
@@ -331,6 +361,15 @@ class MetroPanorama {
     }
 
     void search(boolean on) {
+        find(on);
+        if (on) {
+            ((InputMethodManager) mActivity.getSystemService(MainActivity.INPUT_METHOD_SERVICE))
+                    .showSoftInput(mActivity.findViewById(R.id.metro_search), InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    /** The search box, without the keyboard of the screen: for what is typed on a real one. */
+    void find(boolean on) {
         mSearching = on;
         EditText box = mActivity.findViewById(R.id.metro_search);
         if (!on) {
@@ -341,12 +380,10 @@ class MetroPanorama {
         } else {
             show(mSection, 0);
         }
-        InputMethodManager imm = (InputMethodManager) mActivity.getSystemService(MainActivity.INPUT_METHOD_SERVICE);
         if (on) {
             box.requestFocus();
-            imm.showSoftInput(box, InputMethodManager.SHOW_IMPLICIT);
         } else {
-            imm.hideSoftInputFromWindow(box.getWindowToken(), 0);
+            ((InputMethodManager) mActivity.getSystemService(MainActivity.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(box.getWindowToken(), 0);
         }
     }
 
@@ -462,6 +499,52 @@ class MetroPanorama {
         } else {
             show(STATIONS, -1);
         }
+    }
+
+    // ---- a keyboard ----
+
+    private final PlayerKeys mPlayerKeys;
+
+    /** Every key is asked for here before the views hear of it. */
+    boolean onKey(KeyEvent event) {
+        Fragment list = mFm.findFragmentByTag(STATIONS_TAG);
+        if (mSection == STATIONS && list instanceof UrlListFragment && ((UrlListFragment) list).onKey(event)) {
+            return true;
+        }
+        if (mSection == NOW_PLAYING && mPlayerKeys.onKey(event)) {
+            return true;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            return false;
+        }
+        LinearLayout bar = mActivity.findViewById(R.id.metro_appbar);
+        if (event.getKeyCode() == KeyEvent.KEYCODE_MENU && event.getRepeatCount() == 0 && bar.getChildCount() > 0) {
+            more(bar.getChildAt(bar.getChildCount() - 1));
+            return true;
+        }
+        return sideways(event.getKeyCode());
+    }
+
+    /** An arrow that has nowhere to go in this section goes on to the next one, as a finger does. */
+    private boolean sideways(int key) {
+        if (key != KeyEvent.KEYCODE_DPAD_LEFT && key != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            return false;
+        }
+        View focus = mActivity.getCurrentFocus();
+        if (focus instanceof EditText || focus instanceof SeekBar) {
+            return false; // (it moves something there)
+        }
+        if (!KeyboardFocus.isAtRest(mActivity)) {
+            View next = focus.focusSearch(key == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : View.FOCUS_RIGHT);
+            Rect from = new Rect(), to = new Rect();
+            // (Android would also go to something far above it)
+            if (next != null && next != focus && focus.getGlobalVisibleRect(from) && next.getGlobalVisibleRect(to)
+                    && from.top < to.bottom && to.top < from.bottom) {
+                return false;
+            }
+        }
+        step(key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+        return true;
     }
 
     void onTouch(MotionEvent ev) {

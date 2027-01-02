@@ -336,4 +336,15 @@
     <string name="shift_keep_how_vivo">Sur l\'écran suivant, touchez « Batterie », puis tout en bas le contrôle de la consommation d\'énergie en arrière-plan, et choisissez l\'option qui l\'autorise. L\'émission sera alors toujours reçue.</string>
     <string name="shift_keep_done">L\'émission est désormais reçue même écran éteint.</string>
     <string name="shift_keep_not_done">Pas encore autorisé. Écran éteint, ce qui est diffusé pendant la pause peut manquer.</string>
+    <string name="keyboard_title">Raccourcis clavier</string>
+    <string name="keyboard_find">Chercher une station par son nom</string>
+    <string name="keyboard_play_found">Lire la première station trouvée</string>
+    <string name="keyboard_number">Lire la station 1 à 10 de la liste</string>
+    <string name="keyboard_digits">Si les chiffres partagent les touches des lettres, maintenez Alt : la liste affiche alors les numéros.</string>
+    <string name="keyboard_play_pause">Lecture / Pause</string>
+    <string name="keyboard_menu">Options de la station sélectionnée</string>
+    <string name="keyboard_record">Enregistrer / Arrêter l\'enregistrement</string>
+    <string name="keyboard_steps">10 secondes en arrière / en avant</string>
+    <string name="keyboard_shuffle_repeat">Lecture aléatoire / Répéter</string>
+    <string name="keyboard_help">Afficher ces raccourcis</string>
 </resources>

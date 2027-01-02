@@ -218,4 +218,15 @@
     <string name="shift_keep_how_vivo">在下一个页面点按“电池”，再打开最下方的后台耗电管理，选择允许后台高耗电，就会继续接收广播。</string>
     <string name="shift_keep_done">现在熄屏后也会继续接收广播。</string>
     <string name="shift_keep_not_done">尚未允许。熄屏时，暂停期间的广播可能会缺失。</string>
+    <string name="keyboard_title">键盘快捷键</string>
+    <string name="keyboard_find">按名称查找电台</string>
+    <string name="keyboard_play_found">播放找到的第一个电台</string>
+    <string name="keyboard_number">播放列表中第 1–10 个电台</string>
+    <string name="keyboard_digits">如果数字与字母共用按键，请按住 Alt，此时列表会显示编号。</string>
+    <string name="keyboard_play_pause">播放 / 暂停</string>
+    <string name="keyboard_menu">所选电台的选项</string>
+    <string name="keyboard_record">录音 / 停止录音</string>
+    <string name="keyboard_steps">后退 / 前进 10 秒</string>
+    <string name="keyboard_shuffle_repeat">随机播放 / 重复</string>
+    <string name="keyboard_help">显示这些快捷键</string>
 </resources>

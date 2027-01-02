@@ -38,6 +38,15 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
     private OverflowClickListener mListener;
     private Runnable mFavoriteChanged;
     private String mPlaying;
+    private boolean mNumbers;
+
+    /** The first ten rows show the digit that plays them, or no longer. */
+    public void showNumbers(boolean on) {
+        if (on != mNumbers) {
+            mNumbers = on;
+            notifyDataSetChanged();
+        }
+    }
 
     /** Called after a star was switched on or off (Metro). */
     public void setOnFavoriteChanged(Runnable r) {
@@ -83,6 +92,7 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
         ImageView overflowMenuButton;
         ImageView image;
         ImageView favorite;
+        TextView number;
     }
  
     public View getView(int position, View convertView, ViewGroup parent) {
@@ -98,6 +108,8 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 			holder.overflowMenuButton = (ImageView) convertView.findViewById(R.id.overflow_menu_button);
 			holder.image = (ImageView) convertView.findViewById(R.id.station_image);
 			holder.favorite = (ImageView) convertView.findViewById(R.id.favorite_button);
+			holder.number = (TextView) convertView.findViewById(R.id.row_number);
+			placeNumber(holder.number);
 			if (net.sourceforge.servestream.utils.Eink.isOn() && holder.image instanceof com.google.android.material.imageview.ShapeableImageView) {
 				com.google.android.material.imageview.ShapeableImageView framed =
 						(com.google.android.material.imageview.ShapeableImageView) holder.image;
@@ -115,6 +127,8 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
         final UriBean uri = mRowItems.get(position);
 
 		holder.nickname.setText(uri.getNickname());
+		holder.number.setVisibility(mNumbers && position < 10 ? View.VISIBLE : View.GONE);
+		holder.number.setText(String.valueOf((position + 1) % 10));
 
 		// Classic look: no pictures in the list, as in ServeStream Classic
 		boolean classic = net.sourceforge.servestream.utils.AppearanceSettings.isClassic();
@@ -210,6 +224,19 @@ public class UrlListAdapter extends ArrayAdapter<UriBean> {
 		}
 
         return convertView;
+    }
+
+    /** In the middle of the handle; Metro has none, there it is on the picture (and square, as everything there is). */
+    private void placeNumber(TextView number) {
+        boolean metro = net.sourceforge.servestream.utils.AppearanceSettings.isMetro();
+        int dp = metro ? 18 : net.sourceforge.servestream.utils.AppearanceSettings.isClassic() ? 4 : 10;
+        ((ViewGroup.MarginLayoutParams) number.getLayoutParams()).setMarginStart(
+                Math.round(dp * mContext.getResources().getDisplayMetrics().density));
+        if (metro) {
+            android.util.TypedValue tv = new android.util.TypedValue();
+            mContext.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurface, tv, true);
+            number.setBackgroundColor(tv.data);
+        }
     }
 
     private void bindStar(ImageView star, UriBean uri) {

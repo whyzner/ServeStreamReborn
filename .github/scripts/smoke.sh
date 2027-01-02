@@ -170,6 +170,12 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "QwertyPhoneTest#picturesPocketAndSlim Phones with a keyboard: every theme on the Titan Pocket and the Titan Slim" \
          "QwertyPhoneTest#picturesZinwa Phones with a keyboard: every theme on the Zinwa Q25 and P26" \
          "QwertyPhoneTest#picturesMinimalAndLargest Phones with a keyboard: every theme on the Minimal Phone, and on a Q25 with everything as large as it gets" \
+         "QwertyPhoneTest#picturesOfOtherScreens Phones with a keyboard: adding a station, alarm, queue, about" \
+         "QwertyPhoneTest#keysInLightAndDark Keyboard: list, player and arrows in Light and Dark" \
+         "QwertyPhoneTest#keysInClassic Keyboard: the same in Classic" \
+         "QwertyPhoneTest#keysOnPaper Keyboard: the same in both e-ink themes" \
+         "QwertyPhoneTest#keysMoveInTime Keyboard: ten seconds back and on, in a file and in a kept broadcast" \
+         "QwertyPhoneTest#keysInMetro Keyboard: the same in Metro Dark and Metro Light, and from section to section" \
          "RecorderTest#lightPlayerOnEveryScreen Player (Light) on every kind of screen, upright" \
          "RecorderTest#lightPlayerOnEveryScreenOnItsSide Player (Light) on every kind of screen, on its side" \
          "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \

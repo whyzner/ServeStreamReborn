@@ -168,7 +168,13 @@
 	</PreferenceCategory>
 
 	<PreferenceCategory
+		android:key="other"
 		android:title="@string/other_pref" >
+
+		<!-- (only where there is a keyboard) -->
+		<Preference
+			android:key="keyboard"
+			android:title="@string/keyboard_title" />
 
 		<Preference
 			android:key="about"

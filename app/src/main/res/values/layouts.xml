@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player of Light, Dark, Classic and the e-ink looks stands upright (the picture above its name) or on its
+     side (the name beside the picture, all buttons in one row). It goes by the shape of the window: upright here,
+     on its side in values-land, and on its side as well in a window that is nearly square (phones with a keyboard
+     below the screen). Those count as upright from Android 15 on, and the picture would be a stamp there.
+     Windows from 600 x 480 dp on have the list of the stations beside the player (layout-w600dp-h480dp).
+
+     Android adds up the two numbers in the name of a folder, and the largest sum wins: 460 + 600 is less than
+     600 + 480, and has to be. -->
+<resources>
+    <item name="activity_media_player" type="layout">@layout/activity_media_player_upright</item>
+    <item name="fragment_media_player" type="layout">@layout/fragment_media_player_upright</item>
+</resources>

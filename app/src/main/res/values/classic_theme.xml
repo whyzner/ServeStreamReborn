@@ -126,7 +126,7 @@
         <item name="listSubtitleTextAppearance">@style/TextAppearance.ServeStream.Classic.ListSubtitle</item>
         <item name="android:listDivider">@android:drawable/divider_horizontal_bright</item>
         <item name="divider_horizontal">@android:drawable/divider_horizontal_bright</item>
-        <item name="miniControllerBackground">@drawable/classic_mini_shadow</item>
+        <item name="miniControllerBackground">@drawable/mini_player_classic</item>
 
         <!-- title bars: dark grey, white title and icons, 56 dp high, shadow below -->
         <!-- AppCompat's own sizes, as in ServeStream Classic: 56 dp, 48 dp on a phone held

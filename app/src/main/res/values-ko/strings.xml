@@ -311,4 +311,15 @@
     <string name="shift_keep_how_vivo">다음 화면에서 ‘배터리’를 누르고, 맨 아래 ‘백그라운드 전력 제어’에서 ‘백그라운드 전력 사용 허용’을 고르면 방송을 계속 받습니다.</string>
     <string name="shift_keep_done">이제 화면이 꺼져도 방송을 계속 받습니다.</string>
     <string name="shift_keep_not_done">아직 허용되지 않았습니다. 화면이 꺼지면 일시정지한 동안의 방송이 빠질 수 있습니다.</string>
+    <string name="keyboard_title">키보드 단축키</string>
+    <string name="keyboard_find">방송국 이름으로 찾기 (초성만 쳐도 됨)</string>
+    <string name="keyboard_play_found">찾은 첫 방송국 재생</string>
+    <string name="keyboard_number">목록의 1~10번 방송국 재생</string>
+    <string name="keyboard_digits">숫자가 글자 키에 함께 있으면 Alt를 누른 채 누르세요. Alt를 누르는 동안 목록에 번호가 나타납니다.</string>
+    <string name="keyboard_play_pause">재생 / 일시정지</string>
+    <string name="keyboard_menu">선택한 방송국의 옵션</string>
+    <string name="keyboard_record">녹음 / 녹음 중지</string>
+    <string name="keyboard_steps">10초 뒤로 / 앞으로</string>
+    <string name="keyboard_shuffle_repeat">셔플 / 반복</string>
+    <string name="keyboard_help">이 단축키 보기</string>
 </resources>

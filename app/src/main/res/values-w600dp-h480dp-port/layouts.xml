@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page in the half beside the list of the stations: see values/layouts.xml -->
+<resources>
+    <item name="fragment_media_player" type="layout">@layout/fragment_media_player_upright</item>
+</resources>

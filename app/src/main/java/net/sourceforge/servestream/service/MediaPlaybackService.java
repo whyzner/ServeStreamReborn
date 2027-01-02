@@ -851,6 +851,28 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         return -1;
     }
 
+    /** Plays the station with this place in the list; 1 is the first. False when there is none. */
+    public boolean playStation(int number) {
+        List<UriBean> stations;
+        StreamDatabase db = new StreamDatabase(this);
+        try {
+            stations = db.getUris();
+        } finally {
+            db.close();
+        }
+        if (number < 1 || number > stations.size()) {
+            return false;
+        }
+        UriBean station = stations.get(number - 1);
+        UriBean current = mPlayListLen > 1 ? null : net.sourceforge.servestream.utils.StationImages.findStation(this, getMediaUri());
+        if (current != null && current.getId() == station.getId()) {
+            play(); // (it is this one: nothing to open)
+        } else {
+            playStation(station);
+        }
+        return true;
+    }
+
     /** Opens a saved station the same way tapping it in the app's list does. */
     private void playStation(final UriBean station) {
         if (station == null) {
@@ -3443,6 +3465,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
         public boolean canSwitchStation() {
             return mService.get().canSwitchStation();
+        }
+        public boolean playStation(int number) {
+            return mService.get().playStation(number);
         }
         public boolean canRecord() {
             return mService.get().canRecord();

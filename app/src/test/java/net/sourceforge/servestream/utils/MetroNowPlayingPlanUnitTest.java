@@ -249,7 +249,7 @@ public class MetroNowPlayingPlanUnitTest {
                 }
             }
         }
-        assertTrue("" + two, two > 100);
+        assertTrue("" + two, two > 50);
     }
 
     // ---- the owner's devices
@@ -298,6 +298,34 @@ public class MetroNowPlayingPlanUnitTest {
                 if (!is.equals((turned == 0 ? upright : side)[i])) wrong.append("\n").append(width).append("x").append(height).append(": ").append(is);
                 check(width + "x" + height, p, width, 3, true);
             }
+        }
+        assertEquals("", wrong.toString());
+    }
+
+    /** Unihertz Titan, Titan 2, Titan Pocket and Titan Slim, Zinwa Q25 and P26, Minimal Phone; the Q25 with everything large. */
+    private static final int[][] KEYBOARDS = {{477, 479}, {480, 480}, {521, 524}, {384, 640}, {597, 597}, {554, 554}, {533, 711}, {411, 411}, {360, 360}};
+
+    /** A small, mostly square screen above a keyboard: the picture stays the largest thing on it, and no button is lost. */
+    @Test
+    public void keyboardPhones() {
+        String[] page = {"square, picture 236, name 41, buttons 41", "square, picture 238, name 41, buttons 41",
+                "square, picture 265, name 44, buttons 45", "upright, one row, picture 255, name 40, buttons 38",
+                "square, picture 290, name 51, buttons 50", "square, picture 251, name 47, buttons 49",
+                "upright, one row, picture 331, name 45, buttons 45", "square, picture 183, name 40, buttons 38", "square, picture 132, name 40, buttons 38"};
+        String[] player = {page[0], page[1], page[2], "upright, one row, picture 269, name 40, buttons 38",
+                "square, picture 316, name 51, buttons 46", "square, picture 287, name 47, buttons 46",
+                "upright, one row, picture 345, name 45, buttons 45", page[7], page[8]};
+        StringBuilder wrong = new StringBuilder();
+        for (int i = 0; i < KEYBOARDS.length; i++) {
+            int width = KEYBOARDS[i][0], height = KEYBOARDS[i][1];
+            MetroNowPlayingPlan p = plan(width, height, 3, 1, new Playing());
+            String is = what(p, 3);
+            if (!is.equals(page[i])) wrong.append("\n").append(width).append("x").append(height).append(": ").append(is);
+            check(width + "x" + height, p, width, 3, true);
+            p = player(width, height, 3, 1, new Playing());
+            is = what(p, 3);
+            if (!is.equals(player[i])) wrong.append("\n").append(width).append("x").append(height).append(", player: ").append(is);
+            check("player " + width + "x" + height, p, width, 3, true);
         }
         assertEquals("", wrong.toString());
     }

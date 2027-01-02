@@ -339,4 +339,15 @@
     <string name="shift_keep_how_vivo">На следующем экране откройте «Батарея», затем в самом низу — контроль фонового энергопотребления, и выберите вариант, который его разрешает. Тогда приём продолжится.</string>
     <string name="shift_keep_done">Теперь приём продолжается и при выключенном экране.</string>
     <string name="shift_keep_not_done">Ещё не разрешено. При выключенном экране может пропасть то, что звучит во время паузы.</string>
+    <string name="keyboard_title">Горячие клавиши</string>
+    <string name="keyboard_find">Найти станцию по названию</string>
+    <string name="keyboard_play_found">Включить первую найденную станцию</string>
+    <string name="keyboard_number">Включить станцию 1–10 из списка</string>
+    <string name="keyboard_digits">Если цифры находятся на клавишах с буквами, удерживайте Alt: в списке появятся номера.</string>
+    <string name="keyboard_play_pause">Воспроизвести / Пауза</string>
+    <string name="keyboard_menu">Параметры выбранной станции</string>
+    <string name="keyboard_record">Запись / Остановить запись</string>
+    <string name="keyboard_steps">10 секунд назад / вперёд</string>
+    <string name="keyboard_shuffle_repeat">Перемешивание / Повтор</string>
+    <string name="keyboard_help">Показать эти клавиши</string>
 </resources>

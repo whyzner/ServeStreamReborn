@@ -148,6 +148,8 @@ public class MetroNowPlayingFragment extends Fragment {
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 if (fromUser && mShift.isActive()) {
                     mShift.onProgress(progress);
+                } else if (fromUser && !mDragging) {
+                    seek(bar); // a key, not a finger
                 }
             }
             public void onStartTrackingTouch(SeekBar bar) {
@@ -160,16 +162,20 @@ public class MetroNowPlayingFragment extends Fragment {
                 mDragging = false;
                 if (mShift.isActive()) {
                     mShift.onStop();
-                    return;
-                }
-                try {
-                    IMediaPlaybackService s = MusicUtils.sService;
-                    if (s != null && s.duration() > 0) s.seek(s.duration() * bar.getProgress() / 1000);
-                } catch (Exception ignored) {
+                } else {
+                    seek(bar);
                 }
             }
         });
         return v;
+    }
+
+    private static void seek(SeekBar bar) {
+        try {
+            IMediaPlaybackService s = MusicUtils.sService;
+            if (s != null && s.duration() > 0) s.seek(s.duration() * bar.getProgress() / 1000);
+        } catch (Exception ignored) {
+        }
     }
 
     private static int repeatText(int mode) {

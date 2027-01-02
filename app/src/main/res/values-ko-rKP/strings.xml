@@ -312,4 +312,15 @@
     <string name="shift_keep_how_vivo">다음 화면에서 《배터리》(전지)를 누르고, 맨아래의 《백그라운드 전력 제어》(배경전력조종)에 들어가 《백그라운드 전력 사용 허용》을 고르십시오. 그러면 방송을 계속 받습니다.</string>
     <string name="shift_keep_done">이제는 화면이 꺼져도 방송을 계속 받습니다.</string>
     <string name="shift_keep_not_done">아직 허용되지 않았습니다. 화면이 꺼지면 일시정지한 동안의 방송이 빠질수 있습니다.</string>
+    <string name="keyboard_title">건반 지름건</string>
+    <string name="keyboard_find">방송국 이름으로 찾기 (첫소리만 쳐도 됨)</string>
+    <string name="keyboard_play_found">찾은 첫 방송국 재생</string>
+    <string name="keyboard_number">목록의 1~10번 방송국 재생</string>
+    <string name="keyboard_digits">수자가 글자건에 함께 있으면 Alt건을 누른채로 치십시오. Alt건을 누르고있는 동안 목록에 번호가 나타납니다.</string>
+    <string name="keyboard_play_pause">재생 / 일시정지</string>
+    <string name="keyboard_menu">고른 방송국의 선택사항</string>
+    <string name="keyboard_record">록음 / 록음 중지</string>
+    <string name="keyboard_steps">10초 뒤로 / 앞으로</string>
+    <string name="keyboard_shuffle_repeat">무작위재생 / 반복</string>
+    <string name="keyboard_help">이 지름건 보기</string>
 </resources>

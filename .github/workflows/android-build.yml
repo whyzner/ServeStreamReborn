@@ -19,6 +19,10 @@ on:
         description: With versions - only these Androids, as JSON (for example [{"api":31},{"api":21,"sdcard":"128M"}])
         type: string
         default: ''
+      hw_keyboard:
+        description: With tests - the emulators have a keyboard of their own (for QwertyPhoneTest), and show none on the screen
+        type: boolean
+        default: false
       live_radio:
         description: Run the live radio checks instead of the regular smoke suite
         type: boolean
@@ -185,6 +189,7 @@ jobs:
           target: google_apis
           disable-animations: true
           profile: pixel_6
+          enable-hw-keyboard: ${{ inputs.hw_keyboard && 'true' || 'false' }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/smoke.sh
         env:
@@ -278,6 +283,7 @@ jobs:
           sdcard-path-or-size: ${{ matrix.sdcard }}
           disable-animations: true
           profile: pixel_6
+          enable-hw-keyboard: ${{ inputs.hw_keyboard && 'true' || 'false' }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts/compat.sh net.sourceforge.servestream
         env:

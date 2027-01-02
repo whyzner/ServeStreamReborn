@@ -2,6 +2,7 @@ package net.sourceforge.servestream;
 
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Context;
@@ -15,6 +16,9 @@ import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
+import android.view.InputDevice;
+import android.view.KeyCharacterMap;
+import android.view.KeyEvent;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -341,11 +345,48 @@ abstract class PhoneStage {
         });
     }
 
+    // ---- keys
+
+    void send(int action, int key) throws Exception {
+        long now = SystemClock.uptimeMillis();
+        assertTrue("could not press a key", ui.injectInputEvent(new KeyEvent(now, now, action, key, 0,
+                key == KeyEvent.KEYCODE_ALT_LEFT && action == KeyEvent.ACTION_DOWN ? KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON : 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD), true));
+    }
+
+    /** Presses a key and lets it go, the way it comes from a keyboard: Android, the keyboard of the screen and the app get it in turn. */
+    void key(int key) throws Exception {
+        send(KeyEvent.ACTION_DOWN, key);
+        send(KeyEvent.ACTION_UP, key);
+        SystemClock.sleep(150);
+    }
+
+    void type(String letters) throws Exception {
+        for (char c : letters.toCharArray()) key(KeyEvent.KEYCODE_A + c - 'a');
+    }
+
+    /** The screen of the app that is in front. */
+    static Activity front() {
+        final Activity[] now = new Activity[1];
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            public void run() {
+                for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) now[0] = a;
+            }
+        });
+        return now[0];
+    }
+
     /** The screen has been given another size. Before Android 9 a picture of it is another size again, with black edges. */
     boolean resized;
 
     void screen(String size, int density, float letters) throws Exception {
         resized = true;
+        String[] dots = size.split("x");
+        if (dots[0].equals(dots[1]) && android.os.Build.VERSION.SDK_INT < 35) {
+            // (an Android with a camera in its screen fails at one that is exactly square)
+            size = dots[0] + "x" + (Integer.parseInt(dots[1]) + 1);
+        }
         shell("wm size " + size);
         shell("wm density " + density);
         shell("settings put system font_scale " + letters);

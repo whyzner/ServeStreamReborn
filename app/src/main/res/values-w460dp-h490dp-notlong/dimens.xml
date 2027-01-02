@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- High enough for rows of the usual height: as in values/dimens.xml -->
+<resources>
+    <dimen name="list_row_height">72dp</dimen>
+    <dimen name="list_row_pad">8dp</dimen>
+    <dimen name="mini_player_height">72dp</dimen>
+    <dimen name="mini_player_pad">10dp</dimen>
+    <drawable name="mini_player_classic">@drawable/classic_mini_shadow</drawable>
+</resources>

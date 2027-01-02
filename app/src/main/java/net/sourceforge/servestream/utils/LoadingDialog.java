@@ -22,8 +22,10 @@ import android.app.Dialog;
 import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
+import net.sourceforge.servestream.keyboard.Keys;
 
 public class LoadingDialog extends DialogFragment implements DialogInterface.OnCancelListener {
 	
@@ -119,6 +121,13 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
 	    loadingDialog.setMessage(mDialogText);
 	    loadingDialog.setCancelable(true);
 	    loadingDialog.setOnCancelListener(this);
+	    // the keys go on working meanwhile: one may be on the way to the station after the next
+	    loadingDialog.setOnKeyListener(new DialogInterface.OnKeyListener() {
+	    	@Override
+	    	public boolean onKey(DialogInterface dialog, int key, KeyEvent event) {
+	    		return getActivity() instanceof Keys.Screen && ((Keys.Screen) getActivity()).onShortcut(event);
+	    	}
+	    });
         return loadingDialog;
     }
     

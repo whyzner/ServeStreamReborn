@@ -31,6 +31,7 @@ import net.sourceforge.servestream.utils.UriBeanLoader;
 import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.activity.AddUrlActivity;
 import net.sourceforge.servestream.activity.BluetoothOptionsActivity;
+import net.sourceforge.servestream.activity.MainActivity;
 import net.sourceforge.servestream.activity.UriEditorActivity;
 import net.sourceforge.servestream.adapter.UrlListAdapter;
 import net.sourceforge.servestream.alarm.Alarm;
@@ -68,7 +69,10 @@ import androidx.loader.content.Loader;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.PopupMenu;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.SparseBooleanArray;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -76,8 +80,14 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.TextView;
 import android.widget.Toast;
+import net.sourceforge.servestream.keyboard.KeyboardHelp;
+import net.sourceforge.servestream.keyboard.Keys;
+import net.sourceforge.servestream.keyboard.Shortcuts;
+import net.sourceforge.servestream.keyboard.StationFinder;
 import net.sourceforge.servestream.utils.DetermineActionTask;
 
 public class UrlListFragment extends ListFragment implements
@@ -240,6 +250,7 @@ public class UrlListFragment extends ListFragment implements
     @Override
     public void onDestroyView() {
         rememberScroll();
+        showWhatPlays(true);
         super.onDestroyView();
     }
 
@@ -264,6 +275,8 @@ public class UrlListFragment extends ListFragment implements
 		View view = inflater.inflate(R.layout.fragment_uri_list, container, false);
 		ListView list = (ListView) view.findViewById(android.R.id.list);
 		list.setEmptyView(view.findViewById(android.R.id.empty));
+
+		setUpFindBar(view);
 
 		mFab = (FloatingActionButton) view.findViewById(R.id.fab);
 		if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
@@ -391,6 +404,7 @@ public class UrlListFragment extends ListFragment implements
 			}
 		});
 		setListAdapter(mAdapter);
+		getActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), mFindBack);
 	}
 	
 	@Override
@@ -431,6 +445,12 @@ public class UrlListFragment extends ListFragment implements
 		updateList();
 	}
 	
+	@Override
+	public void onPause() {
+		super.onPause();
+		mAdapter.showNumbers(false); // (another window hears that Alt is let go)
+	}
+
 	@Override
 	public void onStop() {
 		super.onStop();
@@ -572,6 +592,15 @@ public class UrlListFragment extends ListFragment implements
 			menu.removeItem(R.id.menu_item_remove_image);
 		}
         popup.setOnMenuItemClickListener(mPopupMenuOnMenuItemClickListener);
+        if (mStar != null) {
+        	final View star = mStar;
+        	menu.add(star.getContentDescription()).setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
+        		public boolean onMenuItemClick(MenuItem item) {
+        			star.performClick();
+        			return true;
+        		}
+        	});
+        }
         popup.show();
     }
 
@@ -674,7 +703,7 @@ public class UrlListFragment extends ListFragment implements
 			mAdapter.add(data.get(i));
 		}
 		mAdapter.notifyDataSetChanged();
-		updateMetroListState();
+		updateListState();
 
 		if (list != null && keepPos >= 0 && data.size() > 0) {
 			final int pos = Math.min(keepPos, data.size() - 1);
@@ -697,10 +726,11 @@ public class UrlListFragment extends ListFragment implements
 	private String mQuery = "";
 	private List<UriBean> mAll = new ArrayList<UriBean>();
 
-	/** Metro panorama: search text typed in its search box. */
+	/** What was typed to find a station (Metro: in the search box of the panorama). */
 	public void setMetroQuery(String query) {
 		mQuery = query == null ? "" : query;
 		applyFilter();
+		if (getView() != null) getListView().setSelection(0);
 	}
 
 	/** Metro panorama: show a tab (All / Favourites / Recent). */
@@ -724,28 +754,38 @@ public class UrlListFragment extends ListFragment implements
 	}
 
 	private List<UriBean> filtered() {
-		if (!net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
+		boolean metro = net.sourceforge.servestream.utils.AppearanceSettings.isMetro();
+		String typed = mQuery == null ? "" : mQuery.trim();
+		if (!metro && typed.length() == 0) {
 			return mAll;
 		}
 		List<UriBean> out = new ArrayList<UriBean>();
-		String q = mQuery == null ? "" : mQuery.trim().toLowerCase(java.util.Locale.ROOT);
 		for (UriBean u : mAll) {
-			if (mTab == TAB_FAVORITES && !u.isFavorite()) continue;
-			if (mTab == TAB_RECENT && u.getLastConnect() <= 0) continue;
-			if (q.length() > 0) {
-				String name = u.getNickname() == null ? "" : u.getNickname().toLowerCase(java.util.Locale.ROOT);
-				String url = u.getUri() == null ? "" : u.getUri().toString().toLowerCase(java.util.Locale.ROOT);
-				if (!name.contains(q) && !url.contains(q)) continue;
-			}
+			if (metro && mTab == TAB_FAVORITES && !u.isFavorite()) continue;
+			if (metro && mTab == TAB_RECENT && u.getLastConnect() <= 0) continue;
 			out.add(u);
 		}
-		if (mTab == TAB_RECENT) {
+		if (metro && mTab == TAB_RECENT) {
 			java.util.Collections.sort(out, new java.util.Comparator<UriBean>() {
 				public int compare(UriBean a, UriBean b) {
 					return Long.compare(b.getLastConnect(), a.getLastConnect());
 				}
 			});
 		}
+		return typed.length() == 0 ? out : found(out, typed);
+	}
+
+	/** Those that fit what was typed, the best first: Enter plays that one. */
+	private static List<UriBean> found(List<UriBean> in, String typed) {
+		java.util.TreeMap<Integer, List<UriBean>> found = new java.util.TreeMap<Integer, List<UriBean>>();
+		for (UriBean u : in) {
+			int fit = StationFinder.fit(u.getNickname(), u.getUri() == null ? null : u.getUri().toString(), typed);
+			if (fit < 0) continue;
+			if (!found.containsKey(fit)) found.put(fit, new ArrayList<UriBean>());
+			found.get(fit).add(u);
+		}
+		List<UriBean> out = new ArrayList<UriBean>();
+		for (List<UriBean> some : found.values()) out.addAll(some);
 		return out;
 	}
 
@@ -756,23 +796,221 @@ public class UrlListFragment extends ListFragment implements
 		mAdapter.clear();
 		for (UriBean u : data) mAdapter.add(u);
 		mAdapter.notifyDataSetChanged();
-		updateMetroListState();
+		updateListState();
 	}
 
-	/** Drag sorting only on the full list; an empty text that fits the tab. */
-	private void updateMetroListState() {
-		if (getView() == null || !net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) return;
-		boolean full = mTab == TAB_ALL && (mQuery == null || mQuery.trim().length() == 0);
-		((DragSortListView) getListView()).setDragEnabled(full);
+	/** Drag sorting only on the full list (it writes down the places of all that it holds); an empty text that fits. */
+	private void updateListState() {
+		if (getView() == null) return;
+		boolean finding = mQuery != null && mQuery.trim().length() > 0;
+		boolean metro = net.sourceforge.servestream.utils.AppearanceSettings.isMetro();
+		((DragSortListView) getListView()).setDragEnabled(!finding && (!metro || mTab == TAB_ALL));
 		android.widget.TextView empty = getView().findViewById(android.R.id.empty);
 		if (empty != null) {
 			int text = R.string.no_urls_label;
-			if (mQuery != null && mQuery.trim().length() > 0) text = R.string.metro_empty_search;
-			else if (mTab == TAB_FAVORITES) text = R.string.metro_empty_favorites;
-			else if (mTab == TAB_RECENT) text = R.string.metro_empty_recent;
+			if (finding) text = R.string.metro_empty_search;
+			else if (metro && mTab == TAB_FAVORITES) text = R.string.metro_empty_favorites;
+			else if (metro && mTab == TAB_RECENT) text = R.string.metro_empty_recent;
 			empty.setText(text);
 		}
+		showFound(finding);
 	}
+
+	// ---- a keyboard: letters find a station, digits play one ----
+
+	private View mFindBar;
+	private EditText mFindText;
+	private final androidx.activity.OnBackPressedCallback mFindBack = new androidx.activity.OnBackPressedCallback(false) {
+		@Override
+		public void handleOnBackPressed() {
+			find(false);
+		}
+	};
+
+	private static boolean isMetro() {
+		return net.sourceforge.servestream.utils.AppearanceSettings.isMetro();
+	}
+
+	private void setUpFindBar(View view) {
+		mFindBar = view.findViewById(R.id.find_bar);
+		mFindText = (EditText) view.findViewById(R.id.find_text);
+		if (isMetro()) {
+			return; // (there the box is above the sections)
+		}
+		mQuery = "";
+		mFindBack.setEnabled(false);
+		mFindText.setCursorVisible(!net.sourceforge.servestream.utils.Eink.isOn()); // (it would blink)
+		mFindText.addTextChangedListener(new TextWatcher() {
+			public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+			public void onTextChanged(CharSequence s, int start, int before, int count) { }
+			public void afterTextChanged(Editable s) {
+				if (!s.toString().equals(mQuery)) setMetroQuery(s.toString());
+			}
+		});
+		// (Go on a keyboard of the screen)
+		mFindText.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+			public boolean onEditorAction(TextView v, int action, KeyEvent event) {
+				if (event == null) playFound();
+				return true;
+			}
+		});
+		view.findViewById(R.id.find_close).setOnClickListener(new View.OnClickListener() {
+			public void onClick(View v) {
+				find(false);
+			}
+		});
+	}
+
+	/** Where one types what to find. */
+	private EditText findBox() {
+		return !isMetro() ? mFindText
+				: getActivity() == null ? null : (EditText) getActivity().findViewById(R.id.metro_search);
+	}
+
+	private boolean isFinding() {
+		EditText box = findBox();
+		return box != null && box.isShown();
+	}
+
+	private void find(boolean on) {
+		if (getView() == null) return;
+		if (isMetro() && getActivity() instanceof MainActivity) {
+			((MainActivity) getActivity()).metroFind(on);
+		} else {
+			mFindBar.setVisibility(on ? View.VISIBLE : View.GONE);
+			mFindBack.setEnabled(on);
+			showWhatPlays(!on); // (it gives its place to what was found)
+			if (!on) {
+				mFindText.setText("");
+				((android.view.inputmethod.InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE))
+						.hideSoftInputFromWindow(mFindText.getWindowToken(), 0);
+			}
+		}
+		if (on) {
+			findBox().requestFocus();
+			findBox().setSelection(findBox().length());
+		} else {
+			getListView().requestFocus();
+		}
+	}
+
+	/** The small player below the list, if this screen has one. */
+	private void showWhatPlays(boolean on) {
+		View place = getActivity() == null ? null : getActivity().findViewById(R.id.mini_controller_place);
+		if (place != null) place.setVisibility(on ? View.VISIBLE : View.GONE);
+	}
+
+	/** How many there are, and what was typed as a Korean keyboard would write it, when it was found by that. */
+	private void showFound(boolean finding) {
+		if (mFindBar == null) return;
+		String said = "";
+		if (finding) {
+			String typed = mQuery.trim();
+			said = String.valueOf(mAdapter.getCount());
+			if (mAdapter.getCount() > 0 && !StationFinder.isLatin(mAdapter.getItem(0).getNickname(), typed)
+					&& StationFinder.fit(mAdapter.getItem(0).getNickname(), null, typed) >= 0) {
+				said = StationFinder.hangul(typed) + "  " + said;
+			}
+		}
+		((TextView) mFindBar.findViewById(R.id.find_count)).setText(said);
+	}
+
+	private void playFound() {
+		if (mQuery != null && mQuery.trim().length() > 0 && mAdapter.getCount() > 0) {
+			String uri = mAdapter.getItem(0).getUri().toString();
+			find(false);
+			processUri(uri);
+		}
+	}
+
+	/** A key was pressed while the list is on the screen (the activity asks before its views hear of it). */
+	public boolean onKey(KeyEvent event) {
+		if (getView() == null) return false;
+		int key = event.getKeyCode();
+		if (key == KeyEvent.KEYCODE_ALT_LEFT || key == KeyEvent.KEYCODE_ALT_RIGHT) {
+			mAdapter.showNumbers(event.getAction() == KeyEvent.ACTION_DOWN && !isFinding());
+			return false;
+		}
+		return mKeys.onKey(event);
+	}
+
+	private final Keys mKeys = new Keys() {
+		@Override
+		protected boolean onDown(KeyEvent event) {
+			if (mActionMode != null) {
+				return false; // (rows are being chosen: they are to stay where they are)
+			}
+			int key = event.getKeyCode(), letter = event.getUnicodeChar();
+			EditText box = findBox();
+			View focus = getActivity().getCurrentFocus();
+			boolean finding = isFinding(), typing = finding && focus == box;
+			if (!typing && focus != null && focus.onCheckIsTextEditor()) {
+				return false;
+			}
+			if (isEnter(key)) {
+				if (typing) {
+					if (event.getRepeatCount() == 0) playFound();
+					return true;
+				}
+				return event.isShiftPressed() && showMenuOfSelected();
+			}
+			switch (key) {
+				case KeyEvent.KEYCODE_MENU:
+					return showMenuOfSelected();
+				case KeyEvent.KEYCODE_ESCAPE:
+					if (finding) find(false);
+					return finding;
+				case KeyEvent.KEYCODE_DEL:
+					if (finding && box.length() == 0) {
+						find(false);
+						return true;
+					}
+					if (finding && !typing) {
+						find(true);
+						box.getText().delete(box.length() - 1, box.length());
+						return true;
+					}
+					return false;
+			}
+			switch (Shortcuts.inList(key, letter, finding, isHeld(event))) {
+				case Shortcuts.FIND:
+					if (typing) return false; // (it goes there by itself)
+					find(true);
+					// (a stroke only opens it. A view that has just come does not hear of this key any more)
+					if (finding || letter != '/') box.append(new String(Character.toChars(letter == 0 ? ' ' : letter)));
+					return true;
+				case Shortcuts.STATION:
+					int number = Shortcuts.number(key, letter);
+					if (event.getRepeatCount() == 0 && number <= mAdapter.getCount()) {
+						mAdapter.showNumbers(false);
+						processUri(mAdapter.getItem(number - 1).getUri().toString());
+					}
+					return true;
+				case Shortcuts.PLAY_OR_PAUSE:
+					if (event.getRepeatCount() == 0) MusicUtils.playOrPause();
+					return true;
+				case Shortcuts.HELP:
+					KeyboardHelp.show(getActivity());
+					return true;
+				default:
+					return false;
+			}
+		}
+	};
+
+	/** The menu at the end of a row, for the one that is selected with the keys. */
+	private boolean showMenuOfSelected() {
+		View row = getListView().isFocused() ? getListView().getSelectedView() : null;
+		View dots = row == null ? null : row.findViewById(R.id.overflow_menu_button);
+		if (dots == null) return false;
+		mStar = isMetro() ? row.findViewById(R.id.favorite_button) : null;
+		dots.performClick();
+		mStar = null;
+		return true;
+	}
+
+	/** Metro: the star of the row whose menu was opened with a key. The keys cannot get to it otherwise. */
+	private View mStar;
 
 	@Override
 	public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {

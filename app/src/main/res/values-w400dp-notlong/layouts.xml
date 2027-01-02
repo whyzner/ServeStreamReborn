@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearly square and low: see values/layouts.xml (in a narrower one the buttons of one row would be too small) -->
+<resources>
+    <item name="activity_media_player" type="layout">@layout/activity_media_player_side</item>
+    <item name="fragment_media_player" type="layout">@layout/fragment_media_player_side</item>
+</resources>

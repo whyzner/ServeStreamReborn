@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3 : 4 and higher: see values/layouts.xml -->
+<resources>
+    <item name="activity_media_player" type="layout">@layout/activity_media_player_upright</item>
+    <item name="fragment_media_player" type="layout">@layout/fragment_media_player_upright</item>
+</resources>

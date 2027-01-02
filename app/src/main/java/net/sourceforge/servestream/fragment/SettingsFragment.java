@@ -24,6 +24,8 @@ import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.activity.AboutActivity;
 import net.sourceforge.servestream.activity.BluetoothOptionsActivity;
 import net.sourceforge.servestream.activity.MainActivity;
+import net.sourceforge.servestream.keyboard.KeyboardFocus;
+import net.sourceforge.servestream.keyboard.KeyboardHelp;
 import net.sourceforge.servestream.utils.BackupUtils;
 import net.sourceforge.servestream.utils.Constants;
 import net.sourceforge.servestream.preference.PreferenceConstants;
@@ -49,6 +51,7 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 	private static final String PREF_BACKUP = "backup";
 	private static final String PREF_RESTORE = "restore";
 	private static final String PREF_ABOUT = "about";
+	private static final String PREF_KEYBOARD = "keyboard";
 	
 	@Override
 	public void onActivityCreated(Bundle savedInstanceState) {
@@ -82,6 +85,18 @@ public class SettingsFragment extends net.sourceforge.servestream.preference.Pre
 						}
 
 					});
+
+			if (KeyboardFocus.hasKeyboard(getActivity())) {
+				findPreference(PREF_KEYBOARD).setOnPreferenceClickListener(new OnPreferenceClickListener() {
+					@Override
+					public boolean onPreferenceClick(Preference preference) {
+						KeyboardHelp.show(getActivity());
+						return true;
+					}
+				});
+			} else {
+				((android.preference.PreferenceGroup) findPreference("other")).removePreference(findPreference(PREF_KEYBOARD));
+			}
 
 			// switches and drop-down boxes (first made for Metro); the classic theme keeps the
 			// check boxes and plain rows of ServeStream Classic

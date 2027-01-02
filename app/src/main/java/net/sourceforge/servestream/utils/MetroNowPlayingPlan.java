@@ -167,7 +167,17 @@ public final class MetroNowPlayingPlan {
         mTop = Math.round(dp(low ? 8 : 14));
         mBottom = Math.round(dp(low ? 5 : 10));
         if (window <= UPRIGHT_UP_TO) {
-            if (!upright(true) && !upright(false)) noPicture();
+            if (upright(true)) {
+                // the window is low for its width (the screen above a keyboard): two rows of buttons are crowded there,
+                // and leave a small picture
+                int two = picture.width;
+                if (stationRow && circles[NEXT] < dp(42) && two < 0.77f * (width - dp(MARGIN + ICONS))
+                        && !(upright(false) && picture.width >= 1.1f * two)) {
+                    upright(true);
+                }
+            } else if (!upright(false)) {
+                noPicture();
+            }
             return;
         }
         // the larger picture, as long as it is not at the expense of the name; and no empty strip above and
@@ -494,7 +504,7 @@ public final class MetroNowPlayingPlan {
         picture.set(dp(MARGIN), top, size, size);
         float high = mHeight - picture.bottom();
         placeControls(dp(MARGIN), room, picture.bottom(), mHeight - end, picture.bottom(), two ? ROWS_BELOW : ROW_BELOW,
-                two ? Math.min(0.16f * mWidth, dp(96)) : oneRowCircle(room, (stationRow ? 0.3f : 0.45f) * high, 0.17f), two);
+                two ? Math.min(0.16f * mWidth, dp(96)) : oneRowCircle(room, (stationRow ? 0.5f : 0.45f) * high, 0.17f), two);
         placeIcons(Math.min(line.top, elapsed.top));
         return true;
     }
@@ -578,7 +588,7 @@ public final class MetroNowPlayingPlan {
     }
 
     private float squareRoom() {
-        float least = limit(0.3f * mWidth, dp(3 * TOUCH), dp(250)) * letters();
+        float least = limit(0.33f * mWidth, dp(3 * TOUCH), dp(250)) * letters();
         return Math.min(least, Math.max(dp(3 * TOUCH), mWidth - dp(MARGIN + ICONS + MARGIN + 100)));
     }
 
@@ -612,7 +622,9 @@ public final class MetroNowPlayingPlan {
         float top = mTop + spare / 2 + mNameVisible + byHeight + dp(12);
         picture.set(dp(MARGIN), top, size, size);
         placeIcons(mHeight);
-        placeControls(x, room, top, top + panel, top - dp(6), ROWS_SQUARE, Math.min(0.225f * room, dp(104)), true);
+        // (on the small screen of a phone with a keyboard the buttons are a little larger for the room they have)
+        float circle = Math.max(Math.min(0.225f * room, dp(104)), Math.min(0.26f * room, dp(46)));
+        placeControls(x, room, top, top + panel, top - dp(6), ROWS_SQUARE, circle, true);
         return true;
     }
 

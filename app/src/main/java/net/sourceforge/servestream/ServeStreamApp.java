@@ -46,6 +46,7 @@ public class ServeStreamApp extends Application {
 							}
 						}).build());
 		net.sourceforge.servestream.utils.AppearanceSettings.install(this);
+		net.sourceforge.servestream.keyboard.KeyboardFocus.install(this);
 		UserPreferences.createInstance(this);
 		// a theme offered up to 2.15.8 only (system, platinum, real) is replaced and saved here
 		final String theme = net.sourceforge.servestream.utils.AppearanceSettings.storedTheme(this);

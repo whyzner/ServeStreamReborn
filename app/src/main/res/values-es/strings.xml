@@ -336,4 +336,15 @@
     <string name="shift_keep_how_vivo">En la pantalla siguiente, toca «Batería» y, abajo del todo, el control del consumo de energía en segundo plano. Elige la opción que lo permite y la emisión se seguirá recibiendo.</string>
     <string name="shift_keep_done">La emisión se sigue recibiendo ahora con la pantalla apagada.</string>
     <string name="shift_keep_not_done">Aún no está permitido. Con la pantalla apagada puede faltar lo que se emite durante la pausa.</string>
+    <string name="keyboard_title">Atajos de teclado</string>
+    <string name="keyboard_find">Buscar una emisora por su nombre</string>
+    <string name="keyboard_play_found">Reproducir la primera encontrada</string>
+    <string name="keyboard_number">Reproducir la emisora 1 a 10 de la lista</string>
+    <string name="keyboard_digits">Si los números comparten tecla con las letras, mantén pulsada Alt: la lista muestra entonces los números.</string>
+    <string name="keyboard_play_pause">Reproducir / Pausa</string>
+    <string name="keyboard_menu">Opciones de la emisora seleccionada</string>
+    <string name="keyboard_record">Grabar / Detener grabación</string>
+    <string name="keyboard_steps">10 segundos atrás / adelante</string>
+    <string name="keyboard_shuffle_repeat">Orden aleatorio / Repetir</string>
+    <string name="keyboard_help">Mostrar estos atajos</string>
 </resources>

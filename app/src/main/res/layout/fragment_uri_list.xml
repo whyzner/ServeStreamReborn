@@ -23,6 +23,60 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
+<!-- what is typed on a keyboard to find a station (Metro has its own box for that, above its tabs) -->
+<LinearLayout
+    android:id="@+id/find_bar"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="4dp"
+    android:background="?attr/settingsDropdownBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+    <ImageView
+        android:layout_width="44dp"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="center"
+        android:src="?attr/ic_action_search" />
+    <EditText
+        android:id="@+id/find_text"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@null"
+        android:hint="@string/metro_search_stations"
+        android:imeOptions="actionGo|flagNoExtractUi|flagNoFullscreen"
+        android:importantForAutofill="no"
+        android:inputType="text|textNoSuggestions"
+        android:paddingStart="0dp"
+        android:paddingEnd="8dp"
+        android:saveEnabled="false"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOnSurfaceVariant" />
+    <!-- how many there are, and what was typed as a Korean keyboard would write it -->
+    <TextView
+        android:id="@+id/find_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxWidth="140dp"
+        android:singleLine="true"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+    <ImageButton
+        android:id="@+id/find_close"
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/cancel_label"
+        android:scaleType="center"
+        android:src="?attr/ic_action_cancel" />
+</LinearLayout>
 <!-- Metro only: All / Favourites / Recent tabs -->
 <com.google.android.material.tabs.TabLayout
     android:id="@+id/metro_tabs"

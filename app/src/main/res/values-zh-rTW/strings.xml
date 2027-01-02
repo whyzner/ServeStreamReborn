@@ -218,4 +218,15 @@
     <string name="shift_keep_how_vivo">在下一個畫面點選「電池」，再開啟最下方的背景耗電管理，選擇允許背景高耗電，就會繼續接收廣播。</string>
     <string name="shift_keep_done">現在關閉螢幕後也會繼續接收廣播。</string>
     <string name="shift_keep_not_done">尚未允許。關閉螢幕時，暫停期間的廣播可能會缺漏。</string>
+    <string name="keyboard_title">鍵盤快速鍵</string>
+    <string name="keyboard_find">依名稱尋找電台</string>
+    <string name="keyboard_play_found">播放找到的第一個電台</string>
+    <string name="keyboard_number">播放清單中第 1–10 個電台</string>
+    <string name="keyboard_digits">如果數字與字母共用按鍵，請按住 Alt，清單就會顯示編號。</string>
+    <string name="keyboard_play_pause">播放 / 暫停</string>
+    <string name="keyboard_menu">所選電台的選項</string>
+    <string name="keyboard_record">錄音 / 停止錄音</string>
+    <string name="keyboard_steps">倒退 / 快轉 10 秒</string>
+    <string name="keyboard_shuffle_repeat">隨機播放 / 重複</string>
+    <string name="keyboard_help">顯示這些快速鍵</string>
 </resources>

@@ -530,7 +530,8 @@ public class MetroPageTest extends PhoneStage {
             click(main, R.id.metro_np_repeat);
             assertEquals(MediaPlaybackService.REPEAT_CURRENT, service.getRepeatMode());
             click(main, R.id.metro_np_repeat);
-            click(main, R.id.metro_np_shuffle);
+            // (in the player nothing is shuffled any more as soon as one thing is to be repeated)
+            if (!player) click(main, R.id.metro_np_shuffle);
             assertEquals(MediaPlaybackService.REPEAT_NONE, service.getRepeatMode());
             assertEquals(MediaPlaybackService.SHUFFLE_NONE, service.getShuffleMode());
             click(main, R.id.metro_np_play);

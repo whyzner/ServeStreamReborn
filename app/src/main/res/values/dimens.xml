@@ -62,5 +62,11 @@
     <dimen name="player_up_info_bottom">0dp</dimen>
     <dimen name="player_up_art_margin">8dp</dimen>
 
-
+    <!-- The rows of the stations, and what plays below them. Lower in values-w460dp-notlong: on the screen above the
+         keyboard of a Unihertz Titan there would be room for four stations only. -->
+    <dimen name="list_row_height">72dp</dimen>
+    <dimen name="list_row_pad">8dp</dimen>
+    <dimen name="mini_player_height">72dp</dimen>
+    <dimen name="mini_player_pad">10dp</dimen>
+    <drawable name="mini_player_classic">@drawable/classic_mini_shadow</drawable>
 </resources>

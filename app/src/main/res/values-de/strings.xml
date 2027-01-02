@@ -341,4 +341,15 @@
     <string name="shift_keep_how_vivo">Tippe auf der nächsten Seite auf „Akku“, dann ganz unten auf die Steuerung des Stromverbrauchs im Hintergrund, und wähle die Option, die ihn erlaubt. Dann wird die Sendung weiter empfangen.</string>
     <string name="shift_keep_done">Die Sendung wird jetzt auch bei ausgeschaltetem Bildschirm weiter empfangen.</string>
     <string name="shift_keep_not_done">Noch nicht erlaubt. Bei ausgeschaltetem Bildschirm kann fehlen, was während der Pause gesendet wird.</string>
+    <string name="keyboard_title">Tastenkürzel</string>
+    <string name="keyboard_find">Sender nach Namen suchen</string>
+    <string name="keyboard_play_found">Ersten gefundenen Sender abspielen</string>
+    <string name="keyboard_number">Sender 1–10 der Liste abspielen</string>
+    <string name="keyboard_digits">Liegen die Ziffern auf Buchstabentasten, halten Sie Alt gedrückt: Die Liste zeigt dann die Nummern.</string>
+    <string name="keyboard_play_pause">Wiedergabe / Pause</string>
+    <string name="keyboard_menu">Optionen des ausgewählten Senders</string>
+    <string name="keyboard_record">Aufnehmen / Aufnahme beenden</string>
+    <string name="keyboard_steps">10 Sekunden zurück / vor</string>
+    <string name="keyboard_shuffle_repeat">Zufallswiedergabe / Wiederholen</string>
+    <string name="keyboard_help">Diese Tastenkürzel anzeigen</string>
 </resources>

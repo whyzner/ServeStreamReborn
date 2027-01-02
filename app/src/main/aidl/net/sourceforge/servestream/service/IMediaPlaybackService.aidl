@@ -59,6 +59,8 @@ interface IMediaPlaybackService
     // stations: move to the previous (-1) or next (1) saved station
     boolean switchStation(int direction);
     boolean canSwitchStation();
+    // the station with this place in the list, 1 is the first
+    boolean playStation(int number);
     // recording of the broadcast that is playing
     boolean canRecord();
     void startRecording();

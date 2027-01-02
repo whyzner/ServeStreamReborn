@@ -85,6 +85,22 @@ public class MusicUtils {
 	
     public static IMediaPlaybackService sService = null;
     private static HashMap<Context, ServiceBinder> sConnectionMap = new HashMap<Context, ServiceBinder>();
+
+    /** Pauses what plays, or goes on with it. */
+    public static void playOrPause() {
+        try {
+            if (sService == null) {
+                return;
+            }
+            if (sService.isPlaying()) {
+                sService.pause();
+            } else if (sService.getPath() != null) {
+                sService.play();
+            }
+        } catch (RemoteException e) {
+            // the player is gone, and the sound with it
+        }
+    }
 	
     public static class ServiceToken {
         ContextWrapper mWrappedContext;

@@ -369,4 +369,16 @@
     <string name="shift_keep_how_vivo">In the next screen, tap “Battery”, then “Background power control” at the bottom, and choose “Allow background power usage”. Then the app keeps receiving.</string>
     <string name="shift_keep_done">The broadcast is now received while the screen is off, too.</string>
     <string name="shift_keep_not_done">Not allowed yet. What is on the air while you pause may be missing when the screen is off.</string>
+    <!-- phones and tablets with a keyboard -->
+    <string name="keyboard_title">Keyboard shortcuts</string>
+    <string name="keyboard_find">Find a station by its name</string>
+    <string name="keyboard_play_found">Play the first one found</string>
+    <string name="keyboard_number">Play station 1–10 of the list</string>
+    <string name="keyboard_digits">Where digits share their keys with letters, hold Alt: the list then shows the numbers.</string>
+    <string name="keyboard_play_pause">Play / Pause</string>
+    <string name="keyboard_menu">Options of the selected station</string>
+    <string name="keyboard_record">Record / Stop recording</string>
+    <string name="keyboard_steps">10 seconds back / ahead</string>
+    <string name="keyboard_shuffle_repeat">Shuffle / Repeat</string>
+    <string name="keyboard_help">Show these shortcuts</string>
 </resources>

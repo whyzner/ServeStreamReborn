@@ -4,4 +4,6 @@
     <item name="previousView" type="id" />
     <item name="nextView" type="id" />
     <item name="edge_to_edge_applied" type="id" />
+    <!-- has the keyboard while nothing else has it (KeyboardFocus) -->
+    <item name="keyboard_rest" type="id" />
 </resources>

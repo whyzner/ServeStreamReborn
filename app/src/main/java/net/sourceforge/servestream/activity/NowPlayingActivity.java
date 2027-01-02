@@ -841,7 +841,9 @@ public class NowPlayingActivity extends ActionBarActivity implements
             }
             TypedValue tv = new TypedValue();
             if (getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
-            	vh.duration.setTextColor(context.getResources().getColor(tv.resourceId));
+            	// (Metro has a colour here and not the name of one: until 2.26.0 its queue could not be opened)
+            	vh.duration.setTextColor(tv.resourceId == 0 ? tv.data
+            			: androidx.core.content.ContextCompat.getColor(NowPlayingActivity.this, tv.resourceId));
             }
             vh.play_indicator = (ImageView) v.findViewById(R.id.play_indicator);
             vh.buffer1 = new CharArrayBuffer(100);

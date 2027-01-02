@@ -20,6 +20,8 @@ package net.sourceforge.servestream.activity;
 import net.sourceforge.servestream.R;
 import net.sourceforge.servestream.button.RepeatingImageButton;
 import net.sourceforge.servestream.fragment.MediaPlayerFragment;
+import net.sourceforge.servestream.keyboard.Keys;
+import net.sourceforge.servestream.keyboard.PlayerKeys;
 import net.sourceforge.servestream.service.IMediaPlaybackService;
 import net.sourceforge.servestream.service.MediaPlaybackService;
 import net.sourceforge.servestream.utils.LoadingDialog;
@@ -41,7 +43,6 @@ import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
-import android.content.res.Configuration;
 import android.database.ContentObserver;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -83,7 +84,8 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     		OnSharedPreferenceChangeListener,
     		net.sourceforge.servestream.fragment.UrlListFragment.BrowseIntentListener,
     		LoadingDialogListener,
-    		SleepTimerDialogListener {
+    		SleepTimerDialogListener,
+    		Keys.Screen {
 	
     private static final String TAG = MediaPlayerActivity.class.getName();
 
@@ -98,8 +100,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     
     private SharedPreferences mPreferences;
     
-    private boolean mSeeking = false;
-    private boolean mDeviceHasDpad;
     private long mStartSeekPos = 0;
     private long mLastSeekEventTime;
     private IMediaPlaybackService mService = null;
@@ -223,7 +223,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         mNextButton = (RepeatingImageButton) findViewById(R.id.next_button);
         mNextButton.setOnClickListener(mNextListener);
         mNextButton.setRepeatListener(mFfwdListener, 260);
-        seekmethod = 1;
 
         // previous station / record / next station: above the seek bar. Metro has them among its own
         if (mMetro != null) {
@@ -235,9 +234,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
                     (View) mPrevButton.getParent(), mCurrentTime);
         }
 
-        mDeviceHasDpad = (getResources().getConfiguration().navigation ==
-            Configuration.NAVIGATION_DPAD);
-        
         mShuffleButton = (ImageButton) findViewById(R.id.shuffle_button);
         mShuffleButton.setOnClickListener(mShuffleListener);        
         mRepeatButton = (ImageButton) findViewById(R.id.repeat_button);
@@ -537,213 +533,45 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         return true;
     }
 
-    private final int keyboard[][] = {
-        {
-            KeyEvent.KEYCODE_Q,
-            KeyEvent.KEYCODE_W,
-            KeyEvent.KEYCODE_E,
-            KeyEvent.KEYCODE_R,
-            KeyEvent.KEYCODE_T,
-            KeyEvent.KEYCODE_Y,
-            KeyEvent.KEYCODE_U,
-            KeyEvent.KEYCODE_I,
-            KeyEvent.KEYCODE_O,
-            KeyEvent.KEYCODE_P,
-        },
-        {
-            KeyEvent.KEYCODE_A,
-            KeyEvent.KEYCODE_S,
-            KeyEvent.KEYCODE_D,
-            KeyEvent.KEYCODE_F,
-            KeyEvent.KEYCODE_G,
-            KeyEvent.KEYCODE_H,
-            KeyEvent.KEYCODE_J,
-            KeyEvent.KEYCODE_K,
-            KeyEvent.KEYCODE_L,
-            KeyEvent.KEYCODE_DEL,
-        },
-        {
-            KeyEvent.KEYCODE_Z,
-            KeyEvent.KEYCODE_X,
-            KeyEvent.KEYCODE_C,
-            KeyEvent.KEYCODE_V,
-            KeyEvent.KEYCODE_B,
-            KeyEvent.KEYCODE_N,
-            KeyEvent.KEYCODE_M,
-            KeyEvent.KEYCODE_COMMA,
-            KeyEvent.KEYCODE_PERIOD,
-            KeyEvent.KEYCODE_ENTER
+    // ---- a keyboard ----
+
+    private final PlayerKeys mKeys = new PlayerKeys(this, new PlayerKeys.Screen() {
+        @Override
+        public IMediaPlaybackService service() {
+            return mService;
         }
 
-    };
-
-    private int lastX;
-    private int lastY;
-
-    private boolean seekMethod1(int keyCode)
-    {
-        if (mService == null) return false;
-        for(int x=0;x<10;x++) {
-            for(int y=0;y<3;y++) {
-                if(keyboard[y][x] == keyCode) {
-                    int dir = 0;
-                    // top row
-                    if(x == lastX && y == lastY) dir = 0;
-                    else if (y == 0 && lastY == 0 && x > lastX) dir = 1;
-                    else if (y == 0 && lastY == 0 && x < lastX) dir = -1;
-                    // bottom row
-                    else if (y == 2 && lastY == 2 && x > lastX) dir = -1;
-                    else if (y == 2 && lastY == 2 && x < lastX) dir = 1;
-                    // moving up
-                    else if (y < lastY && x <= 4) dir = 1; 
-                    else if (y < lastY && x >= 5) dir = -1; 
-                    // moving down
-                    else if (y > lastY && x <= 4) dir = -1; 
-                    else if (y > lastY && x >= 5) dir = 1; 
-                    lastX = x;
-                    lastY = y;
-                    try {
-                        mService.seek(mService.position() + dir * 5);
-                    } catch (RemoteException ex) {
-                    }
-                    refreshNow();
-                    return true;
-                }
-            }
+        @Override
+        public void showSleepTimer() {
+            showDialog(SLEEP_TIMER_DIALOG);
         }
-        lastX = -1;
-        lastY = -1;
-        return false;
-    }
 
-    private boolean seekMethod2(int keyCode)
-    {
-        if (mService == null) return false;
-        for(int i=0;i<10;i++) {
-            if(keyboard[0][i] == keyCode) {
-                int seekpercentage = 100*i/10;
-                try {
-                    mService.seek(mService.duration() * seekpercentage / 100);
-                } catch (RemoteException ex) {
-                }
-                refreshNow();
-                return true;
-            }
+        @Override
+        public void changed() {
+            queueNextRefresh(1);
         }
-        return false;
+    });
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        return onShortcut(event) || super.dispatchKeyEvent(event);
     }
 
     @Override
-    public boolean onKeyUp(int keyCode, KeyEvent event) {
-        try {
-            switch(keyCode)
-            {
-                case KeyEvent.KEYCODE_DPAD_LEFT:
-                    if (!useDpadMusicControl()) {
-                        break;
-                    }
-                    if (mService != null) {
-                        if (!mSeeking && mStartSeekPos >= 0) {
-                            mPauseButton.requestFocus();
-                            if (mStartSeekPos < 1000) {
-                                mService.prev();
-                            } else {
-                                mService.seek(0);
-                            }
-                        } else {
-                            scanBackward(-1, event.getEventTime() - event.getDownTime());
-                            mPauseButton.requestFocus();
-                            mStartSeekPos = -1;
-                        }
-                    }
-                    mSeeking = false;
-                    mPosOverride = -1;
-                    return true;
-                case KeyEvent.KEYCODE_DPAD_RIGHT:
-                    if (!useDpadMusicControl()) {
-                        break;
-                    }
-                    if (mService != null) {
-                        if (!mSeeking && mStartSeekPos >= 0) {
-                            mPauseButton.requestFocus();
-                            mService.next();
-                        } else {
-                            scanForward(-1, event.getEventTime() - event.getDownTime());
-                            mPauseButton.requestFocus();
-                            mStartSeekPos = -1;
-                        }
-                    }
-                    mSeeking = false;
-                    mPosOverride = -1;
-                    return true;
-            }
-        } catch (RemoteException ex) {
+    public boolean onShortcut(KeyEvent event) {
+        View pane = findViewById(R.id.station_list_pane);
+        Fragment list = pane != null && pane.hasFocus() ? getSupportFragmentManager().findFragmentByTag(STATION_LIST_TAG) : null;
+        if (list instanceof net.sourceforge.servestream.fragment.UrlListFragment) {
+            // the stations beside the player: there letters find one of them
+            return ((net.sourceforge.servestream.fragment.UrlListFragment) list).onKey(event);
         }
-        return super.onKeyUp(keyCode, event);
+        return mKeys.onKey(event);
     }
 
-    private boolean useDpadMusicControl() {
-        if (mDeviceHasDpad && (mPrevButton.isFocused() ||
-                mNextButton.isFocused() ||
-                mPauseButton.isFocused())) {
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event)
-    {
-        int repcnt = event.getRepeatCount();
-
-        if((seekmethod==0)?seekMethod1(keyCode):seekMethod2(keyCode))
-            return true;
-
-        switch(keyCode)
-        {
-            case KeyEvent.KEYCODE_SLASH:
-                seekmethod = 1 - seekmethod;
-                return true;
-
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (!useDpadMusicControl()) {
-                    break;
-                }
-                if (!mPrevButton.hasFocus()) {
-                    mPrevButton.requestFocus();
-                }
-                scanBackward(repcnt, event.getEventTime() - event.getDownTime());
-                return true;
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (!useDpadMusicControl()) {
-                    break;
-                }
-                if (!mNextButton.hasFocus()) {
-                    mNextButton.requestFocus();
-                }
-                scanForward(repcnt, event.getEventTime() - event.getDownTime());
-                return true;
-
-            case KeyEvent.KEYCODE_S:
-                toggleShuffle();
-                return true;
-
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_SPACE:
-                doPauseResume();
-                return true;
-        }
-        return super.onKeyDown(keyCode, event);
-    }
-    
     /** In a broadcast that is kept, a held button goes to and fro as in a file. */
     private boolean scanShift(int repcnt, long delta, boolean back) {
         if (!mShift.isActive()) {
             return false;
-        }
-        mSeeking = repcnt != 0;
-        if (repcnt == 0) {
-            mStartSeekPos = 1000; // for a key that is only tapped: not at the beginning of anything
         }
         mShift.scan(repcnt, delta, back);
         return true;
@@ -756,9 +584,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             if(repcnt == 0) {
                 mStartSeekPos = mService.position();
                 mLastSeekEventTime = 0;
-                mSeeking = false;
             } else {
-                mSeeking = true;
                 if (delta < 5000) {
                     // seek at 10x speed for the first 5 seconds
                     delta = delta * 10; 
@@ -796,9 +622,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             if(repcnt == 0) {
                 mStartSeekPos = mService.position();
                 mLastSeekEventTime = 0;
-                mSeeking = false;
             } else {
-                mSeeking = true;
                 if (delta < 5000) {
                     // seek at 10x speed for the first 5 seconds
                     delta = delta * 10; 
@@ -1161,7 +985,6 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     private long mPosOverride = -1;
     private boolean mFromTouch = false;
     private long mDuration;
-    private int seekmethod;
     private boolean paused;
 
     private static final int REFRESH = 1;

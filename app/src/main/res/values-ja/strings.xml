@@ -218,4 +218,15 @@
     <string name="shift_keep_how_vivo">次の画面で「バッテリー」をタップし、一番下にあるバックグラウンドの電力制御を開いて、電力の使用を許可する項目を選ぶと、放送を受信し続けます。</string>
     <string name="shift_keep_done">画面オフでも放送を受信し続けるようになりました。</string>
     <string name="shift_keep_not_done">まだ許可されていません。画面オフのとき、一時停止中の放送が抜けることがあります。</string>
+    <string name="keyboard_title">キーボードショートカット</string>
+    <string name="keyboard_find">放送局を名前で検索</string>
+    <string name="keyboard_play_found">最初に見つかった放送局を再生</string>
+    <string name="keyboard_number">リストの 1～10 番の放送局を再生</string>
+    <string name="keyboard_digits">数字が文字キーと共用の場合は Alt を押しながら入力します。押している間、リストに番号が表示されます。</string>
+    <string name="keyboard_play_pause">再生 / 一時停止</string>
+    <string name="keyboard_menu">選択した放送局のオプション</string>
+    <string name="keyboard_record">録音 / 録音を停止</string>
+    <string name="keyboard_steps">10 秒戻る / 進む</string>
+    <string name="keyboard_shuffle_repeat">シャッフル / 繰り返し</string>
+    <string name="keyboard_help">このショートカットを表示</string>
 </resources>

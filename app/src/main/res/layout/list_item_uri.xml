@@ -4,11 +4,11 @@
     android:id="@android:id/content"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="72dp"
+    android:minHeight="@dimen/list_row_height"
     android:paddingStart="4dp"
-    android:paddingTop="8dp"
+    android:paddingTop="@dimen/list_row_pad"
     android:paddingEnd="4dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="@dimen/list_row_pad">
 
     <ImageView
         android:id="@+id/drag_handle"
@@ -30,6 +30,22 @@
         android:contentDescription="@null"
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="?attr/stationImageShape" />
+
+    <!-- the digit that plays this station, while Alt is held -->
+    <TextView
+        android:id="@+id/row_number"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/row_number"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="?attr/colorSurface"
+        android:textSize="17dp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/end_buttons"

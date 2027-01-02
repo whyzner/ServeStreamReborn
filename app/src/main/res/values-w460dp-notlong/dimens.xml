@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearly square and low (Unihertz Titan, 480 x 480 dp): one more station fits. See values/dimens.xml -->
+<resources>
+    <dimen name="list_row_height">60dp</dimen>
+    <dimen name="list_row_pad">6dp</dimen>
+    <dimen name="mini_player_height">60dp</dimen>
+    <dimen name="mini_player_pad">4dp</dimen>
+    <drawable name="mini_player_classic">@drawable/classic_mini_shadow_low</drawable>
+</resources>

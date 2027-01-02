@@ -61,6 +61,8 @@ public class MainActivity extends AppCompatActivity implements
 			BrowseIntentListener, ItemAccess,
 			NavigationView.OnNavigationItemSelectedListener,
 			MetroHomeFragment.Host,
+			net.sourceforge.servestream.keyboard.Keys.Screen,
+			net.sourceforge.servestream.utils.SleepTimerDialog.SleepTimerDialogListener,
 			net.sourceforge.servestream.fragment.MetroRowsFragment.Host {
 	
 	private static final String STATE_SELECTED_NAVIGATION_ITEM = "selected_navigation_item";
@@ -639,6 +641,11 @@ public class MainActivity extends AppCompatActivity implements
 		if (mPanorama != null) mPanorama.search(true);
 	}
 
+	/** Metro: the search box, for what is typed on a keyboard. */
+	public void metroFind(boolean on) {
+		if (mPanorama != null) mPanorama.find(on);
+	}
+
 	@Override
 	public void metroShowFavorites() {
 		if (mPanorama != null) mPanorama.showFavorites();
@@ -670,6 +677,38 @@ public class MainActivity extends AppCompatActivity implements
 	public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
 		if (mPanorama != null) mPanorama.onTouch(ev);
 		return super.dispatchTouchEvent(ev);
+	}
+
+	@Override
+	public boolean dispatchKeyEvent(KeyEvent event) {
+		return onShortcut(event) || super.dispatchKeyEvent(event);
+	}
+
+	@Override
+	public boolean onShortcut(KeyEvent event) {
+		if (mPanorama != null) return mPanorama.onKey(event);
+		DrawerLayout drawer = (DrawerLayout) findViewById(R.id.drawer_layout);
+		if (drawer != null && drawer.isDrawerOpen(GravityCompat.START)) return false;
+		Fragment shown = getSupportFragmentManager().findFragmentByTag(mTag);
+		return shown instanceof UrlListFragment && ((UrlListFragment) shown).onKey(event);
+	}
+
+	// ---- the sleep timer, which a key opens on "now playing" of Metro ----
+
+	void showSleepTimer() {
+		try {
+			if (MusicUtils.sService != null && !getSupportFragmentManager().isStateSaved()) {
+				net.sourceforge.servestream.utils.SleepTimerDialog.newInstance(this, MusicUtils.sService.getSleepTimerMode())
+						.show(getSupportFragmentManager(), "sleep_timer_dialog");
+			}
+		} catch (android.os.RemoteException e) {
+			// no player, no timer
+		}
+	}
+
+	@Override
+	public void onSleepTimerSet(androidx.fragment.app.DialogFragment dialog, int minutes) {
+		net.sourceforge.servestream.utils.SleepTimerDialog.set(this, minutes);
 	}
 
 	@SuppressWarnings("StatementWithEmptyBody")

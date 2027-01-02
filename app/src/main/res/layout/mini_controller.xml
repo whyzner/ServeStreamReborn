@@ -3,11 +3,11 @@
     android:id="@+id/bigContainer"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="72dp"
+    android:minHeight="@dimen/mini_player_height"
     android:paddingStart="12dp"
-    android:paddingTop="10dp"
+    android:paddingTop="@dimen/mini_player_pad"
     android:paddingEnd="8dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="@dimen/mini_player_pad">
 
     <net.sourceforge.servestream.bitmap.RecyclingImageView
         android:id="@+id/iconView"
@@ -24,6 +24,7 @@
         android:layout_alignParentEnd="true"
         android:layout_centerVertical="true"
         android:background="?attr/selectableItemBackgroundBorderless"
+        android:focusable="true"
         android:scaleType="center"
         android:src="?attr/ic_mini_controller_pause" />
 

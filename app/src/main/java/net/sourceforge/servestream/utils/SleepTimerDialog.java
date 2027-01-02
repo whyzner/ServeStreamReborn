@@ -22,13 +22,16 @@ import net.sourceforge.servestream.service.MediaPlaybackService;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.os.RemoteException;
 import androidx.fragment.app.DialogFragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.SeekBar.OnSeekBarChangeListener;
 
 public class SleepTimerDialog extends DialogFragment implements DialogInterface.OnCancelListener {
@@ -98,15 +101,15 @@ public class SleepTimerDialog extends DialogFragment implements DialogInterface.
     	final TextView sleepTimerText = (TextView) sleepTimerView.findViewById(R.id.sleep_timer_text);
 
     	final SeekBar seekbar = (SeekBar) sleepTimerView.findViewById(R.id.seekbar);
-    	sleepTimerText.setText(makeTimeString(mSleepTimerMode));
+    	sleepTimerText.setText(makeTimeString(getActivity(), mSleepTimerMode));
+    	seekbar.setMax(MAX_SLEEP_TIMER_MINUTES); // (first: a bar goes to 100 until then, and cuts off what is more)
     	seekbar.setProgress(mSleepTimerMode);
-    	seekbar.setMax(MAX_SLEEP_TIMER_MINUTES);
     	seekbar.setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
 
     		@Override
     		public void onProgressChanged(SeekBar seekBar, int progress,
     				boolean fromUser) {
-    			sleepTimerText.setText(makeTimeString(progress));
+    			sleepTimerText.setText(makeTimeString(getActivity(), progress));
     		}
 
     		@Override
@@ -143,19 +146,33 @@ public class SleepTimerDialog extends DialogFragment implements DialogInterface.
     	
     }
     
-    private String makeTimeString(int pos) {
+    /** Sets the timer of the player, and says so. */
+    public static void set(Context context, int minutes) {
+        if (MusicUtils.sService == null) {
+            return;
+        }
+        try {
+            MusicUtils.sService.setSleepTimerMode(minutes);
+            Toast.makeText(context, minutes == MediaPlaybackService.SLEEP_TIMER_OFF ? context.getString(R.string.sleep_timer_off_notif)
+                    : context.getString(R.string.sleep_timer_on_notif) + " " + makeTimeString(context, minutes), Toast.LENGTH_SHORT).show();
+        } catch (RemoteException e) {
+            // no player, no timer
+        }
+    }
+
+    private static String makeTimeString(Context context, int pos) {
     	String minuteText;
     	
     	if (pos == MediaPlaybackService.SLEEP_TIMER_OFF) {
-	    	minuteText = getResources().getString(R.string.disable_sleeptimer_label);
+	    	minuteText = context.getString(R.string.disable_sleeptimer_label);
 	    } else if (pos == 1) {
-	    	minuteText = getResources().getString(R.string.minute);
+	    	minuteText = context.getString(R.string.minute);
 	    } else if (pos % 60 == 0 && pos > 60) {
-	    	minuteText = getResources().getString(R.string.hours, String.valueOf(pos / 60));
+	    	minuteText = context.getString(R.string.hours, String.valueOf(pos / 60));
 	    } else if (pos % 60 == 0) {
-	    	minuteText = getResources().getString(R.string.hour);
+	    	minuteText = context.getString(R.string.hour);
 	    } else {
-	    	minuteText = getResources().getString(R.string.minutes, String.valueOf(pos));
+	    	minuteText = context.getString(R.string.minutes, String.valueOf(pos));
 	    }
     	
     	return minuteText;
