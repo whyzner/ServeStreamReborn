@@ -317,7 +317,11 @@ public class MetroPageTest {
 
     private void play(final String... paths) throws Exception {
         final long[] list = new long[paths.length];
-        for (int i = 0; i < paths.length; i++) list[i] = MusicUtils.storeFile(ctx, station.address(paths[i]))[0];
+        for (int i = 0; i < paths.length; i++) {
+            long[] stored = MusicUtils.storeFile(ctx, station.address(paths[i]));
+            assertTrue("could not store " + paths[i], stored != null && stored.length == 1);
+            list[i] = stored[0];
+        }
         onMain(new Call() {
             public void run() throws Exception {
                 service.open(list, 0);
@@ -399,10 +403,15 @@ public class MetroPageTest {
         SystemClock.sleep(2500);
     }
 
-    /** What is on the screen, for the eye: one and a half dots for a dp, as a picture of a phone is looked at. */
+    /**
+     * What is on the screen, for the eye: one and a half dots for a dp, as a picture of a phone is looked at.
+     * Null before Android 9 where the screen has been given another size.
+     */
     private Bitmap shot(String name, float density) throws Exception {
         SystemClock.sleep(600);
-        Bitmap screen = ui.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+        Bitmap seen = ui.takeScreenshot();
+        if (seen == null && android.os.Build.VERSION.SDK_INT < 28) return null;
+        Bitmap screen = seen.copy(Bitmap.Config.ARGB_8888, false);
         float scale = Math.min(1, 1.5f / density);
         Bitmap small = Bitmap.createScaledBitmap(screen, Math.round(screen.getWidth() * scale), Math.round(screen.getHeight() * scale), true);
         File file = new File(ctx.getExternalFilesDir(null), name + ".png");
@@ -450,7 +459,17 @@ public class MetroPageTest {
     }
 
     /** @return what the page looks like, for the log */
-    private String check(String on, MainActivity main, boolean live, boolean stations, boolean low) {
+    private String check(final String on, final MainActivity main, final boolean live, final boolean stations, final boolean low) throws Exception {
+        final String[] is = new String[1];
+        onMain(new Call() { // (elsewhere a text could just be written anew)
+            public void run() {
+                is[0] = checkNow(on, main, live, stations, low);
+            }
+        });
+        return is[0];
+    }
+
+    private String checkNow(String on, MainActivity main, boolean live, boolean stations, boolean low) {
         MetroNowPlayingLayout page = page(main);
         MetroNowPlayingPlan plan = page.getPlan();
         float dp = page.getResources().getDisplayMetrics().density;
@@ -491,13 +510,14 @@ public class MetroPageTest {
             assertEquals(is + ": column " + i, above.getLeft() + above.getWidth() / 2f, below.getLeft() + below.getWidth() / 2f, 1.5);
             assertTrue(is + ": row 1 is not above row 2", above.getBottom() <= below.getTop() + 1);
         }
-        assertTrue(is + ": the line is only " + line.getWidth() / dp, line.getWidth() - 24 * dp >= 46 * dp);
+        assertTrue(is + ": the line is only " + line.getWidth() / dp + " dp", line.getWidth() - 24 * dp >= 46 * dp);
         Log.i("MetroPageTest", is);
         return is;
     }
 
     /** The colours on the screen: no blue on a button, red only where it records, whole outlines, nothing in them. */
     private void colours(String is, MainActivity main, Bitmap screen, boolean live, boolean stations, boolean dark) {
+        if (screen == null) return;
         MetroNowPlayingPlan plan = page(main).getPlan();
         float dp = main.getResources().getDisplayMetrics().density;
         int ink = dark ? 0xFFFFFFFF : 0xFF121212, grey = dark ? 0xFFBBBBBB : 0xFF616161, ground = dark ? 0xFF0D1117 : 0xFFFAFAFA;
@@ -554,6 +574,7 @@ public class MetroPageTest {
 
     /** The four corners of the picture are there, where they belong when it is fitted into the square. */
     private void corners(String is, MainActivity main, Bitmap screen, int width, int height) {
+        if (screen == null) return;
         Rect at = place(main.findViewById(R.id.metro_np_art));
         float scale = (float) at.width() / Math.max(width, height), w = width * scale, h = height * scale, edge = Math.min(w, h) / 16;
         for (int i = 0; i < 4; i++) {
@@ -599,7 +620,8 @@ public class MetroPageTest {
                     String is = check(on, main, true, true, height * 160 / density < 480);
                     float ratio = (float) width / height;
                     assertEquals(is + ": form", ratio <= 0.8f, page(main).getPlan().form == MetroNowPlayingPlan.UPRIGHT);
-                    assertFalse(is + ": six in a row", page(main).getPlan().oneRow);
+                    // (with the three buttons of the system below it, a phone of 360 dp on its side has less than 165 dp left)
+                    if (page(main).getHeight() >= 165 * density / 160) assertFalse(is + ": six in a row", page(main).getPlan().oneRow);
                     assertEquals(is, main.getString(dark ? R.string.pause : R.string.play), String.valueOf(main.findViewById(R.id.metro_np_play).getContentDescription()));
                     colours(is, main, screen, true, true, dark);
                     corners(is, main, screen, dark ? 1000 : 600, dark ? 500 : 600);
@@ -646,6 +668,7 @@ public class MetroPageTest {
                     if (file) press(false);
                     onMain(new Call() {
                         public void run() throws Exception {
+                            if (file) service.seek(5000); // (of ten seconds)
                             service.setShuffleMode(queue || file ? MediaPlaybackService.SHUFFLE_ON : MediaPlaybackService.SHUFFLE_NONE);
                             service.setRepeatMode(queue ? MediaPlaybackService.REPEAT_CURRENT : file ? MediaPlaybackService.REPEAT_ALL : MediaPlaybackService.REPEAT_NONE);
                         }

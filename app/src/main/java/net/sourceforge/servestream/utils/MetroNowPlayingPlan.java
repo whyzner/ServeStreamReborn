@@ -224,7 +224,7 @@ public final class MetroNowPlayingPlan {
         String text = mName.text();
         float[] widths = mName.widths();
         int width = Math.round(room);
-        float high = Math.max(one, two), least = Math.min(most, mName.pixels(20)), floor = Math.min(least, Math.max(0.85f * least, dp(18)));
+        float high = Math.max(one, two), least = Math.min(most, mName.pixels(20)), floor = Math.min(least, Math.max(0.75f * least, dp(18)));
         float size = Math.min(most, fits(width, widths, 0, text.length()));
         if (size >= share * most && asHighAs(text, 1, size, least, width, high) >= share * most) return;
         // in two lines, if that makes it larger
@@ -241,7 +241,8 @@ public final class MetroNowPlayingPlan {
         }
         if (asHighAs(lines, 2, half, floor, width, rather) > 0) return;
         // too long even so: as much of it as there is room for
-        written(text, least, width, 2);
+        int full = lastWord(text, widths, width, least);
+        written(full > 0 ? text.substring(0, full).trim() + "\n" + text.substring(full) : text, least, width, 2);
         if (mNameVisible <= Math.max(two, rather)) return;
         if (asHighAs(text, 1, Math.min(most, 1.3f * least), least, width, high) == 0) written(text, least, width, 1);
     }
@@ -276,6 +277,15 @@ public final class MetroNowPlayingPlan {
             }
         }
         return atWord > 0 && word <= 1.6f * any ? atWord : atAny;
+    }
+
+    /** The end of the last whole word in the first line; 0: there is none. */
+    private static int lastWord(String text, float[] widths, int width, float size) {
+        int at = 0;
+        for (int i = 1; i < text.length() && fits(width, widths, 0, i) >= size; i++) {
+            if (text.charAt(i - 1) == ' ') at = i;
+        }
+        return at;
     }
 
     /** Writes it with the largest letters up to that size with which it is no higher than that. 0: it would take smaller ones. */
@@ -437,6 +447,7 @@ public final class MetroNowPlayingPlan {
             return;
         }
         bottom = Math.max(bottom, Math.min(end, top + dp(3 * ICON)));
+        if (form == UPRIGHT) top = Math.min(top, bottom - dp(3 * ICON)); // (a few dots higher when the line is very near)
         float high = Math.min(dp(ICON), (bottom - top) / 3);
         shuffle.set(x, top, dp(ICON), high);
         repeat.set(x, top + high, dp(ICON), high);
@@ -457,7 +468,7 @@ public final class MetroNowPlayingPlan {
         two &= stationRow;
         float end = Math.min(mBottom, dp(two ? 5 : 8)), packed = controls(two) + end;
         float usual = Math.max(packed, two ? Math.max(dp(172), 0.23f * mHeight) : Math.max(dp(stationRow ? 104 : 116), 0.16f * mHeight));
-        float widest = mWidth - dp(MARGIN + ICONS), free = mHeight - mTop - gap - byHeight, least = dp(two ? 124 : 64);
+        float widest = mWidth - dp(MARGIN + ICONS), free = mHeight - mTop - gap - byHeight, least = dp(two ? 3 * ICON - 2 * OVER : 64);
         float most = largest(limit(40 + 0.039f * (mWidth / mDp - 400), 40, 56), nameRoom, 4.2f);
         most = Math.max(Math.min(most, free - packed - dp(two ? 140 : 80)), Math.min(most, dp(24)));
         // in one line whatever it costs, in two if the picture loses no more than a tenth

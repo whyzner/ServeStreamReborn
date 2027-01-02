@@ -172,6 +172,11 @@ device_tests() {
   else
     lines=$(bash .github/scripts/device_tests.sh "$PKG" 2>&1)
   fi
+  # what MetroPageTest saw, some of it
+  for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | tr ' ' '\n' | grep -E '^(turned_|on_metro_|design_0[379]_|plays_vivo_(20_)?(korean|file)).*\.png$' | sed 's/\.png$//'); do
+    $T adb pull /sdcard/Download/$n.png /tmp/$n.png >/dev/null 2>&1 || continue
+    echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
+  done
   echo "$lines"
   while IFS= read -r l; do
     case "$l" in

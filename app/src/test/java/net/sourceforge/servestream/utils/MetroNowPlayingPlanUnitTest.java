@@ -221,6 +221,7 @@ public class MetroNowPlayingPlanUnitTest {
         assertEquals("http://radio.example.com/listen.mp3", name("http://radio.example.com/listen.mp3", 335, 736).replace("\n", ""));
         // longer than two lines of small letters
         assertTrue(name("The Best Of Classical Music And Jazz Around The Clock From Vienna And From Salzburg And Graz", 335, 736).endsWith(" ..."));
+        assertTrue(name("국립국악원 국악방송 서울 경기 99.1MHz 전주 남원 95.3MHz 남도 107.7MHz 경주 포항 107.9MHz", 335, 736).startsWith("국립국악원 국악방송 서울\n경기"));
     }
 
     // ---- every window
@@ -306,7 +307,7 @@ public class MetroNowPlayingPlanUnitTest {
         List<Box> touched = new ArrayList<Box>();
         for (Box icon : new Box[] {p.shuffle, p.repeat, p.queue}) {
             if (!small) assertTrue(on + ": an icon at " + icon, icon.left == p.picture.right() || icon.top == p.shuffle.top);
-            assertTrue(on + ": an icon of " + icon, icon.width >= 48 * dp - 1 && icon.height >= 40 * dp - 1);
+            assertTrue(on + ": an icon of " + icon, icon.width >= 48 * dp - 1 && icon.height >= (p.form == MetroNowPlayingPlan.UPRIGHT ? 48 : 40) * dp - 1);
             touched.add(icon);
         }
         for (int i = p.stationRow ? 0 : 3; i < 6; i++) {
