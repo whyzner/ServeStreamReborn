@@ -19,10 +19,12 @@ package net.sourceforge.servestream.widgets;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
-import android.text.Layout;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.View;
@@ -54,6 +56,7 @@ public final class MetroNowPlayingLayout extends ViewGroup {
     private final MetroNowPlayingPlan mPlan;
     private final ImageButton[] mButtons = new ImageButton[BUTTONS.length];
     private final int[] mOutlines = new int[BUTTONS.length]; // how far inside of the button its outline is, and a bit for "it has one"
+    private String mSaid = ""; // the name of the station
     private TextView mName;
     private TextView mBy;
     private TextView mLive;
@@ -92,6 +95,39 @@ public final class MetroNowPlayingLayout extends ViewGroup {
         for (int i = 0; i < BUTTONS.length; i++) {
             mButtons[i] = findViewById(BUTTONS[i]);
         }
+    }
+
+    /** The name of the station, or what else plays. How large it is and where its lines end is up to the page. */
+    public void setName(String name) {
+        if (name.equals(mSaid)) return;
+        mSaid = name;
+        mName.setTypeface(Typeface.create(hasLightLetters(name) ? "sans-serif-light" : "sans-serif", Typeface.NORMAL));
+        mName.setText(name);
+        requestLayout();
+    }
+
+    /**
+     * The large letters of Metro are light ones. Many phones have none for Korean, Japanese and others, and
+     * in such a name the light Latin letters would stand next to bold ones.
+     */
+    private static boolean hasLightLetters(String name) {
+        for (int i = 0; i < name.length(); i += Character.charCount(name.codePointAt(i))) {
+            int letter = name.codePointAt(i);
+            if (letter > 0x2FF && Character.isLetter(letter)) {
+                String one = new String(Character.toChars(letter));
+                return !drawn(one, "sans-serif-light").sameAs(drawn(one, "sans-serif"));
+            }
+        }
+        return true;
+    }
+
+    private static Bitmap drawn(String letter, String font) {
+        Bitmap b = Bitmap.createBitmap(36, 44, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Typeface.create(font, Typeface.NORMAL));
+        p.setTextSize(30);
+        new Canvas(b).drawText(letter, 2, 32, p);
+        return b;
     }
 
     /** The picture of the station, whole; null: the sign of a radio instead. */
@@ -182,10 +218,13 @@ public final class MetroNowPlayingLayout extends ViewGroup {
         for (int i = MetroNowPlayingPlan.PREVIOUS_STATION; i <= MetroNowPlayingPlan.NEXT_STATION; i++) {
             mPlan.stationRow |= mButtons[i].getVisibility() != GONE;
         }
+        // (none of them is there until the player has said what there is for them to do)
+        mPlan.stations = mButtons[MetroNowPlayingPlan.PREVIOUS_STATION].getVisibility() == VISIBLE
+                || mButtons[MetroNowPlayingPlan.RECORD].getVisibility() != VISIBLE;
         float window = window();
         // (the clock counts, and every second the page is asked for its size again)
-        Object[] asked = {width, height, window, mName.getText().toString(), mPlan.liveWidth, mPlan.byHeight, mPlan.elapsedWidth,
-                mPlan.recordingWidth, mPlan.restWidth, mPlan.positionWidth, mPlan.numberHeight, mPlan.stationRow};
+        Object[] asked = {width, height, window, mSaid, mPlan.liveWidth, mPlan.byHeight, mPlan.elapsedWidth, mPlan.recordingWidth,
+                mPlan.restWidth, mPlan.positionWidth, mPlan.numberHeight, mPlan.stationRow, mPlan.stations};
         if (!Arrays.equals(asked, mAsked)) {
             mPlan.arrange(width, height, window, mWriter);
             mAsked = asked;
@@ -234,35 +273,24 @@ public final class MetroNowPlayingLayout extends ViewGroup {
         }
 
         @Override
-        public float width(float size) {
-            return mName.getPaint().measureText(mName.getText().toString()) * size / mName.getTextSize();
+        public String text() {
+            return mSaid;
         }
 
         @Override
-        public void write(float size, int room, int lines) {
+        public float[] widths() {
+            float[] widths = new float[mSaid.length()];
+            mName.getPaint().getTextWidths(mSaid, widths);
+            for (int i = 0; i < widths.length; i++) widths[i] /= mName.getTextSize();
+            return widths;
+        }
+
+        @Override
+        public void write(String text, float size, int room, int lines) {
+            if (!text.contentEquals(mName.getText())) mName.setText(text);
             mName.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
             if (mName.getMaxLines() != lines) mName.setMaxLines(lines);
             mName.measure(MeasureSpec.makeMeasureSpec(Math.max(0, room), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        }
-
-        @Override
-        public boolean whole() {
-            Layout layout = mName.getLayout();
-            int lines = layout == null ? 0 : layout.getLineCount();
-            return lines > 0 && lines <= mName.getMaxLines() && layout.getEllipsisCount(lines - 1) == 0;
-        }
-
-        @Override
-        public boolean torn() {
-            Layout layout = mName.getLayout();
-            CharSequence name = mName.getText();
-            for (int i = 0; layout != null && i < layout.getLineCount() - 1; i++) {
-                int end = layout.getLineEnd(i);
-                if (end > 0 && end < name.length() && Character.isLetterOrDigit(name.charAt(end - 1)) && Character.isLetterOrDigit(name.charAt(end))) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         @Override

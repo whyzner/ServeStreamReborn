@@ -16,6 +16,8 @@
 
 package net.sourceforge.servestream.utils;
 
+import java.text.BreakIterator;
+
 /**
  * Where everything stands on the "now playing" page of Metro: the name of the station and LIVE, the
  * picture with shuffle, repeat and the queue right beside it, the time with its line, and the six round
@@ -59,17 +61,13 @@ public final class MetroNowPlayingPlan {
         /** So many sp with the size of the letters that is set for the phone. */
         float pixels(float sp);
 
-        /** The width of the name in one line. */
-        float width(float size);
+        String text();
 
-        /** Write it with letters of that size into that room, in no more than so many lines. */
-        void write(float size, int room, int lines);
+        /** How wide each character of it is where the letters are one pixel high. */
+        float[] widths();
 
-        /** Whether all of it could be written. */
-        boolean whole();
-
-        /** Whether a word had to be torn apart. */
-        boolean torn();
+        /** Write this into that room, with letters of that size and in no more than so many lines. */
+        void write(String text, float size, int room, int lines);
 
         int height();
 
@@ -114,17 +112,16 @@ public final class MetroNowPlayingPlan {
     public int byHeight;
     /** The numbers at the line, each 0 when it is not there: the time, REC, what is left of a file, "1 / 1". */
     public int elapsedWidth, recordingWidth, restWidth, positionWidth, numberHeight;
-    /** Whether there is a row for the stations and the recording. */
-    public boolean stationRow = true;
+    /** Whether there is a row for the stations and the recording, and whether the stations can be switched. */
+    public boolean stationRow = true, stations = true;
 
     // ---- where things stand
 
     public int form;
     /** Whether all six round buttons stand in one row. */
     public boolean oneRow;
-    /** The size of the letters of the name, and in how many lines it may stand. */
+    /** The size of the letters of the name. */
     public float nameSize;
-    public int nameLines;
     public final Box name = new Box(), by = new Box(), live = new Box(), picture = new Box();
     public final Box shuffle = new Box(), repeat = new Box(), queue = new Box();
     /** The line of the progress; there is {@link #LINE_ENDS} dp at each of its ends for the thumb. */
@@ -219,52 +216,83 @@ public final class MetroNowPlayingPlan {
      * Writes the name as large as it can be: in one line while that costs it little of its size, otherwise
      * in two. A name that is too long even so ends with dots.
      *
-     * @param one how high it may be in one line, and two: in two lines
-     * @param share of its full size that one line is worth
+     * @param one    how high it may be in one line, and two: in two lines
+     * @param rather how high two lines may be before the letters get smaller than is good to read
+     * @param share  of its full size that one line is worth
      */
-    private void write(float most, float room, float one, float two, float share) {
+    private void write(float most, float room, float one, float two, float rather, float share) {
+        String text = mName.text();
+        float[] widths = mName.widths();
         int width = Math.round(room);
-        float high = Math.max(one, two), least = Math.min(most, mName.pixels(20));
-        float size = Math.min(most, width / Math.max(1e-3f, mName.width(1)) * 0.995f);
-        if (size >= share * most && written(size, width, 1) && mNameVisible <= high) return;
-        // smaller, if that keeps a word together, but not by much
-        if (shrink(most, Math.max(least, 0.6f * most), width, high, two, true)) return;
-        if (shrink(most, least, width, high, two, false)) return;
+        float high = Math.max(one, two), least = Math.min(most, mName.pixels(20)), floor = Math.min(least, Math.max(0.85f * least, dp(18)));
+        float size = Math.min(most, fits(width, widths, 0, text.length()));
+        if (size >= share * most && asHighAs(text, 1, size, least, width, high) >= share * most) return;
+        // in two lines, if that makes it larger
+        int at = half(text, widths);
+        String first = text.substring(0, at).trim(), lines = at > 0 ? first + "\n" + text.substring(at) : text;
+        float half = at > 0 ? Math.min(most, Math.min(fits(width, widths, 0, first.length()), fits(width, widths, at, text.length()))) : 0;
+        float large = asHighAs(lines, 2, half, floor, width, two);
+        if (size >= least && size >= large) {
+            if (asHighAs(text, 1, size, least, width, high) > 0) return;
+        }
+        if (large > 0) {
+            written(lines, large, width, 2);
+            return;
+        }
+        if (asHighAs(lines, 2, half, floor, width, rather) > 0) return;
         // too long even so: as much of it as there is room for
-        written(least, width, 2);
-        if (mNameVisible > two) {
-            size = largestLine(most, least, width, high);
-            written(size, width, 1);
-        }
+        written(text, least, width, 2);
+        if (mNameVisible <= Math.max(two, rather)) return;
+        if (asHighAs(text, 1, Math.min(most, 1.3f * least), least, width, high) == 0) written(text, least, width, 1);
     }
 
-    private boolean shrink(float most, float least, int width, float one, float two, boolean words) {
-        float step = Math.max(dp(1), most / 24);
-        for (float size = most; size > least - step; size -= step) {
-            if (written(Math.max(size, least), width, 2) && !(words && mName.torn()) && mNameVisible <= (mNameTwo ? two : one)) return true;
-        }
-        return false;
+    /** The size of the letters with which a part of the name is as wide as that. */
+    private static float fits(int width, float[] widths, int from, int to) {
+        float all = 0;
+        for (int i = from; i < to; i++) all += widths[i];
+        return 0.99f * width / Math.max(0.01f, all);
     }
 
-    private float largestLine(float most, float least, int width, float high) {
-        float step = Math.max(dp(1), most / 24);
-        for (float size = Math.min(most, 1.3f * least); size > least; size -= step) {
-            written(size, width, 1);
+    /**
+     * Where the second line begins: both are as even as they can be, or the first is a little longer. Words
+     * stay whole (Android would break Korean ones, too), unless the longer line were much longer for it.
+     */
+    private static int half(String text, float[] widths) {
+        BreakIterator breaks = BreakIterator.getLineInstance();
+        breaks.setText(text);
+        float all = 0, before = 0, word = Float.MAX_VALUE, any = Float.MAX_VALUE;
+        for (float width : widths) all += width;
+        int atWord = 0, atAny = 0, from = 0;
+        for (int i = breaks.next(); i != BreakIterator.DONE && i < text.length(); i = breaks.next()) {
+            while (from < i) before += widths[from++];
+            float longer = Math.max(before - (text.charAt(i - 1) == ' ' ? widths[i - 1] : 0), all - before);
+            if (!Character.isLetterOrDigit(text.charAt(i - 1)) && longer <= 1.06f * word) {
+                word = Math.min(word, longer);
+                atWord = i;
+            }
+            if (longer < any) {
+                any = longer;
+                atAny = i;
+            }
+        }
+        return atWord > 0 && word <= 1.6f * any ? atWord : atAny;
+    }
+
+    /** Writes it with the largest letters up to that size with which it is no higher than that. 0: it would take smaller ones. */
+    private float asHighAs(String text, int lines, float size, float least, int width, float high) {
+        while (size >= least && size > 0) {
+            written(text, size, width, lines);
             if (mNameVisible <= high) return size;
+            size = Math.min(size - dp(0.5f), size * high / mNameVisible);
         }
-        return least;
+        return 0;
     }
 
-    private boolean mNameTwo;
-
-    private boolean written(float size, int width, int lines) {
-        mName.write(size, width, lines);
+    private void written(String text, float size, int width, int lines) {
+        mName.write(text, size, width, lines);
         nameSize = size;
-        nameLines = lines;
         mNameAbove = Math.max(0, mName.baseline() - CAPITAL * size);
         mNameVisible = mName.height() - mNameAbove;
-        mNameTwo = mNameVisible > 1.9f * size;
-        return mName.whole();
     }
 
     /** @param y where the capitals of the name begin */
@@ -328,13 +356,16 @@ public final class MetroNowPlayingPlan {
 
     // ---- the buttons
 
-    private void placeRow(int first, int count, float x, float room, float y, float circle) {
-        for (int i = 0; i < count; i++) {
-            int at = first + i;
-            float middle = x + room * (2 * i + 1) / (2 * count), size = at == PLAY ? circle * PLAY_IS_LARGER : circle;
+    private static final int[] FIRST = {PREVIOUS_STATION, RECORD, NEXT_STATION}, SECOND = {PREVIOUS, PLAY, NEXT},
+            ALL = {PREVIOUS_STATION, RECORD, NEXT_STATION, PREVIOUS, PLAY, NEXT}, NO_STATIONS = {RECORD, PREVIOUS, PLAY, NEXT};
+
+    private void placeRow(int[] row, float x, float room, float y, float circle) {
+        for (int i = 0; i < row.length; i++) {
+            int at = row[i];
+            float middle = x + room * (2 * i + 1) / (2 * row.length), size = at == PLAY ? circle * PLAY_IS_LARGER : circle;
             float cell = Math.max(size, dp(TOUCH));
             circles[at] = Math.round(size);
-            buttons[at].set(middle - Math.min(cell, room / count) / 2, y - cell / 2, Math.min(cell, room / count), cell);
+            buttons[at].set(middle - Math.min(cell, room / row.length) / 2, y - cell / 2, Math.min(cell, room / row.length), cell);
         }
     }
 
@@ -360,13 +391,15 @@ public final class MetroNowPlayingPlan {
             second = Math.min(top + middle[2] * high, bottom - last / 2);
             first = Math.max(Math.min(top + middle[1] * high, second - apart(circle)), begin + Math.max(dp(TOUCH), circle) / 2);
             second = Math.max(second, first + apart(circle));
-            placeRow(0, 3, x - wider, room + 2 * wider, first, circle);
-            placeRow(3, 3, x - wider, room + 2 * wider, second, circle);
+            placeRow(FIRST, x, room, first, circle);
+            placeRow(SECOND, x, room, second, circle);
             line = first - Math.max(dp(TOUCH), circle) / 2;
         } else {
             first = bottom - last / 2;
             if (!stationRow) first = Math.max(Math.min(first, top + middle[1] * high), begin + last / 2);
-            placeRow(stationRow ? 0 : 3, stationRow ? 6 : 3, x - wider, room + 2 * wider, first, circle);
+            if (stationRow && !stations) buttons[PREVIOUS_STATION].set(0, 0, 0, 0);
+            if (stationRow && !stations) buttons[NEXT_STATION].set(0, 0, 0, 0);
+            placeRow(!stationRow ? SECOND : stations ? ALL : NO_STATIONS, x - wider, room + 2 * wider, first, circle);
             line = first - last / 2;
         }
         line = Math.max(Math.min(top + middle[0] * high, line - dp(2) - mLineHeight / 2), above + dp(4) + mLineHeight / 2);
@@ -429,8 +462,10 @@ public final class MetroNowPlayingPlan {
         most = Math.max(Math.min(most, free - packed - dp(two ? 140 : 80)), Math.min(most, dp(24)));
         // in one line whatever it costs, in two if the picture loses no more than a tenth
         float usually = 0.9f * picture(free - 1.05f * most, widest, usual, packed);
-        float needs = usually + (usually > 0.8f * widest ? usual : packed);
-        write(most, nameRoom, free - packed - least, free - needs, 0.72f);
+        float needs = usually + (usually > WIDE * widest ? usual : packed);
+        // (a name that is long and letters that are set large: then a third of it)
+        float third = Math.max(least, 0.67f * usually / 0.9f);
+        write(most, nameRoom, free - packed - least, free - needs, free - packed - third, 0.72f);
         float size = picture(free - mNameVisible, widest, usual, packed);
         if (size < least) return false;
         form = UPRIGHT;
@@ -447,6 +482,8 @@ public final class MetroNowPlayingPlan {
 
     private static final float[] ROWS_BELOW = {0.175f, 0.493f, 0.822f}, ROW_BELOW = {0.25f, 0.7f, 0.7f};
 
+    private static final float WIDE = 0.78f;
+
     /**
      * What is left of the height for the picture. It may take some of the room the buttons would like: to be
      * as wide as the window after all, or not to be much smaller than that.
@@ -454,7 +491,7 @@ public final class MetroNowPlayingPlan {
     private static float picture(float high, float widest, float usual, float packed) {
         float size = Math.min(widest, high - usual);
         if (size > 0.92f * widest) size = Math.max(size, Math.min(widest, high - packed));
-        return Math.max(size, Math.min(0.8f * widest, high - packed));
+        return Math.max(size, Math.min(WIDE * widest, high - packed));
     }
 
     /** @param share of the room, for three buttons; six are smaller */
@@ -497,7 +534,7 @@ public final class MetroNowPlayingPlan {
         int line = byHeight;
         if (least + byHeight > latest) byHeight = 0;
         float usual = middle[0] * panel - mLineHeight / 2 - dp(8);
-        write(most, nameRoom, latest - byHeight, Math.min(latest, usual + 0.3f * Math.max(0, latest - usual)) - byHeight,
+        write(most, nameRoom, latest - byHeight, Math.min(latest, usual + 0.3f * Math.max(0, latest - usual)) - byHeight, latest - byHeight,
                 two && panel > dp(260) ? 0.92f : 0.72f);
         if (mNameVisible + byHeight > latest + dp(1)) {
             byHeight = line;
@@ -543,7 +580,7 @@ public final class MetroNowPlayingPlan {
         float free = mHeight - mTop - byHeight - dp(12) - mBottom, needs = Math.max(0.95f * size, controls(true));
         float least = Math.min(most, mName.pixels(28));
         if (free - needs < least) return false;
-        write(most, nameRoom, free - needs, free - needs, 0.72f);
+        write(most, nameRoom, free - needs, free - needs, free - needs, 0.72f);
         if (mNameVisible > free - needs + dp(1)) return false;
         size = Math.min(size, free - mNameVisible);
         float room = mWidth - dp(MARGIN + ICONS + MARGIN) - Math.round(size), x = dp(MARGIN + ICONS) + Math.round(size);
@@ -570,7 +607,7 @@ public final class MetroNowPlayingPlan {
         measureLine(all, false);
         if (dp(ICON) + controls(two) > mHeight) measureLine(all, true);
         float most = largest(28, Math.max(nameRoom, dp(48)), 3.6f);
-        write(most, Math.max(nameRoom, dp(48)), dp(ICON), dp(ICON), 0.72f);
+        write(most, Math.max(nameRoom, dp(48)), dp(ICON), dp(ICON), dp(ICON), 0.72f);
         picture.set(x, 0, 0, 0);
         float row = Math.max(dp(ICON), mNameVisible), top = Math.max(0, Math.min(mTop, (mHeight - row - controls(two)) / 3));
         placeName(x, top + (row - mNameVisible) / 2, room - dp(4));

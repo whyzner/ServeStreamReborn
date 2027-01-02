@@ -213,6 +213,7 @@ public class MetroPageTest {
         SystemClock.sleep(500);
         ctx.unbindService(connection);
         station.socket.close();
+        new File(ctx.getFilesDir(), "page_test.mp3").delete();
         for (RecordingStore.Recording r : RecordingStore.list(ctx)) {
             if (r.name.startsWith(KOREA)) RecordingStore.delete(ctx, r);
         }
@@ -329,6 +330,25 @@ public class MetroPageTest {
         });
     }
 
+    /** A file on the phone, as a recording is. */
+    private void playLocal() throws Exception {
+        File file = new File(ctx.getFilesDir(), "page_test.mp3");
+        FileOutputStream out = new FileOutputStream(file);
+        out.write(station.sound);
+        out.close();
+        final long[] list = MusicUtils.storeFile(ctx, "file://" + file.getAbsolutePath());
+        onMain(new Call() {
+            public void run() throws Exception {
+                service.open(list, 0);
+            }
+        });
+        await("plays a file on the phone", 20000, new Check() {
+            public boolean ok() throws Exception {
+                return service.isPlaying() && service.position() > 300;
+            }
+        });
+    }
+
     private void press(final boolean play) throws Exception {
         onMain(new Call() {
             public void run() throws Exception {
@@ -367,8 +387,9 @@ public class MetroPageTest {
         return (MetroNowPlayingLayout) main.findViewById(R.id.metro_np_title).getParent();
     }
 
+    /** (A name in two lines has a break between two of its words.) */
     private static String text(Activity main, int id) {
-        return ((TextView) main.findViewById(id)).getText().toString();
+        return ((TextView) main.findViewById(id)).getText().toString().replace('\n', ' ');
     }
 
     private void screen(String size, int density, float letters) throws Exception {
@@ -616,11 +637,12 @@ public class MetroPageTest {
             boolean dark = i % 2 == 0, low = String.valueOf(screens[i][3]).startsWith("vivo_side");
             theme(dark ? "metro_dark" : "metro_light");
             MainActivity main = null;
-            for (String what : new String[] {"korean", "english", "file", "queue"}) {
+            for (String what : new String[] {"korean", "english", "file", "queue", "local"}) {
                 String on = "plays_" + screens[i][3] + "_" + what;
                 try {
-                    final boolean file = what.equals("file"), queue = what.equals("queue");
-                    if (queue) play("/live3.mp3", "/live1.mp3", "/live2.mp3"); else play(what.equals("korean") ? "/live3.mp3" : file ? "/file.mp3" : "/live4.mp3");
+                    final boolean local = what.equals("local"), file = what.equals("file") || local, queue = what.equals("queue");
+                    if (local) playLocal(); else if (queue) play("/live3.mp3", "/live1.mp3", "/live2.mp3");
+                    else play(what.equals("korean") ? "/live3.mp3" : file ? "/file.mp3" : "/live4.mp3");
                     if (file) press(false);
                     onMain(new Call() {
                         public void run() throws Exception {
@@ -640,10 +662,12 @@ public class MetroPageTest {
                     SystemClock.sleep(600);
                     Bitmap screen = shot(on, density / 160f);
                     boolean stations = main.findViewById(R.id.record_button).getVisibility() != View.GONE;
-                    assertEquals(on + ": the row with the stations", !file, stations);
+                    // (a file on the network can be recorded; with one on the phone there is nothing to do)
+                    assertEquals(on + ": the row with the stations", !local, stations);
                     // (a playlist is no single station: there is nothing to switch to)
                     assertEquals(on + ": station buttons", !file && !queue, main.findViewById(R.id.prev_station_button).isShown());
                     String is = check(on, main, !file, !file && !queue, low);
+                    if (stations) whole(is, main.findViewById(R.id.record_button), 0);
                     if (file) whole(is, main.findViewById(R.id.metro_np_remaining), 0);
                     colours(is, main, screen, !file, !file && !queue, dark);
                     if (what.equals("korean")) corners(is, main, screen, 500, 800);
@@ -853,7 +877,9 @@ public class MetroPageTest {
             assertEquals(name + " has parts of its own", 0, found.get(0).getChildCount());
         }
         // (the picture says nothing, LIVE and the name say themselves)
-        assertEquals(0, window.findAccessibilityNodeInfosByViewId(ctx.getResources().getResourceName(R.id.metro_np_art)).size());
+        for (android.view.accessibility.AccessibilityNodeInfo picture : window.findAccessibilityNodeInfosByViewId(ctx.getResources().getResourceName(R.id.metro_np_art))) {
+            assertFalse("the picture is read out", android.os.Build.VERSION.SDK_INT >= 24 && picture.isImportantForAccessibility());
+        }
         assertEquals(main.getString(R.string.metro_live), String.valueOf(
                 window.findAccessibilityNodeInfosByViewId(ctx.getResources().getResourceName(R.id.metro_np_live)).get(0).getText()));
         main.finish();

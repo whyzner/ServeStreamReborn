@@ -2,6 +2,15 @@
 
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
+## 2027-01-02 Claude: 메트로 now playing 화면 (브랜치 `metro/now-playing-20270102`)
+- 내용은 CHANGELOG 2.25.5부터. 사용자가 준 시안 40장과 지시서(ServeStream_Metro_40.zip)를 바탕으로 하되, 사용자가 시안을 보고 한 말("방송국 이름이 너무 작게", "여백이 너무 많이")에 맞춰 이름과 표지를 키우고 정사각형에 가까운 창의 배치를 따로 만듦. 시안과 다른 점은 CHANGELOG에 있음
+- 배치는 `utils/MetroNowPlayingPlan` 하나가 계산함. 안드로이드를 쓰지 않는 코드라 PC에서 시험할 수 있음(`MetroNowPlayingPlanUnitTest`). `widgets/MetroNowPlayingLayout`은 글자의 크기를 재서 알려 주고 나온 자리에 놓기만 함. 화면 XML에는 크기가 없으므로 자리를 옮기려면 XML이 아니라 Plan을 고칠 것
+- 네 가지 모양: `UPRIGHT`(창의 폭/높이 0.80까지), `BESIDE`(넓은 창, 이름과 버튼이 모두 표지 오른쪽), `SQUARE`(정사각형에 가까운 창, 이름은 맨 위에 창 폭만큼), `NO_PICTURE`(작은 폰을 셋으로 나눈 화면). 버튼 여섯 개는 두 줄이 기본이고, 두 줄로 놓아서 이름을 28sp로도 못 쓰면 한 줄
+- 공간을 나누는 순서: 글자와 48dp 터치 영역, 표지, 이름의 크기. 이름은 `write()`가 한 줄로 크게 써 보고, 안 되면 두 줄로 줄여 가며 씀
+- 이 화면의 색은 `ThemeOverlay.ServeStream.MetroDark.NowPlaying`과 `MetroLight.NowPlaying`(속성 `metroNowPlayingTheme`). 버튼에 파란색을 쓰지 않는 것은 사용자의 최우선 요구라 `MetroPageTest`가 화면의 점을 세어 검사함. 파란색은 막대와 LIVE, 빨간색은 녹음에만
+- 녹음과 방송국 버튼은 화면이 직접 가지고 `PlayerExtras`의 두 번째 생성자에 넘김(줄을 끼워 넣지 않음). LIVE는 `ShiftBar`의 네 번째 인자 `ownPlace`로 제자리를 가짐. 둘 다 재생 화면은 전과 같은 길을 씀
+- 검사: `only=MetroPageTest|metroPage` (시안의 10개 크기는 `MetroPageTest#design…`, 작은 창은 `RecorderTest#metroPageOnEveryScreen…`). GitHub 에뮬레이터는 이 작업에 한해 사용자가 허용함(2027-01-02 "이번엔 써보자")
+
 ## 2026-12-27 Claude: 타임시프트 (브랜치 `feature/timeshift-20261227`)
 - 내용은 CHANGELOG 2.20.9 (정식판, 2026-12-27. 사용자가 19:19에 "바로 정식으로 내자"고 해서 시험판 없이 냄. 실제 폰에서는 아직). 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
 - 엔진(`app/src/main/jni/timeshift/engine`)은 윈도우 브랜치 `windows`의 `src/engine`을 복사한 것(`output_wasapi.cpp`만 뺌). **여기서 고치지 말고** `windows`에서 고쳐 그쪽 시험(`tests/run.py` 63가지, `tests/unit`)을 돌린 다음 다시 복사할 것. 안드로이드에만 있는 것은 `net_sourceforge_servestream_media_TimeShiftEngine.cpp`(JNI)와 자바의 `TimeShiftEngine`, `TimeShiftPlayer`
@@ -13,7 +22,7 @@
 - 눕힌 폰의 재생 화면은 높이가 360dp뿐이라 줄을 하나 더 만들면 그림과 이름이 잘림(2.18~2.21.1이 그랬음). `layout-land`의 버튼 줄에는 `android:tag="takes_station_buttons"`가 있고, `PlayerExtras`가 그 표시를 보고 녹음·방송국 버튼을 그 줄 안에 넣음. 이 화면에 무엇을 더 넣으면 `RecorderTest#playerOfAPhoneOnItsSide`(다섯 테마, 높이 360·411dp와 320dp·큰 글자, 잘린 것이 없는지)를 돌릴 것. 재생 화면은 `ViewPager`가 같은 쪽을 세 장까지 들고 있으므로 검사에서는 화면에 보이는 쪽(`page()`)에서 찾아야 함. 330dp보다 낮은 창(화면 크기를 가장 크게 한 폰)의 버튼 크기와 여백은 `values/dimens.xml`의 `player_side_*`, 그보다 높으면 `values-h330dp`
 - 눕힌 화면의 배치는 둘임: 높이가 480dp보다 낮으면 `layout-land`(보통 폰. 메트로는 `layout-w520dp-land`), 폭 600dp·높이 480dp 이상이면 `layout-w600dp-h480dp(-land)`(태블릿, 펼친 폴더블, 그리고 갤럭시 폴드8의 바깥 화면 876x555dp). 재생 화면을 고칠 때는 둘 다 볼 것. 둘 다 낮은 창에서는 버튼을 한 줄로 합침(`takes_station_buttons`)
 - 메트로 재생 화면의 순서는 그림, "1 / 1", 막대, 녹음·방송국 줄, 재생 줄. 둥근 버튼 두 줄 사이에 다른 것을 넣지 말 것(`RecorderTest#metroPlayerUpright`)
-- 메트로 재생 화면은 기종이 아니라 창의 크기로 정함(사용자: "전기종 공통으로 처리해". 2.23.6으로 냄, 실제 폰에서는 아직). 낮은 창(화면 분할, 접은 플립)의 크기는 `values/metro_player.xml`. "지금 재생 중" 페이지와 큰 제목은 `utils/MetroWindow`. 배치를 바꾸면 `RecorderTest#metroPlayerOnEveryScreen`과 `…OnItsSide`(기기 11종), "지금 재생 중" 페이지는 `metroPageOnEveryScreen`, 나머지 세 테마는 `lightPlayerOnEveryScreen`을 돌릴 것(라이트, 다크, 클래식의 낮은 창 크기는 `player_up_*`, `player_side_*`)
+- 메트로 재생 화면은 기종이 아니라 창의 크기로 정함(사용자: "전기종 공통으로 처리해". 2.23.6으로 냄, 실제 폰에서는 아직). 낮은 창(화면 분할, 접은 플립)의 크기는 `values/metro_player.xml`. 큰 제목(ServeStream)을 보일지는 `utils/MetroWindow`. 배치를 바꾸면 `RecorderTest#metroPlayerOnEveryScreen`과 `…OnItsSide`(기기 11종), 나머지 세 테마는 `lightPlayerOnEveryScreen`을 돌릴 것(라이트, 다크, 클래식의 낮은 창 크기는 `player_up_*`, `player_side_*`)
 - **http 방송은 타임시프트가 꺼져 있으면 설정과 상관없이 FFmpeg 재생기(`jni/player`)가 틂**(`MultiPlayer.onContentTypeObtained`). mms도 늘 FFmpeg, rtsp는 폰의 재생기가 먼저. 이 재생기의 C 코드는 PC에서 그대로 돌려 볼 수 있음: `windows` 브랜치의 `tests/phone_player.py`
 - MP3 방송은 FFmpeg 재생기에서 소리가 나기까지 4초쯤 걸림(128kbps, 처음에 64KB를 한꺼번에 주는 서버). FFmpeg가 128KB를 읽고서야 MP3라고 확신하기 때문. 대신 8초치가 쌓여 잘 끊기지 않음. 빨리 시작하게 하려면 버퍼를 따로 두어야 함(타임시프트 엔진은 그렇게 함)
 - **창의 높이로 고르는 자원(`-h…dp`)은 안드로이드 15부터 둘씩 필요함**: `screenHeightDp`에 시스템 막대(약 48dp)까지 들어가므로, 같은 자리를 뜻하려면 48dp를 더한 이름이어야 함. 예: `values-h330dp`(14까지)와 짝인 `values-h330dp-v35`(낮은 값), `values-h378dp-v35`(높은 값). `MetroWindow`는 48을 빼서 셈. 이것을 빠뜨려서 2.23.1까지 안드로이드 15 이상의 360dp 폰을 눕히면 그림이 70dp였음

@@ -21,25 +21,30 @@ public class MetroNowPlayingPlanUnitTest {
         private final String text;
         private final float dp;
         private final float scale;
-        private final boolean hangul;
+        private String written = "";
         private float size;
         private int lines;
-        private boolean whole;
-        private boolean torn;
+        private boolean cut;
 
         Letters(String text, float dp, float scale) {
             this.text = text;
             this.dp = dp;
             this.scale = scale;
-            boolean found = false;
-            for (char c : text.toCharArray()) found |= c > 0x2e80;
-            hangul = found;
         }
 
         static float width(String text, float size) {
             float width = 0;
-            for (char c : text.toCharArray()) width += c > 0x2e80 ? 0.92f : c == ' ' ? 0.25f : Character.isDigit(c) ? 0.56f : 0.53f;
+            for (char c : text.toCharArray()) width += width(c);
             return width * size;
+        }
+
+        private static float width(char c) {
+            return c > 0x2e80 ? 0.92f : c == ' ' ? 0.25f : Character.isDigit(c) ? 0.56f : 0.53f;
+        }
+
+        private boolean wide() {
+            for (char c : written.toCharArray()) if (c > 0x2e80) return true;
+            return false;
         }
 
         @Override
@@ -48,47 +53,35 @@ public class MetroNowPlayingPlanUnitTest {
         }
 
         @Override
-        public float width(float size) {
-            return width(text, size);
+        public String text() {
+            return text;
         }
 
         @Override
-        public void write(float size, int room, int most) {
+        public float[] widths() {
+            float[] widths = new float[text.length()];
+            for (int i = 0; i < widths.length; i++) widths[i] = width(text.charAt(i));
+            return widths;
+        }
+
+        @Override
+        public void write(String what, float size, int room, int most) {
             this.size = size;
-            lines = 1;
-            torn = false;
-            String line = "";
-            for (int i = 0; i < text.length(); i++) {
-                line += text.charAt(i);
-                if (width(line.trim(), size) <= room) continue;
-                int space = line.lastIndexOf(' ');
-                boolean between = space < 0 || line.charAt(line.length() - 1) > 0x2e80;
-                torn |= between;
-                line = between ? line.substring(line.length() - 1) : line.substring(space + 1);
-                lines++;
-            }
-            whole = lines <= most;
+            written = what;
+            lines = 0;
+            for (String line : what.split("\n")) lines += (int) Math.ceil(width(line, size) / room - 1e-4);
+            cut = lines > most;
             lines = Math.min(lines, most);
         }
 
         @Override
-        public boolean whole() {
-            return whole;
-        }
-
-        @Override
-        public boolean torn() {
-            return torn;
-        }
-
-        @Override
         public int height() {
-            return Math.round((lines * (hangul ? 1.45f : 1.17f) + 0.15f) * size);
+            return Math.round((lines * (wide() ? 1.45f : 1.17f) + 0.15f) * size);
         }
 
         @Override
         public int baseline() {
-            return Math.round((hangul ? 1.24f : 1.01f) * size);
+            return Math.round((wide() ? 1.24f : 1.01f) * size);
         }
     }
 
@@ -98,6 +91,7 @@ public class MetroNowPlayingPlanUnitTest {
         boolean live = true;
         boolean by;
         boolean stations = true;
+        boolean alone;
         String elapsed = "8:47";
         String recording = "";
         String rest = "";
@@ -129,6 +123,8 @@ public class MetroNowPlayingPlanUnitTest {
         return page(width, Math.round(free - above - (low ? 52 : 60)), (float) width / height, low, dp, scale, playing);
     }
 
+    private static Letters last; // the name as it was written at last
+
     private static MetroNowPlayingPlan page(int width, int high, float ratio, boolean low, float dp, float scale, Playing playing) {
         MetroNowPlayingPlan plan = new MetroNowPlayingPlan(dp);
         float numbers = (low ? 13 : 15) * scale * dp, live = (low ? 14 : 18) * scale * dp;
@@ -144,7 +140,9 @@ public class MetroNowPlayingPlanUnitTest {
         plan.positionWidth = Math.round(Letters.width(playing.position, numbers));
         plan.numberHeight = Math.round(1.33f * numbers);
         plan.stationRow = playing.stations;
-        plan.arrange(Math.round(width * dp), Math.round(high * dp), ratio, new Letters(playing.name, dp, scale));
+        plan.stations = !playing.alone;
+        last = new Letters(playing.name, dp, scale);
+        plan.arrange(Math.round(width * dp), Math.round(high * dp), ratio, last);
         return plan;
     }
 
@@ -165,7 +163,7 @@ public class MetroNowPlayingPlanUnitTest {
                 "upright, picture 316, name 40, buttons 57", "upright, picture 292, name 40, buttons 42",
                 "upright, picture 652, name 52, buttons 52", "upright, picture 856, name 56, buttons 81",
                 "upright, picture 417, name 46, buttons 43", "upright, picture 343, name 40, buttons 66",
-                "upright, picture 602, name 56, buttons 47", "square, picture 525, name 64, buttons 56"};
+                "upright, picture 590, name 56, buttons 50", "square, picture 525, name 64, buttons 56"};
         String[] side = {
                 "beside, picture 215, name 40, buttons 41", "beside, picture 215, name 40, buttons 41",
                 "beside, picture 188, name 40, buttons 38", "beside, picture 164, name 37, buttons 38",
@@ -201,6 +199,30 @@ public class MetroNowPlayingPlanUnitTest {
         }
     }
 
+    private static String name(String name, int width, int height) {
+        plan(width, height, 3, 1, Playing.station(name));
+        return last.written + (last.cut ? " ..." : "");
+    }
+
+    /** One line while that is large, else two that are about as long as each other, and no word is torn for it. */
+    @Test
+    public void linesOfTheName() {
+        assertEquals("Radio Korea", name("Radio Korea", 335, 736));
+        assertEquals("KBS 클래식FM", name("KBS 클래식FM", 411, 914));
+        assertEquals("TBN 한국교통방송\n경인", name("TBN 한국교통방송 경인", 335, 736));
+        assertEquals("TBN 한국교통방송\n경인 표준FM 100.5", name("TBN 한국교통방송 경인 표준FM 100.5", 335, 736));
+        assertEquals("Radio Seoul\nAM 1650", name("Radio Seoul AM 1650", 1088, 821));
+        assertEquals("The Best Of Classical Music And\nJazz Around The Clock From Vienna",
+                name("The Best Of Classical Music And Jazz Around The Clock From Vienna", 1088, 821));
+        // one word that is too long for it
+        assertEquals("한국교통방송대구\n경북본부제1라디오", name("한국교통방송대구경북본부제1라디오", 335, 736));
+        assertEquals("中央人民广播\n电台音乐之声", name("中央人民广播电台音乐之声", 335, 736));
+        // (where an address is broken is up to the phone)
+        assertEquals("http://radio.example.com/listen.mp3", name("http://radio.example.com/listen.mp3", 335, 736).replace("\n", ""));
+        // longer than two lines of small letters
+        assertTrue(name("The Best Of Classical Music And Jazz Around The Clock From Vienna And From Salzburg And Graz", 335, 736).endsWith(" ..."));
+    }
+
     // ---- every window
 
     private static final String[] NAMES = {"KBS", "Radio Korea", "Radio Seoul AM 1650", "TBN 한국교통방송 경인", "한국교통방송대구경북본부제1라디오",
@@ -223,6 +245,7 @@ public class MetroNowPlayingPlanUnitTest {
         both.recording = "REC  1:12:04";
         both.elapsed = "1:12:02";
         both.position = "123 / 456";
+        both.alone = true;
         all.add(both);
         return all;
     }
@@ -286,8 +309,8 @@ public class MetroNowPlayingPlanUnitTest {
             assertTrue(on + ": an icon of " + icon, icon.width >= 48 * dp - 1 && icon.height >= 40 * dp - 1);
             touched.add(icon);
         }
-        int first = p.stationRow ? 0 : 3;
-        for (int i = first; i < 6; i++) {
+        for (int i = p.stationRow ? 0 : 3; i < 6; i++) {
+            if (!p.stations && p.oneRow && (i == 0 || i == 2)) continue;
             Box button = p.buttons[i];
             assertTrue(on + ": button " + i + " " + button, button.height >= 48 * dp - 1 && button.width >= Math.min(48, (width - 16) / 6f) * dp - 1);
             assertTrue(on + ": a circle of " + p.circles[i], p.circles[i] >= 38 * dp - 1 && p.circles[i] <= button.height + 1);

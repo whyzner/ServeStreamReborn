@@ -44,7 +44,7 @@ public class MetroNowPlayingFragment extends Fragment {
     public static final String TAG = "metro_sec_now";
 
     private MetroNowPlayingLayout mPage;
-    private TextView mTitle, mBy, mElapsed, mRemaining, mQueuePos;
+    private TextView mBy, mElapsed, mRemaining, mQueuePos;
     private ImageButton mPlay, mShuffle, mRepeat;
     private SeekBar mSeek;
     private ShiftBar mShift;
@@ -67,7 +67,6 @@ public class MetroNowPlayingFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_metro_now_playing, container, false);
         mPage = (MetroNowPlayingLayout) v;
-        mTitle = v.findViewById(R.id.metro_np_title);
         mBy = v.findViewById(R.id.metro_np_by);
         mElapsed = v.findViewById(R.id.metro_np_elapsed);
         mRemaining = v.findViewById(R.id.metro_np_remaining);
@@ -200,7 +199,7 @@ public class MetroNowPlayingFragment extends Fragment {
     }
 
     private void refresh() {
-        if (mTitle == null || getActivity() == null) return;
+        if (mPage == null || getActivity() == null) return;
         IMediaPlaybackService s = MusicUtils.sService;
         if (mExtras != null) {
             mExtras.setService(s);
@@ -230,7 +229,7 @@ public class MetroNowPlayingFragment extends Fragment {
             path = null;
         }
         boolean active = path != null;
-        say(mTitle, active ? (title != null && title.length() > 0 ? title : path)
+        mPage.setName(active ? (title != null && title.trim().length() > 0 ? title.trim().replaceAll("\\s+", " ") : path)
                 : getString(R.string.metro_tile_now_playing_none));
         say(mBy, active ? (artist != null && artist.length() > 0 && !"<unknown>".equals(artist)
                 ? getString(R.string.metro_by, artist) : "") : getString(R.string.metro_np_hint));
