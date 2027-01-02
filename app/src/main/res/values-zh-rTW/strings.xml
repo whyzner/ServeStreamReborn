@@ -15,6 +15,7 @@
     <string name="cancel_label">取消</string>
     <string name="store_playlist_entries">分別儲存播放清單項目</string>
     <string name="url_not_opened_message">無法開啟此 URL。</string>
+    <string name="no_internet_message">未連線至網際網路。</string>
     <string name="list_menu_effects">音效</string>
     <string name="list_menu_search">搜尋</string>
     <string name="list_menu_stop">停止</string>

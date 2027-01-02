@@ -19,6 +19,7 @@
     <string name="cancel_label">취소</string>
     <string name="store_playlist_entries">재생목록 항목을 개별로 저장</string>
     <string name="url_not_opened_message">URL을 열 수 없습니다.</string>
+    <string name="no_internet_message">인터넷에 연결되어 있지 않습니다.</string>
     <string name="rate_application">이 앱을 평가해 주시겠어요? 의견을 주시면 큰 도움이 됩니다.</string>
     <string name="rate_pos">예, 스토어로 이동</string>
     <string name="rate_neg">아니요, 다시 묻지 않기</string>

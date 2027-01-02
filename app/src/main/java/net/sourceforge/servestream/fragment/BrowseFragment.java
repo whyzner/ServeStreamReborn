@@ -414,15 +414,17 @@ public class BrowseFragment extends ListFragment implements
 		}
 	}
 	
-	private void showUrlNotOpenedToast() {
-		Toast.makeText(this.getActivity(), R.string.url_not_opened_message, Toast.LENGTH_SHORT).show();
+	private void showUrlNotOpenedToast(UriBean uri) {
+		if (getActivity() != null) {
+			Toast.makeText(getActivity(), net.sourceforge.servestream.utils.Utils.notOpenedMessage(getActivity(), uri), Toast.LENGTH_SHORT).show();
+		}
 	}
 	
 	@Override
 	public void onMusicRetrieverPrepared(String action, UriBean uri, long[] list) {
 		if (action.equals(DetermineActionTask.URL_ACTION_UNDETERMINED)) {
 			dismissDialog(LOADING_DIALOG);
-			showUrlNotOpenedToast();
+			showUrlNotOpenedToast(uri);
 		} else if (action.equals(DetermineActionTask.URL_ACTION_BROWSE)) {
 			mPreviousDirectory.put(mStepsBack, uri);
 			mStepsBack++;

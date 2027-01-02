@@ -38,6 +38,7 @@
   <string name="cancel_label">Abbrechen</string>
   <string name="store_playlist_entries">Speichern sie individuelle Wiedergabelisteneinträge</string>
   <string name="url_not_opened_message">Die URL konnte nicht geöffnet werden.</string>
+  <string name="no_internet_message">Es besteht keine Internetverbindung.</string>
   <string name="rate_application">Möchten sie diese Anwendung im Android Markt bewerten? Feedback ist erwünscht.</string>
   <string name="rate_pos">Ja, in den Markt weiterleiten.</string>
   <string name="rate_neg">Nein, und nicht wieder fragen.</string>

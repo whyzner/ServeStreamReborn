@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- High enough for a row of its own: see values/notrans.xml. -->
-<resources>
-    <string name="player_wide_row" translatable="false">plain</string>
-</resources>

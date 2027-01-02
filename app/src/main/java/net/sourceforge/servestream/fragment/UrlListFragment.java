@@ -475,8 +475,10 @@ public class UrlListFragment extends ListFragment implements
 		getLoaderManager().initLoader(mId++, null, this);
 	}
 	
-	private void showUrlNotOpenedToast() {
-		Toast.makeText(this.getActivity(), R.string.url_not_opened_message, Toast.LENGTH_SHORT).show();
+	private void showUrlNotOpenedToast(UriBean uri) {
+		if (getActivity() != null) {
+			Toast.makeText(getActivity(), net.sourceforge.servestream.utils.Utils.notOpenedMessage(getActivity(), uri), Toast.LENGTH_SHORT).show();
+		}
 	}
 	
 	@Override
@@ -484,7 +486,7 @@ public class UrlListFragment extends ListFragment implements
 		dismissDialog(LOADING_DIALOG);
 		
 		if (action.equals(DetermineActionTask.URL_ACTION_UNDETERMINED)) {
-			showUrlNotOpenedToast();
+			showUrlNotOpenedToast(uri);
 		} else if (action.equals(DetermineActionTask.URL_ACTION_BROWSE)) {
 			if (mPreferences.getBoolean(PreferenceConstants.AUTOSAVE, true)) {
 				mStreamdb.touchUri(uri);

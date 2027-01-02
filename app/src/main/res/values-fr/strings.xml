@@ -35,6 +35,7 @@
     <string name="cancel_label">Annuler</string>
    	<string name="opening_url_message">Ouverture de l\'URL&#8230;</string>
     <string name="url_not_opened_message">L\'URL saisie ne peut être ouverte.</string>
+    <string name="no_internet_message">Pas de connexion à Internet.</string>
    	<string name="rate_application">&quot;Voulez-vous rédiger un avis sur Google Play ? Les commentaires sont appréciés.&quot;</string>
 	<string name="rate_pos">&quot;Oui, donner un avis sur le Google Play&quot;</string>
 	<string name="rate_neg">"Non, et ne pas demander à nouveau"</string>

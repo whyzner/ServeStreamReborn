@@ -148,17 +148,24 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "RecorderTest#einkPlayer Player: e-ink look (no colour, the time does not blink)" \
          "RecorderTest#buttonsInEveryTheme Player: station and record icons of every theme" \
          "RecorderTest#playerOfAPhoneOnItsSide Player: nothing is cut off when the phone lies on its side, in every theme" \
-         "RecorderTest#metroPlayerUpright Metro player upright: the picture, the time, and two rows of buttons right above each other" \
          "RecorderTest#metroPlayerOnEveryScreen Metro player on every kind of screen, upright" \
          "RecorderTest#metroPlayerOnEveryScreenOnItsSide Metro player on every kind of screen, on its side" \
          "RecorderTest#metroPageOnEveryScreen Metro now playing page on every kind of screen, upright" \
          "RecorderTest#metroPageOnEveryScreenOnItsSide Metro now playing page on every kind of screen, on its side" \
          "MetroPageTest#designUpright Metro now playing page: the ten windows of its design upright, dark and light (places, colours, whole outlines and pictures)" \
          "MetroPageTest#designOnItsSide Metro now playing page: the same ten on their side" \
-         "MetroPageTest#everythingThatPlays Metro now playing page: long names, files, a queue, no picture, large letters" \
+         "MetroPageTest#playerUpright Metro player: the ten windows of the design upright, dark and light" \
+         "MetroPageTest#playerOnItsSide Metro player: the same ten on their side" \
+         "MetroPageTest#everythingThatPlays Metro now playing page: long names, files, a queue, no picture, on the owner's devices" \
+         "MetroPageTest#everythingThatPlaysInThePlayer Metro player: the same" \
+         "MetroPageTest#largeLetters Metro now playing page and player: large letters" \
          "MetroPageTest#buttonsHaveNoBlueAndWork Metro now playing page: no blue on a button that is held or switched on, and what the buttons do" \
+         "MetroPageTest#buttonsOfThePlayer Metro player: the same" \
          "MetroPageTest#turningTouchesNothing Metro now playing page: turning, unfolding and another theme while it records change nothing" \
+         "MetroPageTest#turningThePlayerTouchesNothing Metro player: the same" \
          "MetroPageTest#screenReader Metro now playing page: what a screen reader finds" \
+         "MetroPageTest#screenReaderInThePlayer Metro player: the same" \
+         "MetroPageTest#swipingThePicture Metro player: swiping the picture to what comes next, and beside it back to the list" \
          "RecorderTest#lightPlayerOnEveryScreen Player (Light) on every kind of screen, upright" \
          "RecorderTest#lightPlayerOnEveryScreenOnItsSide Player (Light) on every kind of screen, on its side" \
          "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \
@@ -179,6 +186,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "TimeShiftTest#barOfTheMetroPanorama Time shift: the same on the now playing page of Metro" \
          "TimeShiftTest#metroShowsTheBarWithoutTimeShift Metro: the bar and LIVE of a station are there with the time shift off, too" \
          "TimeShiftTest#pauseGoesOnWhereItWas Time shift: goes on after a pause where it was (card with a stop button, foreground service)" \
+         "TimeShiftTest#cardThatIsSwipedAway Player card: comes back when it is swiped away while something plays; a paused station is let go" \
          "TimeShiftTest#longPauseLetsTheStationGo Time shift: a long pause lets the station go and still goes on where it was" \
          "TimeShiftTest#breakWhileBehindIsNotHeard Time shift: a break of the connection while behind is not heard" \
          "TimeShiftTest#wifiStaysOnWhileItIsReceived Setting: Wi-Fi is kept on while something is received, and only then" \
@@ -223,6 +231,9 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "PlayerErrorTest#failedOpenSendsPlaybackErrorMessage Player errors reach the playback service (live stream retry)" \
          "PlayerErrorTest#idlePlayerIsNotOpenedAgain Player: one that dies while paused is not opened again on its own" \
          "PlayerErrorTest#pausedPlayerComesBackWhereItWas Player: stays silent when it dies while paused, play goes on where it was" \
+         "PlayerErrorTest#playingPlayerGoesOnWhereItWas Player: a file goes on where it was when the player of the phone dies" \
+         "QuickStartTest#mp3StationBeginsSoon Player: a station in MP3 begins soon" \
+         "QuickStartTest#saysThatThereIsNoInternet Player: says that there is no internet" \
          "FixesTest#imageCacheUsesInternalStorageWhenExternalCacheUnavailable Image cache falls back to internal storage" \
          "Tier3Test#listScrollPositionSurvivesRecreation Tier 3: list scroll position kept" \
          "Tier3Test#typedTextSurvivesRecreation Tier 3: typed text kept" \
@@ -334,7 +345,7 @@ for n in eink_main eink_drawer eink_settings eink_window eink_player eink_player
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done
 # the pictures of MetroPageTest, which are smaller (one and a half dots for a dp)
-for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | grep -E '^(design|plays|turned|on_metro)_?.*\.png$' | sed 's/\.png$//'); do
+for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | grep -E '^(design|plays|player|in_player|turned|on_metro|on_player|swiped)_?.*\.png$' | sed 's/\.png$//'); do
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done

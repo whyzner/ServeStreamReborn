@@ -19,6 +19,9 @@ package net.sourceforge.servestream.utils;
 
 import net.sourceforge.servestream.bitmap.RecyclingImageView;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import androidx.fragment.app.Fragment;
 import android.util.AttributeSet;
 import android.view.View;
@@ -26,6 +29,7 @@ import android.view.View;
 public final class CoverView extends RecyclingImageView {
 	
 	private CoverViewListener mListener;
+	private Drawable mSign;
 	
 	public CoverView(Context context, AttributeSet attributes) {
 		super(context, attributes);
@@ -41,6 +45,27 @@ public final class CoverView extends RecyclingImageView {
 	        throw new ClassCastException(fragment.toString()
 	        	+ " must implement CoverViewListener");
 	    }
+	}
+
+	/** What is drawn in the middle, half as wide as the view, for as long as there is no picture. */
+	public void setSign(Drawable sign) {
+		mSign = sign;
+		invalidate();
+	}
+
+	@Override
+	protected void onDraw(Canvas canvas) {
+		super.onDraw(canvas);
+		if (mSign == null) {
+			return;
+		}
+		Drawable picture = getDrawable();
+		// (while a picture is looked for, there is one without anything in it)
+		if (picture == null || picture instanceof BitmapDrawable && ((BitmapDrawable) picture).getBitmap() == null) {
+			int width = getWidth(), height = getHeight();
+			mSign.setBounds(width / 4, height / 4, width - width / 4, height - height / 4);
+			mSign.draw(canvas);
+		}
 	}
 
 	@Override

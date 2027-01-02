@@ -20,6 +20,7 @@
     <string name="cancel_label">취소</string>
     <string name="store_playlist_entries">재생목록 항목을 하나씩 따로 보관</string>
     <string name="url_not_opened_message">주소를 열수 없습니다.</string>
+    <string name="no_internet_message">인터네트에 련결되여있지 않습니다.</string>
     <string name="rate_application">이 응용프로그람을 평가해주겠습니까? 의견을 주면 큰 도움이 됩니다.</string>
     <string name="rate_pos">예, 상점으로 가기</string>
     <string name="rate_neg">아니, 다시 묻지 않기</string>

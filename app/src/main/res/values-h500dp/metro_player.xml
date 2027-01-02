@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- See values/metro_player.xml -->
-<resources>
-    <dimen name="metro_player_side_top">64dp</dimen>
-</resources>

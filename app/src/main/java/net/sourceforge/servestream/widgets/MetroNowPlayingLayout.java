@@ -43,8 +43,9 @@ import net.sourceforge.servestream.utils.MetroNowPlayingPlan.Box;
 import java.util.Arrays;
 
 /**
- * The "now playing" page of Metro. Puts its parts where {@link MetroNowPlayingPlan} says, in every window
- * and in both colours; what they say and do is the business of MetroNowPlayingFragment.
+ * The "now playing" page of Metro, and its player below the title. Puts their parts where
+ * {@link MetroNowPlayingPlan} says, in every window and in both colours; what they say and do is the business
+ * of MetroNowPlayingFragment and of MediaPlayerActivity.
  */
 public final class MetroNowPlayingLayout extends ViewGroup {
     /** How much of a round button its sign takes. */
@@ -52,6 +53,13 @@ public final class MetroNowPlayingLayout extends ViewGroup {
 
     private static final int[] BUTTONS = {R.id.prev_station_button, R.id.record_button, R.id.next_station_button,
             R.id.metro_np_prev, R.id.metro_np_play, R.id.metro_np_next};
+
+    /** The same in the player, which has the names of the other looks for its parts. */
+    private static final int[] IN_PLAYER = {R.id.prev_station_button, R.id.record_button, R.id.next_station_button,
+            R.id.previous_button, R.id.play_pause_button, R.id.next_button};
+
+    /** The letters of the name are measured at this size. */
+    private static final float MEASURED = 200;
 
     private final MetroNowPlayingPlan mPlan;
     private final ImageButton[] mButtons = new ImageButton[BUTTONS.length];
@@ -64,7 +72,7 @@ public final class MetroNowPlayingLayout extends ViewGroup {
     private TextView mRecording;
     private TextView mRest;
     private TextView mPosition;
-    private ImageView mPicture;
+    private View mPicture; // in the player one can swipe from one to the next
     private View mShuffle;
     private View mRepeat;
     private View mQueue;
@@ -80,21 +88,29 @@ public final class MetroNowPlayingLayout extends ViewGroup {
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
-        mName = findViewById(R.id.metro_np_title);
-        mBy = findViewById(R.id.metro_np_by);
+        mName = part(R.id.metro_np_title, R.id.trackname);
+        mBy = part(R.id.metro_np_by, R.id.artist_and_album);
         mLive = findViewById(R.id.metro_np_live);
-        mElapsed = findViewById(R.id.metro_np_elapsed);
+        mElapsed = part(R.id.metro_np_elapsed, R.id.position_text);
         mRecording = findViewById(R.id.record_label);
-        mRest = findViewById(R.id.metro_np_remaining);
-        mPosition = findViewById(R.id.metro_np_queue_pos);
-        mPicture = findViewById(R.id.metro_np_art);
-        mShuffle = findViewById(R.id.metro_np_shuffle);
-        mRepeat = findViewById(R.id.metro_np_repeat);
-        mQueue = findViewById(R.id.metro_np_queue);
-        mLine = findViewById(R.id.metro_np_seek);
+        mRest = part(R.id.metro_np_remaining, R.id.duration_text);
+        mPosition = part(R.id.metro_np_queue_pos, R.id.track_number_text);
+        mPicture = part(R.id.metro_np_art, R.id.pager);
+        mShuffle = part(R.id.metro_np_shuffle, R.id.shuffle_button);
+        mRepeat = part(R.id.metro_np_repeat, R.id.repeat_button);
+        mQueue = part(R.id.metro_np_queue, R.id.metro_queue_button);
+        mLine = part(R.id.metro_np_seek, R.id.seek_bar);
         for (int i = 0; i < BUTTONS.length; i++) {
-            mButtons[i] = findViewById(BUTTONS[i]);
+            mButtons[i] = part(BUTTONS[i], IN_PLAYER[i]);
         }
+        // letters may begin between two dots of the screen: then a name is as wide as its letters are high, in every size
+        mName.setPaintFlags(mName.getPaintFlags() | Paint.SUBPIXEL_TEXT_FLAG);
+    }
+
+    private <T extends View> T part(int onPage, int inPlayer) {
+        T part = findViewById(onPage);
+        if (part == null) part = findViewById(inPlayer);
+        return part;
     }
 
     /** The name of the station, or what else plays. How large it is and where its lines end is up to the page. */
@@ -130,15 +146,16 @@ public final class MetroNowPlayingLayout extends ViewGroup {
         return b;
     }
 
-    /** The picture of the station, whole; null: the sign of a radio instead. */
+    /** The picture of the station, whole; null: the sign of a radio instead. (The pages of the player have their own.) */
     public void setPicture(Bitmap picture) {
         mNoPicture = picture == null;
+        ImageView place = (ImageView) mPicture;
         if (picture != null) {
-            mPicture.clearColorFilter();
-            mPicture.setImageBitmap(picture);
+            place.clearColorFilter();
+            place.setImageBitmap(picture);
         } else {
-            mPicture.setColorFilter(mElapsed.getCurrentTextColor());
-            mPicture.setImageResource(R.drawable.ic_m3_radio);
+            place.setColorFilter(mElapsed.getCurrentTextColor());
+            place.setImageResource(R.drawable.ic_m3_radio);
         }
         requestLayout();
     }
@@ -279,9 +296,12 @@ public final class MetroNowPlayingLayout extends ViewGroup {
 
         @Override
         public float[] widths() {
+            // (with the letters as large as they happened to be, the same name came out a little larger or smaller)
+            Paint large = new Paint(mName.getPaint());
+            large.setTextSize(MEASURED);
             float[] widths = new float[mSaid.length()];
-            mName.getPaint().getTextWidths(mSaid, widths);
-            for (int i = 0; i < widths.length; i++) widths[i] /= mName.getTextSize();
+            large.getTextWidths(mSaid, widths);
+            for (int i = 0; i < widths.length; i++) widths[i] /= MEASURED;
             return widths;
         }
 

@@ -57,8 +57,8 @@ import net.sourceforge.servestream.utils.Utils;
  * saved stations; the record button shows while a broadcast from the network
  * plays (or is being recorded). The row is not there when neither applies.
  *
- * The player screens get the row put into their layouts. The "now playing" page of Metro has these
- * buttons among its own and finds the places for them itself.
+ * The player screens get the row put into their layouts. The "now playing" page of Metro and its player
+ * have these buttons among their own and find the places for them themselves.
  */
 public final class PlayerExtras {
     private static final String TAG = "PlayerExtras";
@@ -74,7 +74,7 @@ public final class PlayerExtras {
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private View mRow;
     private View[] mJoined; // our buttons in the row of previous / play / next, instead of a row of their own
-    private boolean mOnPage; // the buttons belong to the page, there is no row
+    private boolean mOnPage; // (Metro) the buttons belong to the page, there is no row
     private ImageButton mPrevious;
     private ImageButton mNext;
     private ImageButton mRecord;
@@ -129,11 +129,9 @@ public final class PlayerExtras {
     /**
      * @param parent a vertical layout of the player, or null (no row then)
      * @param index  where in that layout the row goes
-     * @param transport the row of previous / play / next below it, or null. In the Metro look
-     *               everything stands in columns: there each button goes straight above its
-     *               neighbour in that row.
-     * @param time   the text with the playing time, or null. The Metro look says things in
-     *               type, not next to buttons: "REC 0:12" follows the playing time while a
+     * @param transport the row of previous / play / next below it, or null. On a phone on its side it
+     *               takes our buttons, too ({@link #TAKES_OURS}).
+     * @param time   the text with the playing time, or null: there "REC 0:12" follows it while a
      *               recording runs, and the record button stands without a label.
      */
     public PlayerExtras(Activity activity, ViewGroup parent, int index, View transport, View time) {
@@ -152,10 +150,6 @@ public final class PlayerExtras {
             labelAfter(time);
         } else {
             parent.addView(mRow, Math.max(0, Math.min(index, parent.getChildCount())));
-            if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro() && transport instanceof ViewGroup) {
-                alignWith((ViewGroup) transport);
-                labelAfter(time);
-            }
         }
         listen();
     }
@@ -204,39 +198,11 @@ public final class PlayerExtras {
 
     /**
      * A row that has the whole width: record and the previous station go to its left end, the next
-     * station to the right; play stays in the middle. A row of round buttons at the left edge (Metro):
-     * ours follow them, with the same size and distance.
+     * station to the right; play stays in the middle.
      */
     private void join(LinearLayout transport) {
         View previous = (View) mPrevious.getParent(), next = (View) mNext.getParent();
         ((ViewGroup) mRow).removeAllViews();
-        int size = transport.getChildAt(0).getLayoutParams().width, before = transport.getChildCount();
-        if (size > 0 && before > 1) {
-            int gap = ((LinearLayout.LayoutParams) transport.getChildAt(1).getLayoutParams()).getMarginStart();
-            // a window of 320 dp or less (split screen, pop-up): nearer to each other, and smaller if need be
-            float dp = mActivity.getResources().getDisplayMetrics().density;
-            int room = Math.round((mActivity.getResources().getConfiguration().screenWidthDp - 36) * dp), all = before + 3;
-            if (all * size + (all - 1) * gap > room) {
-                gap = Math.min(gap, Math.round(4 * dp));
-                size = Math.min(size, (room - (all - 1) * gap) / all);
-                for (int i = 0; i < before; i++) {
-                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(size, size);
-                    cell.setMarginStart(i == 0 ? 0 : gap);
-                    transport.getChildAt(i).setLayoutParams(cell);
-                }
-            }
-            mJoined = new View[] {mRecordGroup, previous, next};
-            for (View ours : new View[] {previous, mRecordGroup, next}) {
-                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(size, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cell.setMarginStart(gap);
-                ours.setVisibility(View.GONE); // until there is something for them, see update()
-                transport.addView(ours, cell);
-            }
-            for (View button : new View[] {mPrevious, mRecord, mNext}) {
-                setSize(button, size);
-            }
-            return;
-        }
         mJoined = new View[] {mRecordGroup, previous, next, new Space(mActivity)};
         if (mActivity.getResources().getConfiguration().screenWidthDp < 520) {
             // half of a split screen: the places are narrower than the buttons
@@ -250,55 +216,6 @@ public final class PlayerExtras {
             transport.addView(mJoined[i], i < 2 ? i : transport.getChildCount(),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         }
-    }
-
-    /**
-     * Gives the three buttons the columns of previous / play / next in the row below, whether that
-     * row keeps its buttons at the left edge (phone, upright) or spreads them over the whole width
-     * with shuffle and repeat at its ends (tablet or foldable on its side).
-     */
-    private void alignWith(ViewGroup transport) {
-        int count = transport.getChildCount();
-        if (count < 3 || (count - 3) % 2 != 0) {
-            return;
-        }
-        for (int i = 0; i < count; i++) {
-            if (!(transport.getChildAt(i).getLayoutParams() instanceof LinearLayout.LayoutParams)) {
-                return;
-            }
-        }
-        View[] cells = {(View) mPrevious.getParent(), mRecordGroup, (View) mNext.getParent()};
-        View[] buttons = {mPrevious, mRecord, mNext};
-        int first = (count - 3) / 2; // what stands before "previous": shuffle
-        int size = transport.getChildAt(first).getLayoutParams().width; // 0: shares the width with others
-        for (int i = 0; i < count; i++) {
-            LinearLayout.LayoutParams below = (LinearLayout.LayoutParams) transport.getChildAt(i).getLayoutParams();
-            LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(below.width, ViewGroup.LayoutParams.WRAP_CONTENT, below.weight);
-            cell.setMarginStart(below.getMarginStart());
-            cell.setMarginEnd(below.getMarginEnd());
-            int ours = i - first;
-            if (ours < 0 || ours > 2) {
-                ((ViewGroup) mRow).addView(new Space(mActivity), i, cell);
-                continue;
-            }
-            cells[ours].setLayoutParams(cell);
-            if (size > 0) {
-                setSize(buttons[ours], size);
-            }
-        }
-        int start = transport.getPaddingStart(), end = transport.getPaddingEnd();
-        if (transport.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            start += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginStart();
-            end += ((ViewGroup.MarginLayoutParams) transport.getLayoutParams()).getMarginEnd();
-        }
-        mRow.setPaddingRelative(start, mRow.getPaddingTop(), end, 0);
-    }
-
-    private static void setSize(View button, int size) {
-        ViewGroup.LayoutParams p = button.getLayoutParams();
-        p.width = size;
-        p.height = size;
-        button.setLayoutParams(p);
     }
 
     private void labelAfter(View time) {

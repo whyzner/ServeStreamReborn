@@ -91,6 +91,8 @@ typedef struct State {
 	int read_pause_return;
 	double audio_clock;
 	int live; // a broadcast: it has no length
+	int (*io_open)(AVFormatContext *, AVIOContext **, const char *, int, AVDictionary **); // FFmpeg's own
+	int looked; // the kind of the stream has been looked at
 	char filename[1024];
 	char headers[2048];
 	

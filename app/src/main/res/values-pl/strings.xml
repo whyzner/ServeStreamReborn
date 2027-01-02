@@ -38,6 +38,7 @@
     <string name="cancel_label">Anuluj</string>
     <string name="store_playlist_entries">Przechowuj pojedyncze elementy listy odtwarzania</string>
     <string name="url_not_opened_message">Adres nie mógł zostać otwarty.</string>
+    <string name="no_internet_message">Brak połączenia z internetem.</string>
     <string name="rate_application">Czy chciałbyś ocenić tą aplikację w sklepie Play? Uwagi mile widziane.</string>
 	<string name="rate_pos">"Tak, zabierz mnie do sklepu"</string>
 	<string name="rate_neg">"Nie i nie pytaj ponownie"</string>

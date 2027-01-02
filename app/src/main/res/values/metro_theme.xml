@@ -135,6 +135,10 @@
         <item name="metroRecordColor">@color/metro_np_record_dark</item>
         <item name="ic_record">@drawable/record_metro_page</item>
         <item name="ic_record_stop">@drawable/record_stop_metro_page</item>
+        <!-- what is on is said by a frame and a bold sign, not by a colour -->
+        <item name="ic_av_shuffle_on">@drawable/metro_np_shuffle_on</item>
+        <item name="ic_av_repeat_all">@drawable/metro_np_repeat_on</item>
+        <item name="ic_av_repeat_one">@drawable/metro_np_repeat_one_on</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.MetroLight.NowPlaying" parent="">
@@ -146,6 +150,19 @@
         <item name="metroRecordColor">@color/metro_np_record_light</item>
         <item name="ic_record">@drawable/record_metro_page</item>
         <item name="ic_record_stop">@drawable/record_stop_metro_page</item>
+        <!-- what is on is said by a frame and a bold sign, not by a colour -->
+        <item name="ic_av_shuffle_on">@drawable/metro_np_shuffle_on</item>
+        <item name="ic_av_repeat_all">@drawable/metro_np_repeat_on</item>
+        <item name="ic_av_repeat_one">@drawable/metro_np_repeat_one_on</item>
+    </style>
+
+    <!-- The player: the signs in its bar are as black or white as those below it (on the dark one they were grey) -->
+    <style name="ThemeOverlay.ServeStream.MetroPlayer" parent="">
+        <item name="actionBarTheme">@style/ThemeOverlay.ServeStream.MetroPlayer.Bar</item>
+    </style>
+
+    <style name="ThemeOverlay.ServeStream.MetroPlayer.Bar" parent="ThemeOverlay.Material3.ActionBar">
+        <item name="colorControlNormal">?attr/colorOnSurface</item>
     </style>
 
     <style name="ThemeOverlay.ServeStream.MetroDark" parent="ThemeOverlay.ServeStream.MetroBase">

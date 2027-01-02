@@ -219,8 +219,9 @@ public final class MetroNowPlayingPlan {
      * @param one    how high it may be in one line, and two: in two lines
      * @param rather how high two lines may be before the letters get smaller than is good to read
      * @param share  of its full size that one line is worth
+     * @param gain   how much larger the letters have to be in two lines, where the second one is at the expense of the picture
      */
-    private void write(float most, float room, float one, float two, float rather, float share) {
+    private void write(float most, float room, float one, float two, float rather, float share, float gain) {
         String text = mName.text();
         float[] widths = mName.widths();
         int width = Math.round(room);
@@ -232,7 +233,7 @@ public final class MetroNowPlayingPlan {
         String first = text.substring(0, at).trim(), lines = at > 0 ? first + "\n" + text.substring(at) : text;
         float half = at > 0 ? Math.min(most, Math.min(fits(width, widths, 0, first.length()), fits(width, widths, at, text.length()))) : 0;
         float large = asHighAs(lines, 2, half, floor, width, two);
-        if (size >= least && size >= large) {
+        if (size >= least && gain * size >= large) {
             if (asHighAs(text, 1, size, least, width, high) > 0) return;
         }
         if (large > 0) {
@@ -256,7 +257,8 @@ public final class MetroNowPlayingPlan {
 
     /**
      * Where the second line begins: both are as even as they can be, or the first is a little longer. Words
-     * stay whole (Android would break Korean ones, too), unless the longer line were much longer for it.
+     * stay whole (Android would break Korean ones, too, and "Korean-American"), unless the longer line were
+     * much longer for it.
      */
     private static int half(String text, float[] widths) {
         BreakIterator breaks = BreakIterator.getLineInstance();
@@ -267,7 +269,8 @@ public final class MetroNowPlayingPlan {
         for (int i = breaks.next(); i != BreakIterator.DONE && i < text.length(); i = breaks.next()) {
             while (from < i) before += widths[from++];
             float longer = Math.max(before - (text.charAt(i - 1) == ' ' ? widths[i - 1] : 0), all - before);
-            if (!Character.isLetterOrDigit(text.charAt(i - 1)) && longer <= 1.06f * word) {
+            char end = text.charAt(i - 1);
+            if (!Character.isLetterOrDigit(end) && end != '-' && longer <= 1.06f * word) {
                 word = Math.min(word, longer);
                 atWord = i;
             }
@@ -467,19 +470,20 @@ public final class MetroNowPlayingPlan {
         measureLine(room, false);
         two &= stationRow;
         float end = Math.min(mBottom, dp(two ? 5 : 8)), packed = controls(two) + end;
-        // (the smallest buttons would be lost on a large screen)
-        float fair = packed + rows(limit(0.085f * mWidth, dp(SMALLEST), dp(52)), two) - rows(dp(SMALLEST), two);
+        // (the smallest buttons would be lost on a large screen, and three alone below a large picture even more)
+        float fair = packed - rows(dp(SMALLEST), two)
+                + rows(stationRow ? limit(0.085f * mWidth, dp(SMALLEST), dp(52)) : limit(0.1f * mWidth, dp(46), dp(64)), two);
         float usual = Math.max(fair, two ? Math.max(Math.max(dp(172), Math.min(0.34f * mWidth, dp(190))), 0.23f * mHeight)
-                : Math.max(dp(stationRow ? 104 : 116), 0.16f * mHeight));
+                : stationRow ? Math.max(dp(104), 0.16f * mHeight) : Math.max(dp(132), 0.18f * mHeight));
         float widest = mWidth - dp(MARGIN + ICONS), free = mHeight - mTop - gap - byHeight, least = dp(two ? 3 * ICON - 2 * OVER : 64);
-        float most = largest(limit(40 + 0.039f * (mWidth / mDp - 400), 40, 56), nameRoom, 4.2f);
+        float most = largest(limit(40 + 0.039f * (mWidth / mDp - 400), 40, 64), nameRoom, 4.2f);
         most = Math.max(Math.min(most, free - packed - dp(two ? 140 : 80)), Math.min(most, dp(24)));
         // in one line whatever it costs, in two if the picture loses no more than a tenth
-        float usually = 0.9f * picture(free - 1.05f * most, widest, usual, fair);
+        float usually = 0.9f * (stationRow ? picture(free - 1.05f * most, widest, usual, fair) : Math.min(widest, free - 1.05f * most - usual));
         float needs = usually + (usually > WIDE * widest ? usual : fair);
         // (a name that is long and letters that are set large: then a third of it)
         float third = Math.max(least, 0.67f * usually / 0.9f);
-        write(most, nameRoom, free - packed - least, free - needs, free - packed - third, 0.72f);
+        write(most, nameRoom, free - packed - least, free - needs, free - packed - third, 0.72f, 1.2f);
         float size = picture(free - mNameVisible, widest, usual, fair);
         if (size < least) size = Math.min(least, free - mNameVisible - packed);
         if (size < least) return false;
@@ -490,7 +494,7 @@ public final class MetroNowPlayingPlan {
         picture.set(dp(MARGIN), top, size, size);
         float high = mHeight - picture.bottom();
         placeControls(dp(MARGIN), room, picture.bottom(), mHeight - end, picture.bottom(), two ? ROWS_BELOW : ROW_BELOW,
-                two ? Math.min(0.16f * mWidth, dp(96)) : oneRowCircle(room, 0.3f * high, 0.17f), two);
+                two ? Math.min(0.16f * mWidth, dp(96)) : oneRowCircle(room, (stationRow ? 0.3f : 0.45f) * high, 0.17f), two);
         placeIcons(Math.min(line.top, elapsed.top));
         return true;
     }
@@ -538,7 +542,7 @@ public final class MetroNowPlayingPlan {
         float size = besidePicture(two), high = mHeight - mTop - mBottom;
         if (size < dp(72) || mHeight < dp(ICONS_LEAST)) return false;
         float x = dp(MARGIN + ICONS) + Math.round(size), room = mWidth - dp(MARGIN) - x, nameRoom = room - liveRoom();
-        float most = largest(limit(40 + 0.061f * (size / mDp - 216), 40, 56), nameRoom, 3.6f);
+        float most = largest(limit(40 + 0.061f * (size / mDp - 216), 40, 80), nameRoom, 3.6f);
         measureLine(room, false);
         float least = Math.min(most, mName.pixels(two ? 28 : 20));
         if (least + controls(two) > high && !mInline) measureLine(room, true);
@@ -550,7 +554,7 @@ public final class MetroNowPlayingPlan {
         if (least + byHeight > latest) byHeight = 0;
         float usual = middle[0] * panel - mLineHeight / 2 - dp(8);
         write(most, nameRoom, latest - byHeight, Math.min(latest, usual + 0.3f * Math.max(0, latest - usual)) - byHeight, latest - byHeight,
-                two && panel > dp(260) ? 0.92f : 0.72f);
+                two && panel > dp(260) ? 0.92f : 0.72f, 1);
         if (mNameVisible + byHeight > latest + dp(1)) {
             byHeight = line;
             return false;
@@ -595,7 +599,7 @@ public final class MetroNowPlayingPlan {
         float free = mHeight - mTop - byHeight - dp(12) - mBottom, needs = Math.max(0.95f * size, controls(true));
         float least = Math.min(most, mName.pixels(28));
         if (free - needs < least) return false;
-        write(most, nameRoom, free - needs, free - needs, free - needs, 0.72f);
+        write(most, nameRoom, free - needs, free - needs, free - needs, 0.72f, 1);
         if (mNameVisible > free - needs + dp(1)) return false;
         size = Math.min(size, free - mNameVisible);
         float room = mWidth - dp(MARGIN + ICONS + MARGIN) - Math.round(size), x = dp(MARGIN + ICONS) + Math.round(size);
@@ -622,7 +626,7 @@ public final class MetroNowPlayingPlan {
         measureLine(all, false);
         if (dp(ICON) + controls(two) > mHeight) measureLine(all, true);
         float most = largest(28, Math.max(nameRoom, dp(48)), 3.6f);
-        write(most, Math.max(nameRoom, dp(48)), dp(ICON), dp(ICON), dp(ICON), 0.72f);
+        write(most, Math.max(nameRoom, dp(48)), dp(ICON), dp(ICON), dp(ICON), 0.72f, 1);
         picture.set(x, 0, 0, 0);
         float row = Math.max(dp(ICON), mNameVisible), top = Math.max(0, Math.min(mTop, (mHeight - row - controls(two)) / 3));
         placeName(x, top + (row - mNameVisible) / 2, room - dp(4));

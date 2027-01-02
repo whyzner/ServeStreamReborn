@@ -46,6 +46,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+/**
+ * What one swipes around in the player: the picture with the name below or beside it. In Metro the picture alone;
+ * there the name belongs to what stands around the pages (MediaPlayerActivity).
+ */
 public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 	
     private static final String IMAGE_CACHE_DIR = "large_album_art";
@@ -75,7 +79,11 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 				}
 			}
 			if (mImageFetcher != null && mService != null) {
-	        	mImageFetcher.setLoadingImage(net.sourceforge.servestream.utils.Utils.getThemedIcon(getActivity(), R.attr.playerArtPlaceholder));
+				if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
+					mImageFetcher.setLoadingImage(null); // (the view draws the sign of a radio)
+				} else {
+					mImageFetcher.setLoadingImage(net.sourceforge.servestream.utils.Utils.getThemedIcon(getActivity(), R.attr.playerArtPlaceholder));
+				}
 				mImageFetcher.loadImage(msg.obj, mAlbum);
 			}
 		}
@@ -84,12 +92,15 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container,
 			Bundle savedInstanceState) {
-		int layout = R.layout.fragment_media_player;
 		if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
-			// Metro: picture with level bars at both sides, then the station name
-			layout = R.layout.fragment_media_player_metro;
+			// Metro: the picture and nothing else
+			View view = inflater.inflate(R.layout.fragment_media_player_metro, container, false);
+			mAlbum = (CoverView) view.findViewById(R.id.album_art);
+			mAlbum.setup(this);
+			mAlbum.setSign(radio());
+			return view;
 		}
-		View view = inflater.inflate(layout, container, false);
+		View view = inflater.inflate(R.layout.fragment_media_player, container, false);
 		
         mAlbum = (CoverView) view.findViewById(R.id.album_art);
         mAlbum.setup(this);
@@ -101,6 +112,19 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
         net.sourceforge.servestream.utils.Eink.still(mTrackName, mArtistAndAlbumName);
 		
 		return view;
+	}
+
+	/** Where there is no picture, Metro has the sign of a radio, as on its "now playing" page. */
+	private android.graphics.drawable.Drawable radio() {
+		android.graphics.drawable.Drawable sign = androidx.appcompat.content.res.AppCompatResources
+				.getDrawable(getActivity(), R.drawable.ic_m3_radio).mutate();
+		android.util.TypedValue theme = new android.util.TypedValue();
+		getActivity().getTheme().resolveAttribute(R.attr.metroNowPlayingTheme, theme, true);
+		Context page = new androidx.appcompat.view.ContextThemeWrapper(getActivity(), theme.resourceId);
+		page.getTheme().resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, theme, true);
+		androidx.core.graphics.drawable.DrawableCompat.setTint(sign,
+				theme.resourceId != 0 ? androidx.core.content.ContextCompat.getColor(page, theme.resourceId) : theme.data);
+		return sign;
 	}
     
     @Override
@@ -211,6 +235,32 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
         }
     };
     
+    /** The name of what plays, or its address. */
+    public static String name(IMediaPlaybackService service) throws RemoteException {
+        String name = service.getTrackName();
+        return name == null || name.equals(Media.UNKNOWN_STRING) ? service.getMediaUri() : name;
+    }
+
+    /** "" when neither of them is known. */
+    public static String artistAndAlbum(IMediaPlaybackService service) throws RemoteException {
+        String artistName = service.getArtistName();
+        String albumName = service.getAlbumName();
+        String artistAndAlbumName = "";
+
+        if (artistName != null && !artistName.equals(Media.UNKNOWN_STRING)) {
+            artistAndAlbumName = artistName;
+        }
+
+        if (albumName != null && !albumName.equals(Media.UNKNOWN_STRING)) {
+            if (artistAndAlbumName.equals("")) {
+                artistAndAlbumName = albumName;
+            } else {
+                artistAndAlbumName = artistAndAlbumName + " - " + albumName;
+            }
+        }
+        return artistAndAlbumName;
+    }
+
     private void updateTrackInfo() {
         if (mService == null) {
             return;
@@ -222,32 +272,11 @@ public class MediaPlayerFragment extends Fragment implements CoverViewListener {
                 return;
             }
             
-            mTrackNumber.setText(mService.getTrackNumber());
-            
-            String trackName = mService.getTrackName();
-            if (trackName == null || trackName.equals(Media.UNKNOWN_STRING)) {
-            	trackName = mService.getMediaUri();
+            if (mTrackName != null) {
+            	mTrackNumber.setText(mService.getTrackNumber());
+            	mTrackName.setText(name(mService));
+            	mArtistAndAlbumName.setText(artistAndAlbum(mService));
             }
-            
-            mTrackName.setText(trackName);
-            
-            String artistName = mService.getArtistName();
-            String albumName = mService.getAlbumName();
-            String artistAndAlbumName = "";
-            
-            if (artistName != null && !artistName.equals(Media.UNKNOWN_STRING)) {
-            	artistAndAlbumName = artistName;
-            }
-            
-            if (albumName != null && !albumName.equals(Media.UNKNOWN_STRING)) {
-            	if (artistAndAlbumName.equals("")) {
-            		artistAndAlbumName = albumName;
-            	} else {
-            		artistAndAlbumName = artistAndAlbumName + " - " + albumName;
-            	}
-            }
-            
-            mArtistAndAlbumName.setText(artistAndAlbumName);
 
             mAlbumArtHandler.removeMessages(GET_ALBUM_ART);
        		Message message  = mAlbumArtHandler.obtainMessage(GET_ALBUM_ART);

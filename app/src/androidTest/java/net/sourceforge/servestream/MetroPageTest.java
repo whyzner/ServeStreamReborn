@@ -30,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import net.sourceforge.servestream.activity.MainActivity;
+import net.sourceforge.servestream.activity.MediaPlayerActivity;
 import net.sourceforge.servestream.bean.UriBean;
 import net.sourceforge.servestream.database.StreamDatabase;
 import net.sourceforge.servestream.recorder.RecordingStore;
@@ -62,8 +63,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The "now playing" page of Metro as it is drawn: in the ten windows of its design, each way and in both
- * colours, with everything that can play. Where its parts go is worked out in MetroNowPlayingPlan, which has a
+ * The "now playing" page of Metro as it is drawn, and its player, which stands in the same way: in the ten
+ * windows of the design, each way and in both colours, with everything that can play. Where its parts go is worked out in MetroNowPlayingPlan, which has a
  * test of its own for thousands of windows; here it is what the phone makes of it: letters, colours, outlines,
  * and that turning the phone does not touch what plays or is recorded.
  */
@@ -76,6 +77,13 @@ public class MetroPageTest {
             R.id.metro_np_prev, R.id.metro_np_play, R.id.metro_np_next};
     private static final int[] SIGNS = {R.id.metro_np_shuffle, R.id.metro_np_repeat, R.id.metro_np_queue};
     private static final int[] CORNERS = {0xFFD0208F, 0xFFE8B000, 0xFF20A040, 0xFF7030C0};
+
+    /** The parts of the page, and what they are called in the player. */
+    private static final int[][] IN_PLAYER = {{R.id.metro_np_title, R.id.trackname}, {R.id.metro_np_by, R.id.artist_and_album},
+            {R.id.metro_np_art, R.id.pager}, {R.id.metro_np_shuffle, R.id.shuffle_button}, {R.id.metro_np_repeat, R.id.repeat_button},
+            {R.id.metro_np_queue, R.id.metro_queue_button}, {R.id.metro_np_seek, R.id.seek_bar}, {R.id.metro_np_elapsed, R.id.position_text},
+            {R.id.metro_np_remaining, R.id.duration_text}, {R.id.metro_np_queue_pos, R.id.track_number_text},
+            {R.id.metro_np_prev, R.id.previous_button}, {R.id.metro_np_play, R.id.play_pause_button}, {R.id.metro_np_next, R.id.next_button}};
 
     private Context ctx;
     private Station station;
@@ -374,27 +382,47 @@ public class MetroPageTest {
         return main;
     }
 
+    /** What is turned: the page, or the player. */
+    private Class<? extends Activity> turned = MainActivity.class;
+
     /** The one that stands there now: a turn of the phone builds it anew. */
-    private static MainActivity now() {
-        final MainActivity[] now = new MainActivity[1];
+    private Activity now() {
+        final Activity[] now = new Activity[1];
         InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
             public void run() {
                 for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
                         .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
-                    if (a instanceof MainActivity) now[0] = (MainActivity) a;
+                    if (a.getClass() == turned) now[0] = a;
                 }
             }
         });
         return now[0];
     }
 
+    /** The player, opened anew. */
+    private MediaPlayerActivity openPlayer() {
+        return (MediaPlayerActivity) InstrumentationRegistry.getInstrumentation().startActivitySync(
+                new Intent(ctx, MediaPlayerActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    private static int is(Activity in, int part) {
+        for (int i = 0; in instanceof MediaPlayerActivity && i < IN_PLAYER.length; i++) {
+            if (IN_PLAYER[i][0] == part) return IN_PLAYER[i][1];
+        }
+        return part;
+    }
+
+    private static <T extends View> T part(Activity in, int part) {
+        return in.findViewById(is(in, part));
+    }
+
     private static MetroNowPlayingLayout page(Activity main) {
-        return (MetroNowPlayingLayout) main.findViewById(R.id.metro_np_title).getParent();
+        return (MetroNowPlayingLayout) part(main, R.id.metro_np_title).getParent();
     }
 
     /** (A name in two lines has a break between two of its words.) */
     private static String text(Activity main, int id) {
-        return ((TextView) main.findViewById(id)).getText().toString().replace('\n', ' ');
+        return ((TextView) part(main, id)).getText().toString().replace('\n', ' ');
     }
 
     /** The screen has been given another size. Before Android 9 a picture of it is another size again, with black edges. */
@@ -462,7 +490,7 @@ public class MetroPageTest {
         if (v instanceof TextView) {
             TextView t = (TextView) v;
             assertTrue(on + ": a line of " + id(v) + " is cut off", t.getLayout().getHeight() <= v.getHeight() + 2);
-            if (v.getId() != R.id.metro_np_title) assertEquals(on + ": " + id(v) + " ends with dots", 0, t.getLayout().getEllipsisCount(0));
+            if (v.getId() != R.id.metro_np_title && v.getId() != R.id.trackname) assertEquals(on + ": " + id(v) + " ends with dots", 0, t.getLayout().getEllipsisCount(0));
         }
     }
 
@@ -477,7 +505,7 @@ public class MetroPageTest {
     }
 
     /** Looks at the page while it stands still. */
-    private void look(String on, final MainActivity main, final Call call) throws Exception {
+    private void look(String on, final Activity main, final Call call) throws Exception {
         final boolean[] done = new boolean[1];
         await(on + ": the page stands still", 5000, new Check() {
             public boolean ok() throws Exception {
@@ -497,30 +525,30 @@ public class MetroPageTest {
      * @param also what else has to be there
      * @return what the page looks like, for the log
      */
-    private String check(final String on, final MainActivity main, final boolean live, final boolean stations, final boolean low, final int... also)
+    private String check(final String on, final Activity main, final boolean live, final boolean stations, final boolean low, final int... also)
             throws Exception {
         final String[] is = new String[1];
         look(on, main, new Call() {
             public void run() {
                 is[0] = checkNow(on, main, live, stations, low);
-                for (int part : also) whole(is[0], main.findViewById(part), 0);
+                for (int part : also) whole(is[0], part(main, part), 0);
             }
         });
         return is[0];
     }
 
-    private String checkNow(String on, MainActivity main, boolean live, boolean stations, boolean low) {
+    private String checkNow(String on, Activity main, boolean live, boolean stations, boolean low) {
         MetroNowPlayingLayout page = page(main);
         MetroNowPlayingPlan plan = page.getPlan();
         float dp = page.getResources().getDisplayMetrics().density;
         String is = on + " (" + Math.round(page.getWidth() / dp) + "x" + Math.round(page.getHeight() / dp) + " dp, form " + plan.form
                 + (plan.oneRow ? ", one row" : "") + ", picture " + Math.round(plan.picture.width / dp) + ", name " + Math.round(plan.nameSize / dp)
                 + ", circles " + Math.round(plan.circles[3] / dp) + ")";
-        TextView name = main.findViewById(R.id.metro_np_title), sign = main.findViewById(R.id.metro_np_live);
-        View picture = main.findViewById(R.id.metro_np_art), line = main.findViewById(R.id.metro_np_seek);
+        TextView name = part(main, R.id.metro_np_title), sign = part(main, R.id.metro_np_live);
+        View picture = part(main, R.id.metro_np_art), line = part(main, R.id.metro_np_seek);
         whole(is, name, Math.max(0, Math.round(name.getBaseline() - 0.8f * name.getTextSize())));
         assertTrue(is + ": the name has " + name.getLineCount() + " lines", name.getLineCount() <= 2);
-        for (int part : new int[] {R.id.metro_np_art, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_queue_pos}) whole(is, main.findViewById(part), 0);
+        for (int part : new int[] {R.id.metro_np_art, R.id.metro_np_seek, R.id.metro_np_elapsed, R.id.metro_np_queue_pos}) whole(is, part(main, part), 0);
         assertEquals(is + ": LIVE", live, sign.isShown());
         if (live) {
             whole(is, sign, 0);
@@ -532,21 +560,21 @@ public class MetroPageTest {
         }
         // the picture is a square, and the three signs stand right beside it
         assertEquals(is, picture.getWidth(), picture.getHeight());
-        View shuffle = main.findViewById(SIGNS[0]), repeat = main.findViewById(SIGNS[1]), queue = main.findViewById(SIGNS[2]);
+        View shuffle = part(main, SIGNS[0]), repeat = part(main, SIGNS[1]), queue = part(main, SIGNS[2]);
         assertEquals(is + ": a gap beside the picture", picture.getRight(), shuffle.getLeft());
         assertTrue(is + ": shuffle, repeat, queue", shuffle.getBottom() <= repeat.getTop() && repeat.getBottom() <= queue.getTop() && repeat.getLeft() == shuffle.getLeft());
         for (int button : SIGNS) {
-            View v = main.findViewById(button);
+            View v = part(main, button);
             whole(is, v, 0);
             assertTrue(is + ": " + id(v) + " of " + v.getWidth() / dp + "x" + v.getHeight() / dp, v.getWidth() >= 48 * dp - 1 && v.getHeight() >= (low ? 40 : 48) * dp - 1);
         }
         for (int i = stations ? 0 : 3; i < ROUND.length; i++) {
-            View v = main.findViewById(ROUND[i]);
+            View v = part(main, ROUND[i]);
             whole(is, v, 0);
             assertTrue(is + ": " + id(v) + " of " + v.getWidth() / dp + "x" + v.getHeight() / dp, v.getWidth() >= 48 * dp - 1 && v.getHeight() >= 48 * dp - 1);
         }
         for (int i = 0; i < 3 && stations && !plan.oneRow; i++) {
-            View above = main.findViewById(ROUND[i]), below = main.findViewById(ROUND[i + 3]);
+            View above = part(main, ROUND[i]), below = part(main, ROUND[i + 3]);
             assertEquals(is + ": column " + i, above.getLeft() + above.getWidth() / 2f, below.getLeft() + below.getWidth() / 2f, 1.5);
             assertTrue(is + ": row 1 is not above row 2", above.getBottom() <= below.getTop() + 1);
         }
@@ -556,14 +584,14 @@ public class MetroPageTest {
     }
 
     /** The colours on the screen: no blue on a button, red only where it records, whole outlines, nothing in them. */
-    private void colours(String is, MainActivity main, Bitmap screen, boolean live, boolean stations, boolean dark) {
+    private void colours(String is, Activity main, Bitmap screen, boolean live, boolean stations, boolean dark) {
         if (screen == null) return;
         MetroNowPlayingPlan plan = page(main).getPlan();
         float dp = main.getResources().getDisplayMetrics().density;
         int ink = dark ? 0xFFFFFFFF : 0xFF121212, grey = dark ? 0xFFBBBBBB : 0xFF616161, ground = dark ? 0xFF0D1117 : 0xFFFAFAFA;
-        for (int button : SIGNS) plain(is, main.findViewById(button), screen, false);
+        for (int button : SIGNS) plain(is, part(main, button), screen, false);
         for (int i = stations ? 0 : 3; i < ROUND.length; i++) {
-            View v = main.findViewById(ROUND[i]);
+            View v = part(main, ROUND[i]);
             plain(is, v, screen, ROUND[i] == R.id.record_button);
             Rect at = place(v);
             float x = at.exactCenterX(), y = at.exactCenterY(), radius = plan.circles[i] / 2f;
@@ -576,7 +604,7 @@ public class MetroPageTest {
             assertTrue(is + ": " + id(v) + " is filled", near(screen, x + radius * 0.54, y + radius * 0.54, ground, 8));
         }
         // the line is blue up to its thumb, and that is grey
-        View bar = main.findViewById(R.id.metro_np_seek);
+        View bar = part(main, R.id.metro_np_seek);
         Rect at = place(bar);
         boolean thumb = false, drawn = false;
         for (int x = at.left; x < at.right; x++) {
@@ -586,7 +614,7 @@ public class MetroPageTest {
         assertTrue(is + ": no grey thumb", thumb);
         assertTrue(is + ": no blue line", drawn);
         if (!live) return;
-        at = place(main.findViewById(R.id.metro_np_live));
+        at = place(part(main, R.id.metro_np_live));
         drawn = false;
         for (int x = at.left; x < at.right; x++) for (int y = at.top; y < at.bottom; y++) drawn |= blue(screen.getPixel(x, y));
         assertTrue(is + ": LIVE is not blue", drawn);
@@ -613,9 +641,9 @@ public class MetroPageTest {
     }
 
     /** The four corners of the picture are there, where they belong when it is fitted into the square. */
-    private void corners(String is, MainActivity main, Bitmap screen, int width, int height) {
+    private void corners(String is, Activity main, Bitmap screen, int width, int height) {
         if (screen == null) return;
-        Rect at = place(main.findViewById(R.id.metro_np_art));
+        Rect at = place(part(main, R.id.metro_np_art));
         float scale = (float) at.width() / Math.max(width, height), w = width * scale, h = height * scale, edge = Math.min(w, h) / 16;
         for (int i = 0; i < 4; i++) {
             float x = at.exactCenterX() + (i % 2 == 0 ? -w / 2 + edge : w / 2 - edge), y = at.exactCenterY() + (i < 2 ? -h / 2 + edge : h / 2 - edge);
@@ -623,13 +651,29 @@ public class MetroPageTest {
         }
     }
 
-    private void await(final String on, final MainActivity main, final String name) throws Exception {
+    private void await(final String on, final Activity main, final String name) throws Exception {
         await(on + ": the page with " + name, 10000, new Check() {
             public boolean ok() {
-                return name.equals(text(main, R.id.metro_np_title)) && main.findViewById(R.id.metro_np_seek).isShown()
-                        && page(main).getPlan().picture.width > 0 && !page(main).isLayoutRequested();
+                return name.equals(text(main, R.id.metro_np_title)) && part(main, R.id.metro_np_seek).isShown()
+                        && page(main).getPlan().picture.width > 0 && !page(main).isLayoutRequested()
+                        && (main instanceof MainActivity || picture(main) != null || NO_PICTURE.contains(name));
             }
         });
+    }
+
+    private static final java.util.List<String> NO_PICTURE = java.util.Arrays.asList(LONG_ENGLISH, PLAIN);
+
+    /** What the page of the player that is on the screen shows; null: there is no picture, or not yet. */
+    private static Bitmap picture(Activity player) {
+        android.view.ViewGroup pager = player.findViewById(R.id.pager);
+        Rect seen = new Rect();
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (!page.getGlobalVisibleRect(seen) || seen.width() <= pager.getWidth() / 2) continue;
+            android.graphics.drawable.Drawable d = ((android.widget.ImageView) page.findViewById(R.id.album_art)).getDrawable();
+            return d instanceof android.graphics.drawable.BitmapDrawable ? ((android.graphics.drawable.BitmapDrawable) d).getBitmap() : null;
+        }
+        return null;
     }
 
     // ---- the twenty windows of the design
@@ -639,7 +683,7 @@ public class MetroPageTest {
             {"1440x2304", "320", "05"}, {"1848x2960", "320", "06"}, {"1248x1972", "360", "07"}, {"1080x2520", "420", "08"}, {"1848x2448", "360", "09"},
             {"2256x2504", "420", "10"}};
 
-    private void design(boolean turned) throws Exception {
+    private void design(boolean turned, boolean player) throws Exception {
         StringBuilder wrong = new StringBuilder();
         play("/live1.mp3");
         for (String[] size : DESIGN) {
@@ -648,12 +692,12 @@ public class MetroPageTest {
             screen(width + "x" + height, density, 1);
             for (String look : new String[] {"metro_dark", "metro_light"}) {
                 boolean dark = look.equals("metro_dark");
-                String on = "design_" + size[2] + (turned ? "_side" : "") + (dark ? "_dark" : "_light");
+                String on = (player ? "player_" : "design_") + size[2] + (turned ? "_side" : "") + (dark ? "_dark" : "_light");
                 theme(look);
                 // as on the pictures of the design: dark plays, light waits
                 play(dark ? "/live2.mp3" : "/live1.mp3");
                 if (!dark) press(false);
-                MainActivity main = open();
+                Activity main = player ? openPlayer() : open();
                 try {
                     await(on, main, dark ? SEOUL : KOREA);
                     Bitmap screen = shot(on, density / 160f);
@@ -661,8 +705,13 @@ public class MetroPageTest {
                     float ratio = (float) width / height;
                     assertEquals(is + ": form", ratio <= 0.8f, page(main).getPlan().form == MetroNowPlayingPlan.UPRIGHT);
                     // (with the three buttons of the system below it, a phone of 360 dp on its side has less than 165 dp left)
+                    if (player) {
+                        // a window that is high has the big title, any other one a title in the bar
+                        View title = main.findViewById(R.id.metro_header);
+                        assertEquals(is + ": the title", !turned && height * 160 / density >= 660, title.isShown());
+                    }
                     if (page(main).getHeight() >= 165 * density / 160) assertFalse(is + ": six in a row", page(main).getPlan().oneRow);
-                    assertEquals(is, main.getString(dark ? R.string.pause : R.string.play), String.valueOf(main.findViewById(R.id.metro_np_play).getContentDescription()));
+                    assertEquals(is, main.getString(dark ? R.string.pause : R.string.play), String.valueOf(part(main, R.id.metro_np_play).getContentDescription()));
                     colours(is, main, screen, true, true, dark);
                     corners(is, main, screen, dark ? 1000 : 600, dark ? 500 : 600);
                 } catch (AssertionError e) {
@@ -677,30 +726,58 @@ public class MetroPageTest {
 
     @Test
     public void designUpright() throws Exception {
-        design(false);
+        design(false, false);
     }
 
     @Test
     public void designOnItsSide() throws Exception {
-        design(true);
+        design(true, false);
+    }
+
+    @Test
+    public void playerUpright() throws Exception {
+        design(false, true);
+    }
+
+    @Test
+    public void playerOnItsSide() throws Exception {
+        design(true, true);
     }
 
     // ---- what can play, and large letters
 
+    /** The owner's devices: vivo X300 Ultra, Galaxy Z Fold8 folded and open, Galaxy Tab S10 FE, Galaxy XCover 5. */
+    private static final Object[][] OWNERS = {{"1440x3168", 560, 1f, "vivo"}, {"3168x1440", 560, 1f, "vivo_side"}, {"1248x1972", 360, 1f, "folded"},
+            {"1972x1248", 360, 1f, "folded_side"}, {"1848x2448", 360, 1f, "open"}, {"2448x1848", 360, 1f, "open_side"}, {"1440x2304", 240, 1f, "tablet"},
+            {"2304x1440", 240, 1f, "tablet_side"}, {"720x1480", 300, 1f, "xcover"}, {"1480x720", 300, 1f, "xcover_side"}};
+    private static final Object[][] LETTERS = {{"1440x3168", 560, 1.3f, "vivo_13"}, {"1440x3168", 560, 2f, "vivo_20"}, {"2448x1848", 360, 2f, "open_side_20"}};
+
     @Test
     public void everythingThatPlays() throws Exception {
-        // the owner's phones: vivo X300 Ultra, and Galaxy Z Fold8 open
-        Object[][] screens = {{"1171x2576", 560, 1f, "vivo"}, {"2576x1171", 560, 1f, "vivo_side"}, {"1848x2448", 360, 1f, "open"}, {"2448x1848", 360, 1f, "open_side"},
-                {"1171x2576", 560, 1.3f, "vivo_13"}, {"1171x2576", 560, 2f, "vivo_20"}, {"2448x1848", 360, 2f, "open_side_20"}};
+        everythingThatPlays(OWNERS, false);
+    }
+
+    @Test
+    public void everythingThatPlaysInThePlayer() throws Exception {
+        everythingThatPlays(OWNERS, true);
+    }
+
+    @Test
+    public void largeLetters() throws Exception {
+        everythingThatPlays(LETTERS, false);
+        everythingThatPlays(LETTERS, true);
+    }
+
+    private void everythingThatPlays(Object[][] screens, boolean player) throws Exception {
         StringBuilder wrong = new StringBuilder();
         for (int i = 0; i < screens.length; i++) {
             final int density = (Integer) screens[i][1];
             screen((String) screens[i][0], density, (Float) screens[i][2]);
-            boolean dark = i % 2 == 0, low = String.valueOf(screens[i][3]).startsWith("vivo_side");
+            boolean dark = (i % 2 == 0) != player, low = Integer.parseInt(((String) screens[i][0]).split("x")[1]) * 160 / density < 480;
             theme(dark ? "metro_dark" : "metro_light");
-            MainActivity main = null;
+            Activity main = null;
             for (String what : new String[] {"korean", "english", "file", "queue", "local"}) {
-                String on = "plays_" + screens[i][3] + "_" + what;
+                String on = (player ? "in_player_" : "plays_") + screens[i][3] + "_" + what;
                 try {
                     final boolean local = what.equals("local"), file = what.equals("file") || local, queue = what.equals("queue");
                     if (local) playLocal(); else if (queue) play("/live3.mp3", "/live1.mp3", "/live2.mp3");
@@ -713,8 +790,8 @@ public class MetroPageTest {
                             service.setRepeatMode(queue ? MediaPlaybackService.REPEAT_CURRENT : file ? MediaPlaybackService.REPEAT_ALL : MediaPlaybackService.REPEAT_NONE);
                         }
                     });
-                    if (main == null) main = open();
-                    final MainActivity shown = main;
+                    if (main == null) main = player ? openPlayer() : open();
+                    final Activity shown = main;
                     await(on + ": the position", 10000, new Check() {
                         public boolean ok() {
                             return text(shown, R.id.metro_np_queue_pos).equals(queue ? "1 / 3" : "1 / 1") && shown.findViewById(R.id.metro_np_live).isShown() != file
@@ -734,9 +811,13 @@ public class MetroPageTest {
                     colours(is, main, screen, !file, !file && !queue, dark);
                     if (what.equals("korean")) corners(is, main, screen, 500, 800);
                     assertEquals(is, main.getString(queue || file ? R.string.shuffle_on_notif : R.string.shuffle_off_notif),
-                            String.valueOf(main.findViewById(R.id.metro_np_shuffle).getContentDescription()));
+                            String.valueOf(part(main, R.id.metro_np_shuffle).getContentDescription()));
                     assertEquals(is, main.getString(queue ? R.string.repeat_current_notif : file ? R.string.repeat_all_notif : R.string.repeat_off_notif),
-                            String.valueOf(main.findViewById(R.id.metro_np_repeat).getContentDescription()));
+                            String.valueOf(part(main, R.id.metro_np_repeat).getContentDescription()));
+                    // where a file plays there are three buttons and a lot of room: none of them is small
+                    if (local && page(main).getPlan().form == MetroNowPlayingPlan.UPRIGHT && (Float) screens[i][2] == 1) {
+                        assertTrue(is + ": small buttons", page(main).getPlan().circles[MetroNowPlayingPlan.NEXT] >= 50 * density / 160);
+                    }
                 } catch (AssertionError e) {
                     wrong.append("\n").append(e.getMessage());
                 }
@@ -759,15 +840,24 @@ public class MetroPageTest {
     /** A button that is held down is darker or lighter, not blue; and the buttons do what they say. */
     @Test
     public void buttonsHaveNoBlueAndWork() throws Exception {
+        buttons(false);
+    }
+
+    @Test
+    public void buttonsOfThePlayer() throws Exception {
+        buttons(true);
+    }
+
+    private void buttons(boolean player) throws Exception {
         for (String look : new String[] {"metro_dark", "metro_light"}) {
             theme(look);
             play("/live1.mp3");
-            final MainActivity main = open();
+            final Activity main = player ? openPlayer() : open();
             await(look, main, KOREA);
             SystemClock.sleep(800);
             for (int[] buttons : new int[][] {SIGNS, ROUND}) {
                 for (int button : buttons) {
-                    View v = main.findViewById(button);
+                    View v = part(main, button);
                     Rect at = place(v);
                     Bitmap before = ui.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
                     long down = SystemClock.uptimeMillis();
@@ -788,7 +878,7 @@ public class MetroPageTest {
             click(main, R.id.metro_np_repeat);
             assertEquals(MediaPlaybackService.REPEAT_ALL, service.getRepeatMode());
             SystemClock.sleep(300);
-            Bitmap on = shot("on_" + look, main.getResources().getDisplayMetrics().density);
+            Bitmap on = shot((player ? "on_player_" : "on_") + look, main.getResources().getDisplayMetrics().density);
             colours(check(look + ", switched on", main, true, true, false), main, on, true, true, look.equals("metro_dark"));
             click(main, R.id.metro_np_repeat);
             assertEquals(MediaPlaybackService.REPEAT_CURRENT, service.getRepeatMode());
@@ -799,7 +889,7 @@ public class MetroPageTest {
             click(main, R.id.metro_np_play);
             await(look + ": pause", 3000, new Check() {
                 public boolean ok() throws Exception {
-                    return !service.isPlaying() && main.getString(R.string.play).contentEquals(main.findViewById(R.id.metro_np_play).getContentDescription());
+                    return !service.isPlaying() && main.getString(R.string.play).contentEquals(part(main, R.id.metro_np_play).getContentDescription());
                 }
             });
             click(main, R.id.next_station_button);
@@ -818,7 +908,7 @@ public class MetroPageTest {
     private static void click(final Activity main, final int button) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
             public void run() {
-                main.findViewById(button).performClick();
+                part(main, button).performClick();
             }
         });
     }
@@ -827,6 +917,16 @@ public class MetroPageTest {
 
     @Test
     public void turningTouchesNothing() throws Exception {
+        turning();
+    }
+
+    @Test
+    public void turningThePlayerTouchesNothing() throws Exception {
+        turned = MediaPlayerActivity.class;
+        turning();
+    }
+
+    private void turning() throws Exception {
         theme("metro_dark");
         play("/live1.mp3");
         onMain(new Call() {
@@ -835,7 +935,7 @@ public class MetroPageTest {
                 service.setRepeatMode(MediaPlaybackService.REPEAT_ALL);
             }
         });
-        open();
+        if (turned == MainActivity.class) open(); else openPlayer();
         await("turning", now(), KOREA);
         click(now(), R.id.record_button);
         await("it records", 15000, new Check() {
@@ -857,13 +957,13 @@ public class MetroPageTest {
             click(now(), R.id.record_button);
             await("the recording ends", 15000, new Check() {
                 public boolean ok() throws Exception {
-                    MainActivity main = now();
+                    Activity main = now();
                     return !service.isRecording() && main != null && !main.findViewById(R.id.record_label).isShown();
                 }
             });
             assertTrue("it plays on", service.isPlaying());
         } finally {
-            MainActivity main = now();
+            Activity main = now();
             if (main != null) main.finish();
         }
     }
@@ -882,7 +982,7 @@ public class MetroPageTest {
         if (step.equals("folded")) shell("wm size 1248x1972");
         if (step.equals("light")) {
             theme("metro_light");
-            final MainActivity before = now();
+            final Activity before = now();
             onMain(new Call() {
                 public void run() {
                     before.recreate();
@@ -892,14 +992,15 @@ public class MetroPageTest {
         SystemClock.sleep(2500);
         await(step + ": the page", 10000, new Check() {
             public boolean ok() {
-                MainActivity main = now();
+                Activity main = now();
                 return main != null && KOREA.equals(text(main, R.id.metro_np_title)) && main.findViewById(R.id.record_label).isShown()
                         && text(main, R.id.record_label).matches("REC +\\d+:\\d\\d");
             }
         });
-        MainActivity main = now();
+        Activity main = now();
+        await(step, main, KOREA);
         float density = main.getResources().getDisplayMetrics().density;
-        String on = "turned_" + step.replaceAll("[, ]+", "_");
+        String on = (turned == MainActivity.class ? "turned_" : "turned_player_") + step.replaceAll("[, ]+", "_");
         Bitmap screen = shot(on, density);
         assertTrue(step + ": the recording ended", service.isRecording());
         assertEquals(step + ": another recording", start, service.getRecordingStart());
@@ -912,18 +1013,27 @@ public class MetroPageTest {
         assertEquals(1, service.getQueue().length);
         String is = check(on, main, true, true, step.equals("on its side"), R.id.record_label);
         colours(is, main, screen, true, true, !step.equals("light"));
-        assertEquals(is, main.getString(R.string.shuffle_on_notif), String.valueOf(main.findViewById(R.id.metro_np_shuffle).getContentDescription()));
-        assertEquals(is, main.getString(R.string.repeat_all_notif), String.valueOf(main.findViewById(R.id.metro_np_repeat).getContentDescription()));
+        assertEquals(is, main.getString(R.string.shuffle_on_notif), String.valueOf(part(main, R.id.metro_np_shuffle).getContentDescription()));
+        assertEquals(is, main.getString(R.string.repeat_all_notif), String.valueOf(part(main, R.id.metro_np_repeat).getContentDescription()));
         assertEquals(is, main.getString(R.string.recording_stop), String.valueOf(main.findViewById(R.id.record_button).getContentDescription()));
-        assertEquals(is, main.getString(R.string.pause), String.valueOf(main.findViewById(R.id.metro_np_play).getContentDescription()));
+        assertEquals(is, main.getString(R.string.pause), String.valueOf(part(main, R.id.metro_np_play).getContentDescription()));
     }
 
     /** What a screen reader finds: every button once, with what it does and whether it is on. */
     @Test
     public void screenReader() throws Exception {
+        screenReader(false);
+    }
+
+    @Test
+    public void screenReaderInThePlayer() throws Exception {
+        screenReader(true);
+    }
+
+    private void screenReader(boolean player) throws Exception {
         theme("metro_dark");
         play("/live1.mp3");
-        MainActivity main = open();
+        Activity main = player ? openPlayer() : open();
         await("screen reader", main, KOREA);
         SystemClock.sleep(1000);
         if (android.os.Build.VERSION.SDK_INT < 28) shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
@@ -940,7 +1050,7 @@ public class MetroPageTest {
                 {R.id.next_station_button, R.string.station_next}, {R.id.metro_np_prev, R.string.previous_action_title}, {R.id.metro_np_play, R.string.pause},
                 {R.id.metro_np_next, R.string.next_action_title}};
         for (int[] button : expected) {
-            String name = ctx.getResources().getResourceName(button[0]);
+            String name = ctx.getResources().getResourceName(is(main, button[0]));
             java.util.List<android.view.accessibility.AccessibilityNodeInfo> found = window.findAccessibilityNodeInfosByViewId(name);
             assertEquals(name, 1, found.size());
             assertEquals(name, main.getString(button[1]), String.valueOf(found.get(0).getContentDescription()));
@@ -948,11 +1058,52 @@ public class MetroPageTest {
             assertEquals(name + " has parts of its own", 0, found.get(0).getChildCount());
         }
         // (the picture says nothing, LIVE and the name say themselves)
-        for (android.view.accessibility.AccessibilityNodeInfo picture : window.findAccessibilityNodeInfosByViewId(ctx.getResources().getResourceName(R.id.metro_np_art))) {
+        for (android.view.accessibility.AccessibilityNodeInfo picture : window.findAccessibilityNodeInfosByViewId(ctx.getResources().getResourceName(player ? R.id.album_art : R.id.metro_np_art))) {
             assertFalse("the picture is read out", android.os.Build.VERSION.SDK_INT >= 24 && picture.isImportantForAccessibility());
         }
         assertEquals(main.getString(R.string.metro_live), String.valueOf(
                 window.findAccessibilityNodeInfosByViewId(ctx.getResources().getResourceName(R.id.metro_np_live)).get(0).getText()));
         main.finish();
+    }
+
+    /** In the player one can swipe the picture to what comes next in the queue; the name and the number follow. */
+    @Test
+    public void swipingThePicture() throws Exception {
+        theme("metro_light");
+        play("/live1.mp3", "/live2.mp3", "/live5.mp3");
+        final Activity player = openPlayer();
+        await("swiping", player, KOREA);
+        assertEquals("1 / 3", text(player, R.id.metro_np_queue_pos));
+        SystemClock.sleep(1000);
+        swipe(player, true);
+        await("the next one", player, SEOUL);
+        assertEquals("2 / 3", text(player, R.id.metro_np_queue_pos));
+        assertEquals(1, service.getQueuePosition());
+        SystemClock.sleep(1000);
+        Bitmap screen = shot("swiped", player.getResources().getDisplayMetrics().density);
+        String is = check("swiped", player, true, false, false, R.id.record_button);
+        corners(is, player, screen, 1000, 500);
+        swipe(player, true);
+        await("the last one, without a picture", player, PLAIN);
+        SystemClock.sleep(1000);
+        shot("swiped_no_picture", player.getResources().getDisplayMetrics().density);
+        check("swiped to the last one", player, true, false, false, R.id.record_button);
+        swipe(player, false);
+        await("back", player, SEOUL);
+        // beside the picture a swipe to the right leads back to the list
+        Rect at = place(part(player, R.id.metro_np_title));
+        shell("input swipe " + (at.left + at.width() / 4) + " " + at.centerY() + " " + (at.left + at.width() * 9 / 10) + " " + at.centerY() + " 150");
+        await("closed", 5000, new Check() {
+            public boolean ok() {
+                return player.isFinishing() || player.isDestroyed();
+            }
+        });
+        assertTrue("plays on", service.isPlaying());
+    }
+
+    private void swipe(Activity player, boolean on) throws Exception {
+        Rect at = place(part(player, R.id.metro_np_art));
+        int far = at.width() * 2 / 5, x = at.centerX();
+        shell("input swipe " + (on ? x + far : x - far) + " " + at.centerY() + " " + (on ? x - far : x + far) + " " + at.centerY() + " 200");
     }
 }

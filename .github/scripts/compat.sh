@@ -173,7 +173,7 @@ device_tests() {
     lines=$(bash .github/scripts/device_tests.sh "$PKG" 2>&1)
   fi
   # what MetroPageTest saw, some of it
-  for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | tr ' ' '\n' | grep -E '^(turned_|on_metro_|design_0[379]_|plays_vivo_(20_)?(korean|file)).*\.png$' | sed 's/\.png$//'); do
+  for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | tr ' ' '\n' | grep -E '^(turned_|on_(metro|player)_|(design|player)_0[379]_|(plays|in_player)_(vivo|xcover)_(20_|side_)?(korean|file)|swiped).*\.png$' | sed 's/\.png$//'); do
     $T adb pull /sdcard/Download/$n.png /tmp/$n.png >/dev/null 2>&1 || continue
     echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
   done

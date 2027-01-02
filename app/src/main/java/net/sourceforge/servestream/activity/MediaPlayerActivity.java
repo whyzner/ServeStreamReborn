@@ -115,6 +115,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     
 	private ViewPager mPager;
 	private GridPagerAdapter mAdapter;
+
+	/** Metro: everything below the title, which stands as on the "now playing" page. Null in the other looks. */
+	private net.sourceforge.servestream.widgets.MetroNowPlayingLayout mMetro;
     
     public MediaPlayerActivity()
     {
@@ -140,9 +143,11 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         int layout = R.layout.activity_media_player;
         if (net.sourceforge.servestream.utils.AppearanceSettings.isMetro()) {
             // Windows Phone music app look
+            getTheme().applyStyle(R.style.ThemeOverlay_ServeStream_MetroPlayer, true);
             layout = R.layout.activity_media_player_metro;
         }
         setContentView(layout);
+        mMetro = findViewById(R.id.metro_player);
 
         // Wide screens: show the station list next to the player. When the
         // screen becomes narrow again (folding), drop the restored list so it
@@ -208,14 +213,15 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         mNextButton.setRepeatListener(mFfwdListener, 260);
         seekmethod = 1;
 
-        // previous station / record / next station: above the seek bar, and in the Metro look, where the
-        // buttons form columns, right above their neighbours (as on the "now playing" page)
-        View controller = findViewById(R.id.player_controller);
-        View transport = (View) mPrevButton.getParent();
-        ViewGroup column = controller instanceof ViewGroup ? (ViewGroup) controller : null;
-        boolean columns = column != null && net.sourceforge.servestream.utils.AppearanceSettings.isMetro();
-        mExtras = new PlayerExtras(this, column, columns ? column.indexOfChild(transport) : 0,
-                transport, findViewById(R.id.position_text));
+        // previous station / record / next station: above the seek bar. Metro has them among its own
+        if (mMetro != null) {
+            mExtras = new PlayerExtras(this, (ImageButton) findViewById(R.id.prev_station_button),
+                    (ImageButton) findViewById(R.id.record_button), (ImageButton) findViewById(R.id.next_station_button),
+                    (TextView) findViewById(R.id.record_label));
+        } else {
+            mExtras = new PlayerExtras(this, (ViewGroup) findViewById(R.id.player_controller), 0,
+                    (View) mPrevButton.getParent(), mCurrentTime);
+        }
 
         mDeviceHasDpad = (getResources().getConfiguration().navigation ==
             Configuration.NAVIGATION_DPAD);
@@ -230,7 +236,8 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             seeker.setOnSeekBarChangeListener(mSeekListener);
         }
         mProgress.setMax(1000);
-        mShift = new ShiftBar(mProgress, mCurrentTime, mTotalTime);
+        mShift = mMetro != null ? new ShiftBar(mProgress, mCurrentTime, (TextView) findViewById(R.id.metro_np_live), true)
+                : new ShiftBar(mProgress, mCurrentTime, mTotalTime);
         
         mPager = (ViewPager) findViewById(R.id.pager);
     }
@@ -980,13 +987,13 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         try {
             switch (mService.getRepeatMode()) {
                 case MediaPlaybackService.REPEAT_ALL:
-                    mRepeatButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_repeat_all));
+                    show(mRepeatButton, R.attr.ic_av_repeat_all, R.string.repeat_all_notif);
                     break;
                 case MediaPlaybackService.REPEAT_CURRENT:
-                    mRepeatButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_repeat_one));
+                    show(mRepeatButton, R.attr.ic_av_repeat_one, R.string.repeat_current_notif);
                     break;
                 default:
-                    mRepeatButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_repeat));
+                    show(mRepeatButton, R.attr.ic_av_repeat, R.string.repeat_off_notif);
                     break;
             }
         } catch (RemoteException ex) {
@@ -998,10 +1005,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         try {
             switch (mService.getShuffleMode()) {
                 case MediaPlaybackService.SHUFFLE_NONE:
-                    mShuffleButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_shuffle));
+                    show(mShuffleButton, R.attr.ic_av_shuffle, R.string.shuffle_off_notif);
                     break;
                 default:
-                    mShuffleButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_shuffle_on));
+                    show(mShuffleButton, R.attr.ic_av_shuffle_on, R.string.shuffle_on_notif);
                     break;
             }
         } catch (RemoteException ex) {
@@ -1011,11 +1018,31 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
     private void setPauseButtonImage() {
         try {
             if (mService != null && mService.isPlaying()) {
-                mPauseButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_pause_over_video_large));
+                show(mPauseButton, R.attr.ic_av_pause_over_video_large, R.string.pause);
             } else {
-                mPauseButton.setImageResource(Utils.getThemedIcon(this, R.attr.ic_av_play_over_video_large));
+                show(mPauseButton, R.attr.ic_av_play_over_video_large, R.string.play);
             }
         } catch (RemoteException ex) {
+        }
+    }
+
+    /**
+     * The sign of a button in this look, and what a screen reader calls it. Only when it is another one: this
+     * is asked several times a second.
+     */
+    private static void show(ImageButton button, int attr, int name) {
+        int sign = Utils.getThemedIcon(button.getContext(), attr);
+        if (!Integer.valueOf(sign).equals(button.getTag())) {
+            button.setTag(sign);
+            button.setImageResource(sign);
+            button.setContentDescription(button.getContext().getString(name));
+        }
+    }
+
+    /** (A text that is set is measured and laid out again, also when it is the same.) */
+    private static void say(TextView where, String what) {
+        if (!what.contentEquals(where.getText())) {
+            where.setText(what);
         }
     }
     
@@ -1150,6 +1177,7 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             }
         }
         if (mShift.isActive()) {
+            showRest(0);
             try {
                 if (!mService.isPlaying()) {
                     // blink the counter, as for everything that is paused
@@ -1165,7 +1193,10 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         try {
             long pos = mPosOverride < 0 ? mService.position() : mPosOverride;
             if ((pos >= 0)) {
-                mCurrentTime.setText(MusicUtils.makeTimeString(this, pos / 1000));
+                if (!showsLive()) {
+                    say(mCurrentTime, MusicUtils.makeTimeString(this, pos / 1000));
+                }
+                showRest(pos);
                 if (mDuration > 0) {
                 	mProgress.setProgress((int) (1000 * pos / mDuration));
                 } else {
@@ -1185,7 +1216,8 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
                     return 500;
                 }
             } else {
-                mCurrentTime.setText("--:--");
+                say(mCurrentTime, "--:--");
+                showRest(0);
                 mProgress.setProgress(1000);
             }
             // calculate the number of milliseconds until the next full second, so
@@ -1292,13 +1324,40 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         }
         try {
         	mDuration = mService.duration();
+        	if (mMetro != null) {
+        		sayWhatPlays();
+        	}
         	if (!mShift.isActive() && !showsLive()) {
         		mShift.showFile();
-        		mTotalTime.setText(MusicUtils.makeTimeString(this, mDuration / 1000));
+        		if (mMetro == null) {
+        			mTotalTime.setText(MusicUtils.makeTimeString(this, mDuration / 1000));
+        		}
         	}
         } catch (RemoteException ex) {
         	finish();
         }
+    }
+
+    /** Metro: what the pages say themselves in the other looks stands around them. */
+    private void sayWhatPlays() throws RemoteException {
+        String name = MediaPlayerFragment.name(mService), by = MediaPlayerFragment.artistAndAlbum(mService).trim();
+        mMetro.setName(name == null ? "" : name.trim().replaceAll("\\s+", " "));
+        TextView below = (TextView) findViewById(R.id.artist_and_album);
+        say(below, by);
+        // (an empty line takes no room)
+        below.setVisibility(by.length() == 0 ? View.GONE : View.VISIBLE);
+        say((TextView) findViewById(R.id.track_number_text), mService.getTrackNumber());
+    }
+
+    /** Metro says what is left of a file, as on its "now playing" page; the other looks say how long it is. */
+    private void showRest(long position) {
+        if (mMetro == null) {
+            return;
+        }
+        String rest = mDuration > 0 && !mShift.isActive()
+                ? "-" + MusicUtils.makeTimeString(this, Math.max(0, mDuration - position) / 1000) : "";
+        say(mTotalTime, rest);
+        mTotalTime.setVisibility(rest.length() == 0 ? View.GONE : View.VISIBLE);
     }
     
 	public synchronized void showLoadingDialog() {

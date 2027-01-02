@@ -142,6 +142,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final String CMDPREVIOUS = "previous";
     public static final String CMDNEXT = "next";
     public static final String CMDNOTIF = "buttonId";
+    /** The card of the player (its notification) was swiped away. */
+    private static final String CARD_GONE_ACTION = "net.sourceforge.servestream.CARD_GONE";
 
     public static final String TOGGLEPAUSE_ACTION = "net.sourceforge.servestream.musicservicecommand.togglepause";
     public static final String PAUSE_ACTION = "net.sourceforge.servestream.musicservicecommand.pause";
@@ -169,6 +171,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
     public static final int PLAYER_GONE = 12;
     public static final int RESTING = 13;
     private static final int KEPT_LONG = 14;
+    private static final int CARD_GONE = 15;
     /** A broadcast that is paused is kept this much longer after all that may be kept is there. */
     private static final long KEEP_RESTING_MS = 30 * 60 * 1000L;
     private static final int MAX_HISTORY_SIZE = 100;
@@ -360,6 +363,17 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 case KEPT_LONG:
                     letGo();
                     break;
+                case CARD_GONE:
+                    // From Android 13 on one can swipe away the card of something that runs. What plays or is
+                    // recorded could then only be stopped in the app: its card comes back. A broadcast that is
+                    // paused and still received is let go: nobody wants it any more, and nothing would tell.
+                    if (isPlaying() || isRecording()) {
+                        Log.i(LOGTAG, "The card was swiped away, and comes back");
+                        updateNotification(!isPlaying());
+                    } else {
+                        letGo();
+                    }
+                    break;
                 case RECONNECT_LIVE_STREAM:
                     if (mIsSupposedToBePlaying) {
                         openCurrentAndNext();
@@ -506,7 +520,11 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
             String cmd = intent.getStringExtra("command");
-            if (CMDNEXT.equals(cmd) || NEXT_ACTION.equals(action)) {
+            if (CARD_GONE_ACTION.equals(action)) {
+                // (once it has left the screen)
+                mMediaplayerHandler.removeMessages(CARD_GONE);
+                mMediaplayerHandler.sendEmptyMessageDelayed(CARD_GONE, 400);
+            } else if (CMDNEXT.equals(cmd) || NEXT_ACTION.equals(action)) {
                 gotoNext(true);
             } else if (CMDPREVIOUS.equals(cmd) || PREVIOUS_ACTION.equals(action)) {
                 prev();
@@ -863,7 +881,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                             }
                             open(list, 0);
                         } else {
-                            setErrorStatus(getString(R.string.url_not_opened_message));
+                            setErrorStatus(getString(net.sourceforge.servestream.utils.Utils
+                                    .notOpenedMessage(MediaPlaybackService.this, station)));
                         }
                     }
                 });
@@ -1314,16 +1333,8 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         }
     }
 
-    @SuppressWarnings("deprecation")
     private boolean isNetworkConnected() {
-        try {
-            android.net.ConnectivityManager cm =
-                    (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            android.net.NetworkInfo info = cm == null ? null : cm.getActiveNetworkInfo();
-            return info != null && info.isConnected();
-        } catch (RuntimeException e) {
-            return true;
-        }
+        return net.sourceforge.servestream.utils.Utils.isOnline(this);
     }
 
     /** A live network stream (no duration) that stopped by itself while it should play. */
@@ -1571,6 +1582,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
         commandFilter.addAction(PAUSE_ACTION);
         commandFilter.addAction(NEXT_ACTION);
         commandFilter.addAction(PREVIOUS_ACTION);
+        commandFilter.addAction(CARD_GONE_ACTION);
         net.sourceforge.servestream.utils.Compat.register(this, mIntentReceiver, commandFilter);
         
         // If the service was idle, but got killed before it stopped itself, the
@@ -2664,6 +2676,9 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
                 .setContentTitle(trackName)
                 .setContentText(contentText)
                 .setContentIntent(contentIntent)
+                // (only a service that runs hears of it)
+                .setDeleteIntent(net.sourceforge.servestream.utils.Compat.broadcast(this, 5,
+                        new Intent(CARD_GONE_ACTION).setPackage(getPackageName()), 0))
                 .setWhen(0)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.albumart_mp_unknown_expanded));
@@ -3703,6 +3718,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             Intent i = new Intent(STOP_DIALOG);
             sendBroadcast(i);
             
+            boolean offline = isNetworkStream() && !isNetworkConnected();
             stop(true);
             mOpenFailedCounter++;
             
@@ -3715,7 +3731,7 @@ public class MediaPlaybackService extends androidx.media.MediaBrowserServiceComp
             }
             
             if (!mQuietMode) {
-            	Toast.makeText(this, R.string.playback_failed, Toast.LENGTH_SHORT).show();
+            	Toast.makeText(this, offline ? R.string.no_internet_message : R.string.playback_failed, Toast.LENGTH_SHORT).show();
             }
             
             Log.d(LOGTAG, "Failed to open file for playback");

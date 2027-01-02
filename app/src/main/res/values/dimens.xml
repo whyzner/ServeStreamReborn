@@ -54,7 +54,7 @@
 
     <!-- The upright player of Light, Dark and Classic in a low window (half of a split screen), where the
          name of the station would be cut off. From 440 dp on see values-h440dp; from Android 15 on it takes
-         488 dp. (Metro has the same in metro_player.xml.) -->
+         488 dp. -->
     <dimen name="player_up_play">56dp</dimen>
     <dimen name="player_up_row_gap">2dp</dimen>
     <dimen name="player_up_bottom">4dp</dimen>

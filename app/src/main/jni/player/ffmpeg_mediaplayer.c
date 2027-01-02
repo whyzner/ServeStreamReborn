@@ -638,6 +638,52 @@ int stream_component_open(State *s, int stream_index, int from_thread)
 	return SUCCESS;
 }
 
+/*
+ * Whether this is MP3. A broadcast begins in the middle of a frame, and then FFmpeg wants to see 200 frames in a
+ * row before it is sure: five seconds of sound, which the listener waits for where the station sends no faster
+ * than it plays. A few frames in a row tell as much. Everything else FFmpeg knows by its first bytes, and for
+ * that this is null.
+ */
+static const AVInputFormat *look_for_mp3(AVIOContext *pb, const char *url)
+{
+	unsigned int size;
+
+	for (size = 4096; size <= 16384; size *= 2) {
+		const AVInputFormat *format = NULL;
+		int score = av_probe_input_buffer2(pb, &format, url, NULL, 0, size); /* puts back what it has read */
+
+		if (format && score >= AVPROBE_SCORE_RETRY) {
+			return strcmp(format->name, "mp3") ? NULL : format;
+		}
+		if (score < 0 && score != AVERROR_INVALIDDATA) {
+			break;
+		}
+	}
+
+	return NULL;
+}
+
+/* FFmpeg opens an address. The first one is the stream itself, all others are parts of it (HLS). */
+static int open_address(AVFormatContext *s, AVIOContext **pb, const char *url, int flags, AVDictionary **options)
+{
+	State *state = (State *) s->opaque;
+	int ret = state->io_open(s, pb, url, flags, options);
+
+	if (ret >= 0 && !state->looked) {
+		state->looked = 1;
+		if (!s->iformat && strncmp(url, "http", 4) == 0) {
+			s->iformat = look_for_mp3(*pb, url); /* (null: FFmpeg finds out, as it would have anyway) */
+			if (s->iformat) {
+				/* 80 frames are two seconds of sound: that much is always there when it begins, and a short
+				   gap in the network is not heard. Most stations send more than that at once. */
+				s->max_ts_probe = 80;
+			}
+		}
+	}
+
+	return ret;
+}
+
 static int player_prepare_state(State *state, int from_thread)
 {
 	int audio_index = -1;
@@ -688,6 +734,10 @@ static int player_prepare_state(State *state, int from_thread)
     }
     state->pFormatCtx->interrupt_callback.callback = decode_interrupt_cb;
     state->pFormatCtx->interrupt_callback.opaque = state;
+    state->pFormatCtx->opaque = state;
+    state->io_open = state->pFormatCtx->io_open;
+    state->looked = 0;
+    state->pFormatCtx->io_open = open_address;
     if (state->offset > 0) {
         state->pFormatCtx->skip_initial_bytes = state->offset;
     }

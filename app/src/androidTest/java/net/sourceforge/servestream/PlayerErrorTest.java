@@ -163,6 +163,50 @@ public class PlayerErrorTest {
         }
     }
 
+    /**
+     * The player of the phone dies while a file plays (a vivo phone did that on 2027-01-02, and the recording
+     * began anew): the other player goes on where it was, also when nobody has asked for the time lately.
+     */
+    @Test
+    public void playingPlayerGoesOnWhereItWas() throws Exception {
+        final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        final File file = quiet(context);
+        final CountDownLatch connected = new CountDownLatch(1);
+        final net.sourceforge.servestream.service.IMediaPlaybackService[] service =
+                new net.sourceforge.servestream.service.IMediaPlaybackService[1];
+        android.content.ServiceConnection connection = new android.content.ServiceConnection() {
+            public void onServiceConnected(android.content.ComponentName name, android.os.IBinder binder) {
+                service[0] = net.sourceforge.servestream.service.IMediaPlaybackService.Stub.asInterface(binder);
+                connected.countDown();
+            }
+
+            public void onServiceDisconnected(android.content.ComponentName name) {
+            }
+        };
+        assertTrue(context.bindService(new android.content.Intent(context, MediaPlaybackService.class), connection,
+                Context.BIND_AUTO_CREATE));
+        try {
+            assertTrue(connected.await(30, TimeUnit.SECONDS));
+            final long[] list = net.sourceforge.servestream.utils.MusicUtils.storeFile(context,
+                    "file://" + file.getAbsolutePath());
+            main(() -> service[0].open(list, 0));
+            await("plays", () -> service[0].isPlaying() && service[0].position() > 2000);
+            final long at = service[0].position(), since = android.os.SystemClock.elapsedRealtime();
+            android.os.SystemClock.sleep(2000);
+            Object real = ((java.lang.ref.WeakReference<?>) field(service[0], "mService")).get();
+            takePlayerAway((MultiPlayer) field(real, "mPlayer"));
+            await("plays on", () -> service[0].isPlaying() && service[0].position() > 1000);
+            android.os.SystemClock.sleep(1000);
+            long now = service[0].position(), passed = android.os.SystemClock.elapsedRealtime() - since;
+            assertTrue("was at " + at + ", is at " + now + " after " + passed + " ms", now > at + 1500 && now <= at + passed + 300);
+            assertTrue("stands still", service[0].isPlaying());
+        } finally {
+            main(() -> service[0].stop());
+            context.unbindService(connection);
+            file.delete();
+        }
+    }
+
     private interface Call {
         void run() throws Exception;
     }

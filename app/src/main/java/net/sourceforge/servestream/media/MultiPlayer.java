@@ -21,6 +21,7 @@ import android.content.Context;
 import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.widget.Toast;
 import android.util.Log;
 
@@ -61,6 +62,13 @@ public final class MultiPlayer implements HTTPRequestListener {
     private boolean mStarted = false;        // start() was called, and no pause, stop or end since
     private boolean mAwaitingStart = false;  // just prepared: the service is about to call start()
 
+    // A player that has died does not tell where it was. So this is where it was when it was last started,
+    // moved or asked, and when that was (0: it stands still).
+    private volatile long mSeenAt;
+    private volatile long mSeenWhen;
+    private long mLength;                    // of the file that is open; 0: a broadcast, or not known
+    private long mGoOnAt;                    // where the next player is to go on with that file; 0: at its beginning
+
     /**
      * Results of background work (the content-type check, a retry with the
      * other player, the prepare watchdog) run on the main thread, and only if
@@ -99,6 +107,8 @@ public final class MultiPlayer implements HTTPRequestListener {
     
     public void setDataSource(Context context, long id) {
     	mGeneration++;
+    	mStreamPath = mOpened = null; // (if this fails, what was opened before is nothing to try again)
+    	mLength = mGoOnAt = 0;
     	setDataSource(context, null, id, true, false, null);
     }
     
@@ -109,6 +119,7 @@ public final class MultiPlayer implements HTTPRequestListener {
     	mOpened = null;
     	mFallbackTried = false;
     	mNoShift = false;
+    	mLength = mGoOnAt = 0;
     	if (android.net.Uri.parse(path).getEncodedUserInfo() != null) {
     		// the player of the system does not know what to do with a user name and a password
     		useFFmpegPlayer = true;
@@ -272,6 +283,26 @@ public final class MultiPlayer implements HTTPRequestListener {
         mAwaitingStart = false;
         mStarted = true;
         mMediaPlayer.start();
+        if (mSeenWhen == 0) {
+            mSeenWhen = SystemClock.elapsedRealtime();
+        }
+    }
+
+    private void saw(long at) {
+        mSeenAt = at;
+        mSeenWhen = mStarted ? SystemClock.elapsedRealtime() : 0;
+    }
+
+    /**
+     * Where the file was when its player failed, for the other player to go on there. (That player is not
+     * asked: one that has died would only report the next error.)
+     */
+    private long failedAt() {
+        if (!mIsInitialized || !mStarted || mLength <= 0) {
+            return 0;
+        }
+        long at = mSeenAt + (mSeenWhen > 0 ? SystemClock.elapsedRealtime() - mSeenWhen : 0);
+        return at < 1000 ? 0 : Math.min(at, mLength - 500);
     }
 
     public void stop() {
@@ -288,6 +319,13 @@ public final class MultiPlayer implements HTTPRequestListener {
         mReleased = true;
         mMainHandler.removeCallbacksAndMessages(null);
         releasePlayers();
+    }
+
+    /** After the player of the system has died it takes a new one. */
+    private void renewPlayers() {
+        releasePlayers();
+        mNativeMediaPlayer = new NativePlayer();
+        mMediaPlayer = mNativeMediaPlayer;
     }
 
     private void releasePlayers() {
@@ -317,6 +355,7 @@ public final class MultiPlayer implements HTTPRequestListener {
         
     public void pause() {
         mStarted = false;
+        mSeenWhen = 0;
         mMediaPlayer.pause();
     }
     
@@ -332,6 +371,14 @@ public final class MultiPlayer implements HTTPRequestListener {
 	        mIsInitialized = true;
 	        mStarted = false;
 	        mAwaitingStart = true;
+	        mLength = Math.max(0, mp.getDuration());
+	        if (mGoOnAt > 0 && mGoOnAt < mLength) {
+	        	Log.i(TAG, "The file goes on at " + mGoOnAt / 1000 + " s");
+	        	seek(mGoOnAt);
+	        } else {
+	        	saw(0);
+	        }
+	        mGoOnAt = 0;
 	        mHandler.sendEmptyMessage(MediaPlaybackService.PREPARED);
 		}
     };
@@ -361,9 +408,7 @@ public final class MultiPlayer implements HTTPRequestListener {
         		// is not opened again before somebody presses play.
         		Log.i(TAG, "The idle player is gone (" + what + "," + extra + ")");
         		if (what == MediaPlayer.MEDIA_ERROR_SERVER_DIED) {
-        			releasePlayers();
-        			mNativeMediaPlayer = new NativePlayer();
-        			mMediaPlayer = mNativeMediaPlayer;
+        			renewPlayers();
         		}
         		mIsInitialized = false;
         		mHandler.sendEmptyMessage(MediaPlaybackService.PLAYER_GONE);
@@ -379,12 +424,20 @@ public final class MultiPlayer implements HTTPRequestListener {
         	}
 
         	// Retry a failed network stream once with the other player
-        	// (also a file: a recording in a format the system player does not know)
+        	// (also a file: a recording in a format the system player does not know; and when the
+        	// player of the system dies, what only that one can open)
+        	final boolean died = what == MediaPlayer.MEDIA_ERROR_SERVER_DIED && !wasFFmpeg;
         	if (!mFallbackTried && mStreamPath != null &&
         			(mStreamPath.startsWith(HTTP.getProtocolName()) || mStreamPath.startsWith(HTTPS.getProtocolName())
         					|| mStreamPath.startsWith(RTSP.getProtocolName())
-        					|| mStreamPath.startsWith(File.getProtocolName() + "://"))) {
+        					|| mStreamPath.startsWith(File.getProtocolName() + "://")
+        					|| died && mStreamPath.startsWith("content://"))) {
+        		final long at = failedAt();
+        		if (died) {
+        			renewPlayers();
+        		}
         		mFallbackTried = true;
+        		mGoOnAt = at;
         		final String path = mStreamPath;
         		debugToast("Retrying with " + (wasFFmpeg ? "system" : "FFmpeg") + " player");
         		runIfCurrent(mGeneration, new Runnable() {
@@ -397,9 +450,7 @@ public final class MultiPlayer implements HTTPRequestListener {
         	
             switch (what) {
             	case MediaPlayer.MEDIA_ERROR_SERVER_DIED:
-            		releasePlayers();
-            		mNativeMediaPlayer = new NativePlayer();
-            		mMediaPlayer = mNativeMediaPlayer;
+            		renewPlayers();
             		
                     sendErrorMessage(MediaPlaybackService.SERVER_DIED);
             		return true;
@@ -439,11 +490,16 @@ public final class MultiPlayer implements HTTPRequestListener {
     }
 
     public long position() {
-        return mMediaPlayer.getCurrentPosition();
+        long at = mMediaPlayer.getCurrentPosition();
+        if (at > 0) {
+            saw(at);
+        }
+        return at;
     }
 
     public long seek(long msec) {
         mMediaPlayer.seekTo((int) msec);
+        saw(msec);
         return msec;
     }
 

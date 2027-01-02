@@ -38,6 +38,7 @@
     <string name="cancel_label">Cancel</string>
     <string name="store_playlist_entries">Store individual playlist entries</string>
     <string name="url_not_opened_message">The url could not be opened.</string>
+    <string name="no_internet_message">There is no internet connection.</string>
     <string name="rate_application">Would you like to rate this application in the Android market? Feedback is appreciated.</string>
 	<string name="rate_pos">"Yes, take me to the market"</string>
 	<string name="rate_neg">"No, and don\'t ask again"</string>

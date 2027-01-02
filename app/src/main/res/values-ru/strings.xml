@@ -35,6 +35,7 @@
     <string name="cancel_label">Отменить</string>
     <string name="opening_url_message">Открываю URL&#8230;</string>
     <string name="url_not_opened_message">Не могу открыть этот URL.</string>
+    <string name="no_internet_message">Нет подключения к интернету.</string>
   	<string name="rate_application">Хотите повлиять на рейтинг программы на Маркете? Ваш отзыв важен.</string>
 	<string name="rate_pos">"Да, переведите меня на Маркет"</string>
 	<string name="rate_neg">"Нет, и не спрашивать больше"</string>

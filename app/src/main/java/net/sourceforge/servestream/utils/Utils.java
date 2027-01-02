@@ -240,6 +240,26 @@ public class Utils {
 		}
     }
     
+    /** Whether the phone has a network connection now. */
+    @SuppressWarnings("deprecation")
+    public static boolean isOnline(Context context) {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo info = cm == null ? null : cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** What to say when this could not be opened: without the internet there is nothing wrong with its address. */
+    public static int notOpenedMessage(Context context, net.sourceforge.servestream.bean.UriBean uri) {
+        boolean file = uri != null && ("file".equals(uri.getProtocol()) || "content".equals(uri.getProtocol()));
+        return file || isOnline(context) ? net.sourceforge.servestream.R.string.url_not_opened_message
+                : net.sourceforge.servestream.R.string.no_internet_message;
+    }
+
     public static int getThemedIcon(Context context, int resid) {
     	TypedValue typedvalueattr = new TypedValue();
     	context.getTheme().resolveAttribute(resid, typedvalueattr, true);

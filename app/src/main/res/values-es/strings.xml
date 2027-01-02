@@ -35,6 +35,7 @@
     <string name="cancel_label">Cancelar</string>
     <string name="opening_url_message">Abriendo URL&#8230;</string>
     <string name="url_not_opened_message">El URL no pudo abrir.</string>
+    <string name="no_internet_message">No hay conexión a Internet.</string>
     <string name="rate_application">¿Quiere valorar esta aplicación en el mercado Android? Su opinión es bienvenida.</string>
 	<string name="rate_pos">"Sí, abrir el mercado"</string>
 	<string name="rate_neg">"No, y no preguntar de nuevo"</string>

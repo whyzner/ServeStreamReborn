@@ -435,7 +435,9 @@ public class TimeShiftTest {
             for (String look : LOOKS) {
                 theme(look);
                 Activity player = show(MediaPlayerActivity.class);
-                useBar(look, player, R.id.seek_bar, R.id.position_text, R.id.duration_text, "shift_" + look);
+                // (Metro has a place for LIVE alone, next to the name)
+                useBar(look, player, R.id.seek_bar, R.id.position_text, look.startsWith("metro") ? R.id.metro_np_live : R.id.duration_text,
+                        "shift_" + look);
                 player.finish();
                 SystemClock.sleep(800);
             }
@@ -513,8 +515,8 @@ public class TimeShiftTest {
         final android.widget.SeekBar bar = screen.findViewById(barId);
         final TextView right = screen.findViewById(rightId);
         final int accent = colour(screen, androidx.appcompat.R.attr.colorPrimary);
-        // (on the page the thumb is grey for everything that plays)
-        final int thumb = barId == R.id.metro_np_seek ? colour(bar.getContext(), com.google.android.material.R.attr.colorOnSurfaceVariant) : accent;
+        // (the thumb of Metro is grey for everything that plays)
+        final int thumb = colour(bar.getContext(), com.google.android.material.R.attr.colorOnSurfaceVariant);
         open(station.address("/file.mp3"));
         try {
             await(look + ": the bar of a file", 15000, new Check() {
@@ -563,8 +565,8 @@ public class TimeShiftTest {
                     lookAtFile(on + ", now playing", main, R.id.metro_np_seek, R.id.metro_np_remaining, "-0:0\\d|-0:10");
                     play("/live.aac");
                     Activity player = show(MediaPlayerActivity.class);
-                    lookAtBar(on + ", player", player, R.id.seek_bar, R.id.position_text, R.id.duration_text, shot);
-                    lookAtFile(on + ", player", player, R.id.seek_bar, R.id.duration_text, "0:10|0:09");
+                    lookAtBar(on + ", player", player, R.id.seek_bar, R.id.position_text, R.id.metro_np_live, shot);
+                    lookAtFile(on + ", player", player, R.id.seek_bar, R.id.duration_text, "-0:0\\d|-0:10");
                     player.finish();
                     main.finish();
                     SystemClock.sleep(800);
@@ -683,6 +685,60 @@ public class TimeShiftTest {
             }
         });
         assertTrue("live again", service.shiftBehind() < 3000);
+    }
+
+    /** When the card of the player was put up at last; 0: it is not there. */
+    private long cardSince() {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        for (StatusBarNotification n : nm.getActiveNotifications()) {
+            if (n.getId() == MediaPlaybackService.PLAYBACKSERVICE_STATUS) return n.getPostTime();
+        }
+        return 0;
+    }
+
+    /**
+     * The card is swiped away, which Android 13 and later allow with everything that runs (a vivo phone, 2027-01-02):
+     * while it plays it comes back. A broadcast that is paused and still received is let go.
+     */
+    @Test
+    public void cardThatIsSwipedAway() throws Exception {
+        Assume.assumeTrue("cannot read the cards", android.os.Build.VERSION.SDK_INT >= 23);
+        play("/live.aac");
+        awaitLimit(3000);
+        final long since = cardSince();
+        assertTrue("no card", since > 0);
+        card().deleteIntent.send(); // what Android does then
+        await("the card comes back", 5000, new Check() {
+            public boolean ok() {
+                return cardSince() > since;
+            }
+        });
+        assertTrue("does not play on", service.isPlaying());
+        String line = foreground();
+        assertTrue(line, line.contains("isForeground=true"));
+
+        press(false);
+        SystemClock.sleep(2500);
+        assertNotNull("no card while it is received", card());
+        card().deleteIntent.send();
+        await("the card goes", 5000, new Check() {
+            public boolean ok() {
+                return card() == null;
+            }
+        });
+        await("nobody listens", 5000, new Check() {
+            public boolean ok() {
+                return station.listeners.get() == 0;
+            }
+        });
+        SystemClock.sleep(1500);
+        assertTrue("the card of what is paused came back", card() == null);
+        press(true);
+        await("plays again", 20000, new Check() {
+            public boolean ok() throws Exception {
+                return service.isPlaying() && service.position() > 500 && card() != null;
+            }
+        });
     }
 
     /** All that may be kept is there: the station is let go, and it goes on where it was all the same. */
