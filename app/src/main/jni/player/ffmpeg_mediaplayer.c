@@ -829,6 +829,8 @@ static int player_prepare_state(State *state, int from_thread)
 		return FAILURE;
 	}
 
+	// (before anybody is told: the first thing that is asked then is the length)
+	state->preparing = 0;
 	state->notify_callback(state->clazz, MEDIA_PREPARED, 0, 0, from_thread);
 
 	return SUCCESS;

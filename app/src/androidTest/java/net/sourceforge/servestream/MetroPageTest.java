@@ -355,7 +355,9 @@ public class MetroPageTest extends PhoneStage {
                     if (player) {
                         // a window that is high has the big title, any other one a title in the bar
                         View title = main.findViewById(R.id.metro_header);
-                        assertEquals(is + ": the title", !turned && height * 160 / density >= 660, title.isShown());
+                        // (an old Android does not make its screen wider than twice what it is: then it is no window on its side)
+                        boolean upright = main.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
+                        assertEquals(is + ": the title", upright && height * 160 / density >= 660, title.isShown());
                     }
                     if (page(main).getHeight() >= 165 * density / 160) assertFalse(is + ": six in a row", page(main).getPlan().oneRow);
                     assertEquals(is, main.getString(dark ? R.string.pause : R.string.play), String.valueOf(part(main, R.id.metro_np_play).getContentDescription()));
@@ -738,6 +740,7 @@ public class MetroPageTest extends PhoneStage {
         check("swiped to the last one", player, true, false, false, R.id.record_button);
         swipe(player, false);
         await("back", player, SEOUL);
+        SystemClock.sleep(1000); // (until the window that says "opening" is gone)
         // beside the picture a swipe to the right leads back to the list
         Rect at = place(part(player, R.id.metro_np_title));
         shell("input swipe " + (at.left + at.width() / 4) + " " + at.centerY() + " " + (at.left + at.width() * 9 / 10) + " " + at.centerY() + " 150");

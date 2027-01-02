@@ -9,7 +9,9 @@ import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ListView;
@@ -68,6 +70,12 @@ public class QwertyPhoneTest extends PhoneStage {
         KeyboardFocus.sForTest = true;
         // (a phone with keys does not show others on its screen; some emulators are set to do so)
         shell("settings put secure show_ime_with_hard_keyboard 0");
+        // (the pictures are for somebody who reads Korean; and that is the longest text on some buttons)
+        language("ko-KR");
+        // (what the checks before this one have opened)
+        StreamDatabase db = new StreamDatabase(ctx);
+        for (UriBean u : db.getUris()) if (u.getNickname().startsWith("http")) db.deleteUri(u);
+        db.close();
         save(FM4U, "/live6.mp3", logo("FM4U", 600, 600, 0xFF2A4B9B));
         save("KBS Cool FM 89.1", "/live7.mp3", logo("Cool FM", 600, 600, 0xFF2BA0A8));
         save("SBS 파워FM", "/live8.mp3", logo("파워FM", 600, 600, 0xFF1F6FD0));
@@ -77,8 +85,17 @@ public class QwertyPhoneTest extends PhoneStage {
     }
 
     @After
-    public void noKeyboard() {
+    public void noKeyboard() throws Exception {
         KeyboardFocus.sForTest = false;
+        language(null);
+    }
+
+    /** The language of the app alone, as it can be set from Android 13 on; null: that of the phone. */
+    private void language(String tag) throws Exception {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            shell("cmd locale set-app-locales " + ctx.getPackageName() + " --user 0" + (tag == null ? "" : " --locales " + tag));
+            SystemClock.sleep(500);
+        }
     }
 
     private Activity show(Class<?> screen) {
@@ -397,6 +414,12 @@ public class QwertyPhoneTest extends PhoneStage {
             shot("qwerty_failed_" + what.replaceAll("[^A-Za-z0-9]+", "_"), 1);
             throw new AssertionError(e.getMessage() + "; plays " + service.getMediaUri() + went());
         }
+        // (until the window that says "opening" is gone: on its way out it hears no key)
+        await(what + ", and its window is gone", 5000, new Check() {
+            public boolean ok() {
+                return front() == null || front().hasWindowFocus();
+            }
+        });
     }
 
     private void playing(String what, final boolean plays) throws Exception {
@@ -473,8 +496,21 @@ public class QwertyPhoneTest extends PhoneStage {
         return v == null ? "nobody" : v.getClass().getSimpleName() + (v.getId() == View.NO_ID ? "" : " " + v.getResources().getResourceEntryName(v.getId()));
     }
 
-    private static void touched() {
-        InstrumentationRegistry.getInstrumentation().setInTouchMode(true);
+    /** A finger on the screen, and off it again without having pressed anything: one does not use the keys any more. */
+    private void touched() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true); // (for what is opened after this)
+        Activity at = front();
+        if (at != null) {
+            // (up to Android 12 the line above says nothing to the window that is there)
+            float dp = at.getResources().getDisplayMetrics().density;
+            long now = SystemClock.uptimeMillis();
+            for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL}) {
+                MotionEvent finger = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, at.getWindow().getDecorView().getWidth() / 2f, 56 * dp, 0);
+                finger.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                ui.injectInputEvent(finger, true);
+                finger.recycle();
+            }
+        }
         SystemClock.sleep(300);
     }
 
@@ -505,6 +541,7 @@ public class QwertyPhoneTest extends PhoneStage {
         follow(main);
 
         // the first key after the screen was touched counts
+        touched();
         key(KeyEvent.KEYCODE_SPACE);
         playing(look + ": the space bar pauses", false);
         key(KeyEvent.KEYCODE_SPACE);
@@ -620,6 +657,7 @@ public class QwertyPhoneTest extends PhoneStage {
             }
         });
 
+        SystemClock.sleep(3500); // (until "recording saved" has gone)
         key(KeyEvent.KEYCODE_H);
         window(look + ": H says what the keys do", player, true);
         shot("qwerty_keys_" + look + "_help", density);

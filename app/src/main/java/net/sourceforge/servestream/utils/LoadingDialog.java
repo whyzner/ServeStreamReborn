@@ -122,10 +122,12 @@ public class LoadingDialog extends DialogFragment implements DialogInterface.OnC
 	    loadingDialog.setCancelable(true);
 	    loadingDialog.setOnCancelListener(this);
 	    // the keys go on working meanwhile: one may be on the way to the station after the next
+	    // (the window is still there for a moment when this is no longer part of the screen)
+	    final Activity screen = getActivity();
 	    loadingDialog.setOnKeyListener(new DialogInterface.OnKeyListener() {
 	    	@Override
 	    	public boolean onKey(DialogInterface dialog, int key, KeyEvent event) {
-	    		return getActivity() instanceof Keys.Screen && ((Keys.Screen) getActivity()).onShortcut(event);
+	    		return screen instanceof Keys.Screen && !screen.isFinishing() && ((Keys.Screen) screen).onShortcut(event);
 	    	}
 	    });
         return loadingDialog;

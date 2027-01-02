@@ -103,6 +103,8 @@ trap '[ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null' EXIT
 
 run_checks() {
   GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
+  # (else Android explains over the app how to leave the full screen, sooner or later)
+  $T adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
   # one retry: the emulator's package manager is sometimes still busy right after boot
   # (Android 7.0 compiles the whole app while it installs it: that takes minutes in an emulator)
   if timeout 240 adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; timeout 240 adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
@@ -118,7 +120,12 @@ run_checks() {
 
   $T adb shell am start -W -a android.intent.action.VIEW -d "$STREAM" -t audio/mpeg -n "$MAIN" >/dev/null 2>&1
   state=""; for i in $(seq 1 30); do state=$(session_state); [ "$state" = 3 ] && break; sleep 2; done
-  if [ "$state" = 3 ]; then pass "plays a live stream"; else fail "plays a live stream" "(media session state ${state:-none})"; fi
+  if [ "$state" = 3 ]; then pass "plays a live stream"; else
+    fail "plays a live stream" "(media session state ${state:-none})"
+    # is it the station, the network of the emulator or the app?
+    $T adb logcat -d -v brief | grep -E "System.err|MultiPlayer|MediaPlaybackService|FFmpegMediaPlayer" | grep -v "[[:space:]]at android\.\|[[:space:]]at java\." | cut -c1-220 | tail -30
+    $T adb shell ping -c 1 -W 5 "$(echo "$STREAM" | sed -E 's|^[a-z]+://([^/:]+).*|\1|')" 2>&1 | head -3
+  fi
   ss_check "plays a live stream"
   sleep 5
   shot compat_api${SDK}_player

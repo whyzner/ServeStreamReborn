@@ -30,6 +30,7 @@
 - 이 폰들의 키에서 오는 것: 숫자와 기호는 글자 키에 Alt(Titan 2는 W=1, C=8, Q=0)라서 `KeyEvent.getUnicodeChar()`로 읽음. 터치패드처럼 쓰는 자판(Titan, P26)은 화면을 끄는 것으로 오고, Q25의 트랙패드는 방향키나 마우스로 옴
 - **Enter의 두 쪽(누름과 뗌)이 거꾸로 올 수 있음**: 글자 칸에서는 키를 자판 앱이 먼저 듣는데, Android 16의 Gboard는 누름을 잠깐 잡아 두었다가 다른 길로 보내서 뗌이 먼저 도착함(에뮬레이터에서 7번에 한 번쯤). 그래서 `Keys.onUpFirst()`가 먼저 온 뗌을 Enter로 치고, 늦게 온 누름은 0.5초 동안 버림. 명령(Go)으로 바꿔 보내는 자판 앱은 `UrlListFragment.mEnter`가 받음
 - 화면 자판(IME)은 찾기 칸에 초점이 있는 동안만 낌. 첫 글자는 IME를 거치지 않고 직접 적음: 한글 상태의 IME라면 "rㅏㄷ"처럼 되지만 `StationFinder`가 키로 바꿔 비교하므로 찾아짐
+- 검사에서 `Instrumentation.setInTouchMode()`는 Android 12까지 이미 떠 있는 창에는 아무 말도 하지 않음. 그래서 `QwertyPhoneTest.touched()`는 진짜 손가락처럼 화면을 건드렸다가 취소함. 안 그러면 메뉴를 닫은 다음 목록의 선택이 사라지는, 실제로는 없는 오류가 나옴
 - 검사: `only=QwertyPhoneTest`와 `hw_keyboard=true`(에뮬레이터에 키보드를 달고 화면 자판을 숨김). 없으면 에뮬레이터의 화면 자판이 올라와 목록을 가림. Android 14까지의 에뮬레이터는 카메라 구멍이 있으면 정사각형 화면에서 시스템이 오류를 내므로 1점 크게 함(`PhoneStage.screen`)
 
 ## 2027-01-02 Claude: 메트로 전체 화면 재생기, 실제 폰 네 대에서 나온 것 (브랜치 `metro/player-20270102`)

@@ -5,7 +5,7 @@
 
 최신 버전 받기: https://github.com/whyzner/ServeStreamReborn/releases/latest
 
-## 2.26.5 (2027-01-03)
+## 2.26.6 (2027-01-03)
 키보드(쿼티)가 달린 스마트폰을 지원함(사용자 2027-01-02, 모든 테마 공통). 그리고 실제 폰 네 대(vivo X300 Ultra, 갤럭시 폴드8, 갤럭시 탭S10 FE, 갤럭시 XCover5)에서 2.26.0을 써 본 화면 캡처와 버그리포트를 보고 고침(사용자 2027-01-02). 메트로의 전체 화면 재생기를 now playing 화면과 같은 배치로 바꿈(사용자 결정)
 
 ### 키보드 폰 (Unihertz Titan, Titan 2, Titan Pocket, Titan Slim, Zinwa Q25, P26, Minimal Phone MP01)
@@ -47,6 +47,7 @@
 - `MetroNowPlayingPlan`: 파일의 버튼, 넓은 창의 이름, 세로에서 이름을 두 줄로 쓰는 기준(한 줄보다 1.2배는 커질 때만), 붙임표 뒤에서 줄을 나누지 않기("Korean-American / Radio")
 - `MultiPlayer`: 파일이 어디까지 나왔는지 적어 두었다가, 재생기가 죽으면 다른 재생기를 그 자리에서 시작함
 - `MediaPlaybackService`: 알림의 `deleteIntent`
+- `ffmpeg_mediaplayer.c`: 준비가 끝났다고 알리기 전에 준비 중 표시를 지움. 알림을 받자마자 길이를 물으면 0이 나와서, 재생기가 죽은 다음 파일이 처음부터 나올 수 있었음(에뮬레이터의 Android 5, 12, 13에서 그랬음)
 - `ffmpeg_mediaplayer.c`: 파일을 `pipe:` 대신 `/proc/self/fd/`로 엶(파이프에는 길이도 되돌아갈 길도 없음)
 - `MediaPlayerActivity`: 폰을 돌릴 때마다 재생 화면의 옛 쪽이 안 보이는 채로 하나씩 쌓이던 것을 지움(모든 테마). 셔플과 반복을 다른 곳(자동차)에서 바꿔도 버튼이 따라감
 - 키보드: 새 묶음 `keyboard/`. 키와 하는 일의 표(`Shortcuts`), 방송국 찾기(`StationFinder`: 그대로, 두벌식 자판의 키로, 초성으로), 화면이 부품보다 먼저 키를 듣는 바탕(`Keys`), 테두리와 첫 키(`KeyboardFocus`), 안내 창(`KeyboardHelp`). 키보드나 방향키가 없는 기기에서는 켜지지 않음
