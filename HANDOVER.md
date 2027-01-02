@@ -10,6 +10,9 @@
 - 이 화면의 색은 `ThemeOverlay.ServeStream.MetroDark.NowPlaying`과 `MetroLight.NowPlaying`(속성 `metroNowPlayingTheme`). 버튼에 파란색을 쓰지 않는 것은 사용자의 최우선 요구라 `MetroPageTest`가 화면의 점을 세어 검사함. 파란색은 막대와 LIVE, 빨간색은 녹음에만
 - 녹음과 방송국 버튼은 화면이 직접 가지고 `PlayerExtras`의 두 번째 생성자에 넘김(줄을 끼워 넣지 않음). LIVE는 `ShiftBar`의 네 번째 인자 `ownPlace`로 제자리를 가짐. 둘 다 재생 화면은 전과 같은 길을 씀
 - 검사: `only=MetroPageTest|metroPage` (시안의 10개 크기는 `MetroPageTest#design…`, 작은 창은 `RecorderTest#metroPageOnEveryScreen…`). GitHub 에뮬레이터는 이 작업에 한해 사용자가 허용함(2027-01-02 "이번엔 써보자")
+- 막대의 `android:maxHeight`(48dp)를 지우지 말 것: Android 5는 손잡이를 이 높이의 가운데에, 선을 보기의 가운데에 그려서, 없으면 손잡이가 선보다 위로 올라감
+- 창이 넓을수록 둥근 버튼의 최소 크기가 커짐(`upright()`의 `fair`, 38~52dp). 표지가 커지면 버튼이 작아지는 관계라 하나를 바꾸면 `MetroNowPlayingPlanUnitTest#design`의 숫자가 달라짐(일부러 적어 둔 것이니 보고 고칠 것)
+- 검사에서: Android 8까지는 `wm size`로 바꾼 화면의 사진이 줄어들고 검은 테두리가 생겨 점을 셀 수 없음(자리와 크기만 봄). 글이 막 바뀐 순간에는 `getLayout()`이 null이므로 `look()`으로 기다린 다음 볼 것
 
 ## 2026-12-27 Claude: 타임시프트 (브랜치 `feature/timeshift-20261227`)
 - 내용은 CHANGELOG 2.20.9 (정식판, 2026-12-27. 사용자가 19:19에 "바로 정식으로 내자"고 해서 시험판 없이 냄. 실제 폰에서는 아직). 처음에는 꺼진 기능이고, 켰을 때만 http·https 방송이 새 재생기(`media/TimeShiftPlayer`)를 거침. 꺼져 있으면 재생은 전과 같음
