@@ -695,6 +695,14 @@ public class UrlListFragment extends ListFragment implements
 			keepPos = list.getFirstVisiblePosition();
 			keepTop = list.getChildAt(0).getTop() - list.getPaddingTop();
 		}
+		// who moves with the keys stays on the same station (what is set below is also the row that Enter plays)
+		long station = -1;
+		int at = list == null || list.isInTouchMode() ? -1 : list.getSelectedItemPosition();
+		if (mScrollPos < 0 && at >= 0 && at < mAdapter.getCount() && list.getSelectedView() != null) {
+			station = mAdapter.getItem(at).getId();
+			keepPos = at;
+			keepTop = list.getSelectedView().getTop() - list.getPaddingTop();
+		}
 
 		// Set the new data in the adapter (Metro: only what the tab / search shows).
 		mAll = new ArrayList<UriBean>(data);
@@ -703,6 +711,7 @@ public class UrlListFragment extends ListFragment implements
         mAdapter.clear();
 		for (int i = 0; i < data.size(); i++) {
 			mAdapter.add(data.get(i));
+			if (station != -1 && data.get(i).getId() == station) keepPos = i;
 		}
 		mAdapter.notifyDataSetChanged();
 		updateListState();
@@ -888,7 +897,9 @@ public class UrlListFragment extends ListFragment implements
 		} else {
 			mFindBar.setVisibility(on ? View.VISIBLE : View.GONE);
 			mFindBack.setEnabled(on);
-			showWhatPlays(!on); // (it gives its place to what was found)
+			// (they give their place to what was found)
+			showWhatPlays(!on);
+			mFab.setVisibility(on ? View.GONE : View.VISIBLE);
 			if (!on) {
 				mFindText.setText("");
 				((android.view.inputmethod.InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE))
@@ -944,6 +955,13 @@ public class UrlListFragment extends ListFragment implements
 	}
 
 	private final Keys mKeys = new Keys() {
+		@Override
+		protected boolean onUpFirst(KeyEvent event) {
+			if (!isEnter(event.getKeyCode()) || !isFinding() || getActivity().getCurrentFocus() != findBox()) return false;
+			playFound();
+			return true;
+		}
+
 		@Override
 		protected boolean onDown(KeyEvent event) {
 			if (mActionMode != null) {

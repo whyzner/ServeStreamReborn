@@ -104,7 +104,8 @@ trap '[ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null' EXIT
 run_checks() {
   GRANT=""; [ "$SDK" -ge 23 ] && GRANT="-g"
   # one retry: the emulator's package manager is sometimes still busy right after boot
-  if $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; $T adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
+  # (Android 7.0 compiles the whole app while it installs it: that takes minutes in an emulator)
+  if timeout 240 adb install -r $GRANT "$APK" >/tmp/install.log 2>&1 || { sleep 15; timeout 240 adb install -r $GRANT "$APK" >/tmp/install.log 2>&1; }; then pass "install"; else fail "install" "$(tail -1 /tmp/install.log)"; fi
   [ "$SDK" -ge 33 ] && $T adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
   ss_check "install"
   $T adb logcat -c
@@ -161,7 +162,7 @@ device_tests() {
   local tapk lines l
   tapk=$(find testapk -name '*.apk' 2>/dev/null | head -1)
   if [ -z "$tapk" ]; then RESULTS="$RESULTS\nINFO  API $SDK device tests not run (no test APK)"; return; fi
-  if ! { $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1 || { sleep 10; $T adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1; }; }; then
+  if ! { timeout 240 adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1 || { sleep 10; timeout 240 adb install -r -t $GRANT "$tapk" >/tmp/install-test.log 2>&1; }; }; then
     fail "device tests: install the test APK" "$(tail -1 /tmp/install-test.log)"; return
   fi
   # COMPAT_ONLY (a pattern): these tests of the classes it names instead of DevicesTest

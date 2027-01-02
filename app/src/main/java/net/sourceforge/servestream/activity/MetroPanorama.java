@@ -129,6 +129,17 @@ class MetroPanorama {
             mSearching = saved.getBoolean(STATE_SEARCH, false);
         }
         mActivity.findViewById(R.id.metro_pivot_scroll).setFocusable(false); // (the names in it are)
+        ((View) mActivity.findViewById(R.id.metro_appbar).getParent()).addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View page, int l, int top, int r, int bottom, int ol, int oldTop, int or, int oldBottom) {
+                if (bottom - top != oldBottom - oldTop) {
+                    page.post(new Runnable() {
+                        public void run() {
+                            makeRoom();
+                        }
+                    });
+                }
+            }
+        });
         buildTitles();
         setUpSearch();
         show(mSection, 0);
@@ -395,11 +406,24 @@ class MetroPanorama {
 
     // ---- round-icon app bar ----
 
+    /**
+     * What is above the edge of the page and below it. While one searches with a keyboard on the screen, a low window
+     * (a square phone, or any that is held sideways) has no room left for what is found: then the tabs of the list and
+     * the round buttons give it theirs.
+     */
+    private void makeRoom() {
+        View bar = mActivity.findViewById(R.id.metro_appbar), tabs = mActivity.findViewById(R.id.metro_tabs);
+        int height = ((View) bar.getParent()).getHeight();
+        boolean low = mSearching && height > 0 && height < 300 * mActivity.getResources().getDisplayMetrics().density;
+        // (settings needs no bar: everything, about included, is in the list itself)
+        bar.setVisibility(mSection == SETTINGS || low ? View.GONE : View.VISIBLE);
+        if (tabs != null) tabs.setVisibility(low ? View.GONE : View.VISIBLE);
+    }
+
     private void buildAppBar() {
         LinearLayout bar = mActivity.findViewById(R.id.metro_appbar);
         bar.removeAllViews();
-        // settings needs no bar: everything (about included) is in the list itself
-        bar.setVisibility(mSection == SETTINGS ? View.GONE : View.VISIBLE);
+        makeRoom();
         if (mSection == SETTINGS) return;
         boolean listShown = mSection == STATIONS || (mWide && dual(mSection));
         if (listShown) {

@@ -174,6 +174,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "QwertyPhoneTest#keysInLightAndDark Keyboard: list, player and arrows in Light and Dark" \
          "QwertyPhoneTest#keysInClassic Keyboard: the same in Classic" \
          "QwertyPhoneTest#keysOnPaper Keyboard: the same in both e-ink themes" \
+         "QwertyPhoneTest#enterInTheWrongOrder Keyboard: Enter in the search box when the keyboard app sends its two halves in the wrong order" \
          "QwertyPhoneTest#keysMoveInTime Keyboard: ten seconds back and on, in a file and in a kept broadcast" \
          "QwertyPhoneTest#keysInMetro Keyboard: the same in Metro Dark and Metro Light, and from section to section" \
          "RecorderTest#lightPlayerOnEveryScreen Player (Light) on every kind of screen, upright" \

@@ -309,6 +309,42 @@ public class QwertyPhoneTest extends PhoneStage {
         }
     }
 
+    /** Some keyboard apps send on the two halves of an Enter by two ways, and the second half comes first (Gboard on Android 16). */
+    @Test
+    public void enterInTheWrongOrder() throws Exception {
+        for (final String look : new String[] {"light", "metro_dark"}) {
+            theme(look);
+            play("/live1.mp3");
+            touched();
+            final Activity main = show(MainActivity.class);
+            await(look + ": the list", 10000, new Check() {
+                public boolean ok() throws Exception {
+                    return names(main).contains(FM4U) && main.hasWindowFocus();
+                }
+            });
+            SystemClock.sleep(500);
+            follow(main);
+            type("rmrehd"); // (극동)
+            await(look + ": found", 3000, new Check() {
+                public boolean ok() throws Exception {
+                    return names(main).equals(Arrays.asList(PLAIN));
+                }
+            });
+            onMain(new Call() {
+                public void run() {
+                    long now = SystemClock.uptimeMillis();
+                    main.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, 0));
+                    main.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, 0));
+                }
+            });
+            plays(look + ": Enter whose second half came first", "/live5.mp3");
+            for (Activity a = front(); a != null; a = front()) {
+                a.finish();
+                SystemClock.sleep(500);
+            }
+        }
+    }
+
     private void keys(String... looks) throws Exception {
         float density = Integer.parseInt(phone("titan2")[2]) / 160f;
         screen(phone("titan2")[1], Integer.parseInt(phone("titan2")[2]), 1);
@@ -651,6 +687,18 @@ public class QwertyPhoneTest extends PhoneStage {
         assertTrue(look + ": no row is selected", first >= 0);
         key(KeyEvent.KEYCODE_DPAD_DOWN);
         assertEquals(look + ": the row below", first + 1, selected(main));
+        // (the list is read again whenever it comes back or a station has been played)
+        onMain(new Call() {
+            public void run() {
+                for (androidx.fragment.app.Fragment f : ((androidx.fragment.app.FragmentActivity) main).getSupportFragmentManager().getFragments()) {
+                    if (f instanceof net.sourceforge.servestream.fragment.UrlListFragment) {
+                        ((net.sourceforge.servestream.fragment.UrlListFragment) f).updateList();
+                    }
+                }
+            }
+        });
+        SystemClock.sleep(1500);
+        assertEquals(look + ": the same row after the list was read again", first + 1, selected(main));
         shot("qwerty_keys_" + look + "_row", density);
         key(KeyEvent.KEYCODE_MENU);
         window(look + ": the menu of the row", main, true);

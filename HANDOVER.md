@@ -28,6 +28,7 @@
   - `KeyboardFocus`: 모든 화면에 설치됨(`ServeStreamApp`). 키보드나 방향키가 있는 기기에서만 켜짐(`hasKeyboard()`, 검사에서는 `sForTest`). 지금 어디에 있는지 테두리를 그리고, 아무것도 선택되지 않았을 때 첫 키가 먹히지 않는 일을 막으려고 1점짜리 보기(`keyboard_rest`)가 초점을 가짐
   - 목록의 키는 `UrlListFragment.onKey()`. 찾는 동안에는 목록의 순서를 끌어서 바꿀 수 없어야 함(끌면 보이는 것만의 순서가 저장됨)
 - 이 폰들의 키에서 오는 것: 숫자와 기호는 글자 키에 Alt(Titan 2는 W=1, C=8, Q=0)라서 `KeyEvent.getUnicodeChar()`로 읽음. 터치패드처럼 쓰는 자판(Titan, P26)은 화면을 끄는 것으로 오고, Q25의 트랙패드는 방향키나 마우스로 옴
+- **Enter의 두 쪽(누름과 뗌)이 거꾸로 올 수 있음**: 글자 칸에서는 키를 자판 앱이 먼저 듣는데, Android 16의 Gboard는 누름을 잠깐 잡아 두었다가 다른 길로 보내서 뗌이 먼저 도착함(에뮬레이터에서 7번에 한 번쯤). 그래서 `Keys.onUpFirst()`가 먼저 온 뗌을 Enter로 치고, 늦게 온 누름은 0.5초 동안 버림. 명령(Go)으로 바꿔 보내는 자판 앱은 `UrlListFragment.mEnter`가 받음
 - 화면 자판(IME)은 찾기 칸에 초점이 있는 동안만 낌. 첫 글자는 IME를 거치지 않고 직접 적음: 한글 상태의 IME라면 "rㅏㄷ"처럼 되지만 `StationFinder`가 키로 바꿔 비교하므로 찾아짐
 - 검사: `only=QwertyPhoneTest`와 `hw_keyboard=true`(에뮬레이터에 키보드를 달고 화면 자판을 숨김). 없으면 에뮬레이터의 화면 자판이 올라와 목록을 가림. Android 14까지의 에뮬레이터는 카메라 구멍이 있으면 정사각형 화면에서 시스템이 오류를 내므로 1점 크게 함(`PhoneStage.screen`)
 

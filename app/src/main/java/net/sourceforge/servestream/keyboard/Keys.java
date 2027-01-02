@@ -16,6 +16,7 @@
 
 package net.sourceforge.servestream.keyboard;
 
+import android.os.SystemClock;
 import android.util.SparseBooleanArray;
 import android.view.KeyEvent;
 
@@ -31,11 +32,19 @@ public abstract class Keys {
     }
 
     private final SparseBooleanArray mTaken = new SparseBooleanArray();
+    private final SparseBooleanArray mDown = new SparseBooleanArray();
+    private int mLate;
+    private long mLateUntil;
 
     /** @return whether the key has been taken */
     public final boolean onKey(KeyEvent event) {
         int key = event.getKeyCode();
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (key == mLate && SystemClock.uptimeMillis() < mLateUntil) {
+                mLate = 0;
+                return true; // (it has done its work already)
+            }
+            mDown.put(key, true);
             boolean taken = onDown(event);
             if (taken) {
                 mTaken.put(key, true);
@@ -46,9 +55,26 @@ public abstract class Keys {
         }
         boolean taken = mTaken.get(key);
         if (event.getAction() == KeyEvent.ACTION_UP) {
+            boolean first = !mDown.get(key) && !event.isCanceled();
             mTaken.delete(key);
+            mDown.delete(key);
+            if (first && onUpFirst(event)) {
+                mLate = key;
+                mLateUntil = SystemClock.uptimeMillis() + 500;
+                return true;
+            }
         }
         return taken;
+    }
+
+    /**
+     * A key has come up that did not go down here. What goes down in a text field is heard by the keyboard app first;
+     * some (Gboard on Android 16) keep an Enter for a moment and send it on by another way, so that it comes after this.
+     *
+     * @return whether that was all there is to do; when it goes down after all, nobody hears of it
+     */
+    protected boolean onUpFirst(KeyEvent event) {
+        return false;
     }
 
     /** @return whether to take it; then it comes again and again as long as it is held */
