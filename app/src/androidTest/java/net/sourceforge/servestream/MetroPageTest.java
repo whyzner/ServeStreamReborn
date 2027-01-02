@@ -229,6 +229,7 @@ public class MetroPageTest {
 
     private void normal() throws Exception {
         ui.setRotation(UiAutomation.ROTATION_FREEZE_0);
+        resized = false;
         shell("wm size reset");
         shell("wm density reset");
         shell("settings put system font_scale 1.0");
@@ -396,7 +397,11 @@ public class MetroPageTest {
         return ((TextView) main.findViewById(id)).getText().toString().replace('\n', ' ');
     }
 
+    /** The screen has been given another size. Before Android 9 a picture of it is another size again, with black edges. */
+    private boolean resized;
+
     private void screen(String size, int density, float letters) throws Exception {
+        resized = true;
         shell("wm size " + size);
         shell("wm density " + density);
         shell("settings put system font_scale " + letters);
@@ -405,12 +410,15 @@ public class MetroPageTest {
 
     /**
      * What is on the screen, for the eye: one and a half dots for a dp, as a picture of a phone is looked at.
-     * Null before Android 9 where the screen has been given another size.
+     *
+     * @return the picture for the checks, or null where its dots are not those of the page
      */
     private Bitmap shot(String name, float density) throws Exception {
+        boolean old = android.os.Build.VERSION.SDK_INT < 28;
+        if (old) shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS"); // ("Pixel Launcher has stopped")
         SystemClock.sleep(600);
         Bitmap seen = ui.takeScreenshot();
-        if (seen == null && android.os.Build.VERSION.SDK_INT < 28) return null;
+        if (seen == null && old) return null;
         Bitmap screen = seen.copy(Bitmap.Config.ARGB_8888, false);
         float scale = Math.min(1, 1.5f / density);
         Bitmap small = Bitmap.createScaledBitmap(screen, Math.round(screen.getWidth() * scale), Math.round(screen.getHeight() * scale), true);
@@ -419,7 +427,7 @@ public class MetroPageTest {
         small.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
         shell("cp " + file.getAbsolutePath() + " /sdcard/Download/" + name + ".png");
-        return screen;
+        return old && resized ? null : screen;
     }
 
     // ---- what has to be right on every page
@@ -458,12 +466,44 @@ public class MetroPageTest {
         }
     }
 
-    /** @return what the page looks like, for the log */
-    private String check(final String on, final MainActivity main, final boolean live, final boolean stations, final boolean low) throws Exception {
+    /** Nothing of it has just been written anew and still waits for its place. */
+    private static boolean settled(View v) {
+        if (v.getVisibility() != View.VISIBLE) return true;
+        if (v.isLayoutRequested() || v instanceof TextView && ((TextView) v).getLayout() == null) return false;
+        for (int i = 0; v instanceof android.view.ViewGroup && i < ((android.view.ViewGroup) v).getChildCount(); i++) {
+            if (!settled(((android.view.ViewGroup) v).getChildAt(i))) return false;
+        }
+        return true;
+    }
+
+    /** Looks at the page while it stands still. */
+    private void look(String on, final MainActivity main, final Call call) throws Exception {
+        final boolean[] done = new boolean[1];
+        await(on + ": the page stands still", 5000, new Check() {
+            public boolean ok() throws Exception {
+                onMain(new Call() {
+                    public void run() throws Exception {
+                        if (!settled(page(main))) return;
+                        call.run();
+                        done[0] = true;
+                    }
+                });
+                return done[0];
+            }
+        });
+    }
+
+    /**
+     * @param also what else has to be there
+     * @return what the page looks like, for the log
+     */
+    private String check(final String on, final MainActivity main, final boolean live, final boolean stations, final boolean low, final int... also)
+            throws Exception {
         final String[] is = new String[1];
-        onMain(new Call() { // (elsewhere a text could just be written anew)
+        look(on, main, new Call() {
             public void run() {
                 is[0] = checkNow(on, main, live, stations, low);
+                for (int part : also) whole(is[0], main.findViewById(part), 0);
             }
         });
         return is[0];
@@ -689,9 +729,8 @@ public class MetroPageTest {
                     assertEquals(on + ": the row with the stations", !local, stations);
                     // (a playlist is no single station: there is nothing to switch to)
                     assertEquals(on + ": station buttons", !file && !queue, main.findViewById(R.id.prev_station_button).isShown());
-                    String is = check(on, main, !file, !file && !queue, low);
-                    if (stations) whole(is, main.findViewById(R.id.record_button), 0);
-                    if (file) whole(is, main.findViewById(R.id.metro_np_remaining), 0);
+                    String is = !file ? check(on, main, true, !queue, low, R.id.record_button) : local ? check(on, main, false, false, low, R.id.metro_np_remaining)
+                            : check(on, main, false, false, low, R.id.metro_np_remaining, R.id.record_button);
                     colours(is, main, screen, !file, !file && !queue, dark);
                     if (what.equals("korean")) corners(is, main, screen, 500, 800);
                     assertEquals(is, main.getString(queue || file ? R.string.shuffle_on_notif : R.string.shuffle_off_notif),
@@ -750,7 +789,7 @@ public class MetroPageTest {
             assertEquals(MediaPlaybackService.REPEAT_ALL, service.getRepeatMode());
             SystemClock.sleep(300);
             Bitmap on = shot("on_" + look, main.getResources().getDisplayMetrics().density);
-            for (int button : SIGNS) plain(look + ", switched on", main.findViewById(button), on, false);
+            colours(check(look + ", switched on", main, true, true, false), main, on, true, true, look.equals("metro_dark"));
             click(main, R.id.metro_np_repeat);
             assertEquals(MediaPlaybackService.REPEAT_CURRENT, service.getRepeatMode());
             click(main, R.id.metro_np_repeat);
@@ -808,62 +847,13 @@ public class MetroPageTest {
         final long start = service.getRecordingStart();
         int asked = station.asked.get();
         assertEquals("the player and the recording", 2, station.listeners.get());
-        String[] steps = {"on its side", "upright", "unfolded", "unfolded, on its side", "folded", "light"};
         try {
-            for (String step : steps) {
-                long heard = service.position();
-                long since = SystemClock.elapsedRealtime();
-                if (step.equals("on its side") || step.equals("unfolded, on its side")) ui.setRotation(UiAutomation.ROTATION_FREEZE_90);
-                if (step.equals("upright") || step.equals("folded")) ui.setRotation(UiAutomation.ROTATION_FREEZE_0);
-                if (step.equals("unfolded")) {
-                    shell("wm size 1848x2448");
-                    shell("wm density 360");
-                }
-                if (step.equals("folded")) {
-                    shell("wm size 1248x1972");
-                }
-                if (step.equals("light")) {
-                    theme("metro_light");
-                    onMain(new Call() {
-                        public void run() {
-                            MainActivity main = null;
-                            for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
-                                if (a instanceof MainActivity) main = (MainActivity) a;
-                            }
-                            main.recreate();
-                        }
-                    });
-                }
-                SystemClock.sleep(2500);
-                await(step + ": the page", 10000, new Check() {
-                    public boolean ok() {
-                        MainActivity main = now();
-                        return main != null && KOREA.equals(text(main, R.id.metro_np_title)) && main.findViewById(R.id.record_label).isShown()
-                                && text(main, R.id.record_label).matches("REC +\\d+:\\d\\d");
-                    }
-                });
-                MainActivity main = now();
-                float density = main.getResources().getDisplayMetrics().density;
-                String on = "turned_" + step.replaceAll("[, ]+", "_");
-                Bitmap screen = shot(on, density);
-                assertTrue(step + ": the recording ended", service.isRecording());
-                assertEquals(step + ": another recording", start, service.getRecordingStart());
-                assertEquals(step + ": asked the station again", asked, station.asked.get());
-                assertEquals(step + ": listeners", 2, station.listeners.get());
-                long played = service.position() - heard, passed = SystemClock.elapsedRealtime() - since;
-                assertTrue(step + ": played " + played + " ms in " + passed, service.isPlaying() && Math.abs(played - passed) < 1500);
-                assertEquals(MediaPlaybackService.SHUFFLE_ON, service.getShuffleMode());
-                assertEquals(MediaPlaybackService.REPEAT_ALL, service.getRepeatMode());
-                assertEquals(1, service.getQueue().length);
-                String is = check(on, main, true, true, step.equals("on its side"));
-                whole(is, main.findViewById(R.id.record_label), 0);
-                colours(is, main, screen, true, true, !step.equals("light"));
-                assertEquals(is, main.getString(R.string.shuffle_on_notif), String.valueOf(main.findViewById(R.id.metro_np_shuffle).getContentDescription()));
-                assertEquals(is, main.getString(R.string.repeat_all_notif), String.valueOf(main.findViewById(R.id.metro_np_repeat).getContentDescription()));
-                assertEquals(is, main.getString(R.string.recording_stop), String.valueOf(main.findViewById(R.id.record_button).getContentDescription()));
-                assertEquals(is, main.getString(R.string.pause), String.valueOf(main.findViewById(R.id.metro_np_play).getContentDescription()));
-            }
+            turn("on its side", start, asked);
+            turn("upright", start, asked);
+            turn("unfolded", start, asked);
+            turn("unfolded, on its side", start, asked);
+            turn("folded", start, asked);
+            turn("light", start, asked);
             click(now(), R.id.record_button);
             await("the recording ends", 15000, new Check() {
                 public boolean ok() throws Exception {
@@ -878,6 +868,56 @@ public class MetroPageTest {
         }
     }
 
+    /** (A method of its own: with a loop in the test itself Android 6 loses the list of the steps.) */
+    private void turn(final String step, long start, int asked) throws Exception {
+        long heard = service.position();
+        long since = SystemClock.elapsedRealtime();
+        if (step.equals("on its side") || step.equals("unfolded, on its side")) ui.setRotation(UiAutomation.ROTATION_FREEZE_90);
+        if (step.equals("upright") || step.equals("folded")) ui.setRotation(UiAutomation.ROTATION_FREEZE_0);
+        if (step.equals("unfolded")) {
+            resized = true;
+            shell("wm size 1848x2448");
+            shell("wm density 360");
+        }
+        if (step.equals("folded")) shell("wm size 1248x1972");
+        if (step.equals("light")) {
+            theme("metro_light");
+            final MainActivity before = now();
+            onMain(new Call() {
+                public void run() {
+                    before.recreate();
+                }
+            });
+        }
+        SystemClock.sleep(2500);
+        await(step + ": the page", 10000, new Check() {
+            public boolean ok() {
+                MainActivity main = now();
+                return main != null && KOREA.equals(text(main, R.id.metro_np_title)) && main.findViewById(R.id.record_label).isShown()
+                        && text(main, R.id.record_label).matches("REC +\\d+:\\d\\d");
+            }
+        });
+        MainActivity main = now();
+        float density = main.getResources().getDisplayMetrics().density;
+        String on = "turned_" + step.replaceAll("[, ]+", "_");
+        Bitmap screen = shot(on, density);
+        assertTrue(step + ": the recording ended", service.isRecording());
+        assertEquals(step + ": another recording", start, service.getRecordingStart());
+        assertEquals(step + ": asked the station again", asked, station.asked.get());
+        assertEquals(step + ": listeners", 2, station.listeners.get());
+        long played = service.position() - heard, passed = SystemClock.elapsedRealtime() - since;
+        assertTrue(step + ": played " + played + " ms in " + passed, service.isPlaying() && Math.abs(played - passed) < 1500);
+        assertEquals(MediaPlaybackService.SHUFFLE_ON, service.getShuffleMode());
+        assertEquals(MediaPlaybackService.REPEAT_ALL, service.getRepeatMode());
+        assertEquals(1, service.getQueue().length);
+        String is = check(on, main, true, true, step.equals("on its side"), R.id.record_label);
+        colours(is, main, screen, true, true, !step.equals("light"));
+        assertEquals(is, main.getString(R.string.shuffle_on_notif), String.valueOf(main.findViewById(R.id.metro_np_shuffle).getContentDescription()));
+        assertEquals(is, main.getString(R.string.repeat_all_notif), String.valueOf(main.findViewById(R.id.metro_np_repeat).getContentDescription()));
+        assertEquals(is, main.getString(R.string.recording_stop), String.valueOf(main.findViewById(R.id.record_button).getContentDescription()));
+        assertEquals(is, main.getString(R.string.pause), String.valueOf(main.findViewById(R.id.metro_np_play).getContentDescription()));
+    }
+
     /** What a screen reader finds: every button once, with what it does and whether it is on. */
     @Test
     public void screenReader() throws Exception {
@@ -886,7 +926,15 @@ public class MetroPageTest {
         MainActivity main = open();
         await("screen reader", main, KOREA);
         SystemClock.sleep(1000);
-        android.view.accessibility.AccessibilityNodeInfo window = ui.getRootInActiveWindow();
+        if (android.os.Build.VERSION.SDK_INT < 28) shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
+        final android.view.accessibility.AccessibilityNodeInfo[] root = new android.view.accessibility.AccessibilityNodeInfo[1];
+        await("the window of the app", 10000, new Check() {
+            public boolean ok() {
+                root[0] = ui.getRootInActiveWindow();
+                return root[0] != null && ctx.getPackageName().equals(String.valueOf(root[0].getPackageName()));
+            }
+        });
+        android.view.accessibility.AccessibilityNodeInfo window = root[0];
         int[][] expected = {{R.id.metro_np_shuffle, R.string.shuffle_off_notif}, {R.id.metro_np_repeat, R.string.repeat_off_notif},
                 {R.id.metro_np_queue, R.string.now_playing_label}, {R.id.prev_station_button, R.string.station_previous}, {R.id.record_button, R.string.record_start},
                 {R.id.next_station_button, R.string.station_next}, {R.id.metro_np_prev, R.string.previous_action_title}, {R.id.metro_np_play, R.string.pause},

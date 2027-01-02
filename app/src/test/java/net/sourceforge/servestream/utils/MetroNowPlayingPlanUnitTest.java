@@ -162,7 +162,7 @@ public class MetroNowPlayingPlanUnitTest {
                 "upright, picture 343, name 40, buttons 66", "upright, picture 343, name 40, buttons 64",
                 "upright, picture 316, name 40, buttons 57", "upright, picture 292, name 40, buttons 42",
                 "upright, picture 652, name 52, buttons 52", "upright, picture 856, name 56, buttons 81",
-                "upright, picture 417, name 46, buttons 43", "upright, picture 343, name 40, buttons 66",
+                "upright, picture 400, name 46, buttons 47", "upright, picture 343, name 40, buttons 66",
                 "upright, picture 590, name 56, buttons 50", "square, picture 525, name 64, buttons 56"};
         String[] side = {
                 "beside, picture 215, name 40, buttons 41", "beside, picture 215, name 40, buttons 41",

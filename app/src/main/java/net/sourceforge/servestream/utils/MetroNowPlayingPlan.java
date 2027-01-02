@@ -467,17 +467,21 @@ public final class MetroNowPlayingPlan {
         measureLine(room, false);
         two &= stationRow;
         float end = Math.min(mBottom, dp(two ? 5 : 8)), packed = controls(two) + end;
-        float usual = Math.max(packed, two ? Math.max(dp(172), 0.23f * mHeight) : Math.max(dp(stationRow ? 104 : 116), 0.16f * mHeight));
+        // (the smallest buttons would be lost on a large screen)
+        float fair = packed + rows(limit(0.085f * mWidth, dp(SMALLEST), dp(52)), two) - rows(dp(SMALLEST), two);
+        float usual = Math.max(fair, two ? Math.max(Math.max(dp(172), Math.min(0.34f * mWidth, dp(190))), 0.23f * mHeight)
+                : Math.max(dp(stationRow ? 104 : 116), 0.16f * mHeight));
         float widest = mWidth - dp(MARGIN + ICONS), free = mHeight - mTop - gap - byHeight, least = dp(two ? 3 * ICON - 2 * OVER : 64);
         float most = largest(limit(40 + 0.039f * (mWidth / mDp - 400), 40, 56), nameRoom, 4.2f);
         most = Math.max(Math.min(most, free - packed - dp(two ? 140 : 80)), Math.min(most, dp(24)));
         // in one line whatever it costs, in two if the picture loses no more than a tenth
-        float usually = 0.9f * picture(free - 1.05f * most, widest, usual, packed);
-        float needs = usually + (usually > WIDE * widest ? usual : packed);
+        float usually = 0.9f * picture(free - 1.05f * most, widest, usual, fair);
+        float needs = usually + (usually > WIDE * widest ? usual : fair);
         // (a name that is long and letters that are set large: then a third of it)
         float third = Math.max(least, 0.67f * usually / 0.9f);
         write(most, nameRoom, free - packed - least, free - needs, free - packed - third, 0.72f);
-        float size = picture(free - mNameVisible, widest, usual, packed);
+        float size = picture(free - mNameVisible, widest, usual, fair);
+        if (size < least) size = Math.min(least, free - mNameVisible - packed);
         if (size < least) return false;
         form = UPRIGHT;
         placeName(dp(MARGIN), mTop, room);
@@ -493,7 +497,7 @@ public final class MetroNowPlayingPlan {
 
     private static final float[] ROWS_BELOW = {0.175f, 0.493f, 0.822f}, ROW_BELOW = {0.25f, 0.7f, 0.7f};
 
-    private static final float WIDE = 0.78f;
+    private static final float WIDE = 0.75f;
 
     /**
      * What is left of the height for the picture. It may take some of the room the buttons would like: to be
