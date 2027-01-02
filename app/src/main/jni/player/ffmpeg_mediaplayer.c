@@ -24,9 +24,11 @@
 #include <ffmpeg_mediaplayer.h>
 #include <android/log.h>
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 // unistd.h declares pause(void), which clashes with the player's pause(State **)
 #define pause unistd_pause_unused
 #include <unistd.h>
@@ -212,11 +214,20 @@ int setDataSourceFD(State **ps, int fd, int64_t offset, int64_t length) {
 	State *state = *ps;
 	
     int myfd = dup(fd);
+    struct stat is;
+    int file = -1;
 
-    char str[20];
-    sprintf(str, "pipe:%d", myfd);
-    strncpy(state->filename, str, sizeof(state->filename));
-    
+    /* By this name FFmpeg opens the file itself. What it reads from a pipe has no length, and there is no way back in it. */
+    snprintf(state->filename, sizeof(state->filename), "/proc/self/fd/%d", myfd);
+    if (fstat(myfd, &is) == 0 && S_ISREG(is.st_mode)) {
+    	file = open(state->filename, O_RDONLY | O_CLOEXEC);
+    }
+    if (file >= 0) {
+    	close(file);
+    } else {
+    	snprintf(state->filename, sizeof(state->filename), "pipe:%d", myfd);
+    }
+
     state->fd = myfd;
     state->offset = offset;
     

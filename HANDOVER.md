@@ -3,7 +3,7 @@
 기준은 원격 `master`의 `2d0ee95`과 공개 릴리스 `v2.9.8`이다. 이 작업은 `codex/servestream-hls-handover`에서 진행한다. Git 커밋 수가 APK 버전에 반영되므로 검증 로그에 나온 APK 버전은 빌드 시점의 HEAD를 기준으로 해석한다.
 
 ## 2027-01-02 Claude: 메트로 전체 화면 재생기, 실제 폰 네 대에서 나온 것 (브랜치 `metro/player-20270102`)
-- 내용은 CHANGELOG 2.26.1. 사용자가 2.26.0을 실제 폰 네 대에서 써 보고 캡처와 버그리포트를 줌. 고칠 것 네 가지는 사용자가 골랐음(전체 화면 재생기를 now playing처럼, 지운 알림 다시 띄우기, MP3 빨리 시작하기, 이 버전까지 GitHub 에뮬레이터 쓰기)
+- 내용은 CHANGELOG 2.26.2. 사용자가 2.26.0을 실제 폰 네 대에서 써 보고 캡처와 버그리포트를 줌. 고칠 것 네 가지는 사용자가 골랐음(전체 화면 재생기를 now playing처럼, 지운 알림 다시 띄우기, MP3 빨리 시작하기, 이 버전까지 GitHub 에뮬레이터 쓰기)
 - 사용자의 폰의 창 크기(dp, 시스템 막대까지): vivo X300 Ultra 411x905(1440x3168, 560dpi), 갤럭시 폴드8 접음 555x876(1248x1972, 360)과 펼침 821x1088(1848x2448), 갤럭시 탭S10 FE 960x1536(1440x2304, 240), 갤럭시 XCover5 384x789(720x1480, 300). 시안의 크기와 다르므로 배치를 바꾸면 이 창들을 볼 것: `MetroNowPlayingPlanUnitTest#recordings`와 `#player`, `MetroPageTest#everythingThatPlays…`(목록 `OWNERS`)
 - 전체 화면 재생기의 메트로 화면은 한 벌뿐임(`layout/activity_media_player_metro.xml`). `MetroNowPlayingLayout`이 now playing 화면과 재생기를 모두 놓음: 재생기에서 부르는 이름은 `IN_PLAYER`. 이름, 가수, "1 / 1"은 쪽(`MediaPlayerFragment`)이 아니라 `MediaPlayerActivity.sayWhatPlays()`가 씀. 쪽에는 표지만 있음. 큰 제목을 보일지만 창의 높이로 정함(`metro_player_header`: `values-h540dp-port`, 안드로이드 15부터는 `values-h580dp-port-v35`)
 - 이름의 크기는 200px로 잰 다음 나눠서 정하고, 그릴 때도 `SUBPIXEL_TEXT_FLAG`를 씀. 없으면 글자의 폭이 정수로 반올림되어 다크(가는 글자)와 라이트에서 크기가 달라짐

@@ -166,6 +166,10 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
          "MetroPageTest#screenReader Metro now playing page: what a screen reader finds" \
          "MetroPageTest#screenReaderInThePlayer Metro player: the same" \
          "MetroPageTest#swipingThePicture Metro player: swiping the picture to what comes next, and beside it back to the list" \
+         "QwertyPhoneTest#picturesTitan Phones with a keyboard: every theme on the Unihertz Titan and Titan 2" \
+         "QwertyPhoneTest#picturesPocketAndSlim Phones with a keyboard: every theme on the Titan Pocket and the Titan Slim" \
+         "QwertyPhoneTest#picturesZinwa Phones with a keyboard: every theme on the Zinwa Q25 and P26" \
+         "QwertyPhoneTest#picturesMinimalAndLargest Phones with a keyboard: every theme on the Minimal Phone, and on a Q25 with everything as large as it gets" \
          "RecorderTest#lightPlayerOnEveryScreen Player (Light) on every kind of screen, upright" \
          "RecorderTest#lightPlayerOnEveryScreenOnItsSide Player (Light) on every kind of screen, on its side" \
          "RecorderTest#missingUsbDriveFallsBack Recording: USB drive not plugged in (not offered, saved to the internal storage)" \
@@ -277,7 +281,7 @@ for t in "a_stationListShowsSavedStationsWithImages Android Auto: station list w
   echo "CHECK $*: -> $res"
   RESULTS="$RESULTS\n$res  $*"
   if [ "$res" = FAIL ]; then
-    $T adb logcat -d -v brief | grep -E "DevicesTest|RecorderTest|/Recorder|TimeShift|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime" | tail -90
+    $T adb logcat -d -v brief | grep -E "DevicesTest|RecorderTest|/Recorder|TimeShift|AndroidRuntime|FATAL|Fatal signal|ActivityManager.*(Killing|Force|has died|Crash)|CrashReporter|AuditTestRunner|TestRunner|Vold|vold|WebView|FFmpeg|MultiPlayer|MediaPlaybackService|/MediaPlayer|TAG  " | grep -v "D/AndroidRuntime\|I/AndroidRuntime\|getCurrentPosition\|[[:space:]]at org\.junit\|[[:space:]]at androidx\.test\|handleMessage" | tail -120
     $T adb shell dumpsys activity exit-info $PKG | grep -m3 -A6 "ApplicationExitInfo #"
   fi
   $T adb logcat -d -v brief -s StrictMode:D >> /tmp/strictmode.txt 2>/dev/null
@@ -345,7 +349,7 @@ for n in eink_main eink_drawer eink_settings eink_window eink_player eink_player
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done
 # the pictures of MetroPageTest, which are smaller (one and a half dots for a dp)
-for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | grep -E '^(design|plays|player|in_player|turned|on_metro|on_player|swiped)_?.*\.png$' | sed 's/\.png$//'); do
+for n in $($T adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | grep -E '^(design|plays|player|in_player|turned|on_metro|on_player|swiped|qwerty)_?.*\.png$' | sed 's/\.png$//'); do
   $T adb exec-out cat /sdcard/Download/$n.png > /tmp/$n.png 2>/dev/null
   echo "=====SHOT $n BEGIN====="; base64 -w 3000 /tmp/$n.png; echo "=====SHOT $n END====="
 done

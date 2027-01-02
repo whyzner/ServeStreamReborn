@@ -167,6 +167,18 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
             getSupportFragmentManager().beginTransaction().remove(existing).commitNow();
         }
 
+        // The pages are made anew each time (initPager). Those that come back with the saved state were in no
+        // place, listened to the player all the same, and became more with every turn of the phone.
+        androidx.fragment.app.FragmentTransaction old = getSupportFragmentManager().beginTransaction();
+        for (androidx.fragment.app.Fragment page : getSupportFragmentManager().getFragments()) {
+            if (page instanceof MediaPlayerFragment) {
+                old.remove(page);
+            }
+        }
+        if (!old.isEmpty()) {
+            old.commitNow();
+        }
+
         // 2.8.2 - 2.8.5 put a tile column here on wide screens: drop one restored from then
         androidx.fragment.app.Fragment rail =
                 getSupportFragmentManager().findFragmentByTag(net.sourceforge.servestream.fragment.MetroHomeFragment.RAIL_TAG);
@@ -1168,6 +1180,9 @@ public class MediaPlayerActivity extends ActionBarActivity implements MusicUtils
         if(mService == null) {
             return 500;
         }
+        // (they can be changed from elsewhere, too: in the car, with a key)
+        setShuffleButtonImage();
+        setRepeatButtonImage();
         boolean shifted = mShift.isActive();
         if (mShift.refresh(mService) != shifted) {
             // a broadcast that is kept began, or ended
